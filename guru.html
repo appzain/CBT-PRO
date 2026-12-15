@@ -2224,13 +2224,19 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     async function deleteSesi(idSesi) {
       if (!confirm("Yakin hapus sesi ujian ini?")) return;
-      try {
-        const res = await callAPI("deleteSesi", { id_sesi: idSesi });
-        showToast(res.message, res.status === "ok" ? "success" : "danger");
-        fetchSesiList();
-      } catch (err) {
-        showToast(err.message, "danger");
-      }
+      const prevSesi = [...sesiList];
+      sesiList = sesiList.filter(s => String(s.ID_Sesi) !== String(idSesi));
+      renderSesiTable();
+      populateSesiDropdowns();
+      showToast("Sesi dihapus. Menyinkronkan di latar belakang...", "info");
+      callAPI("deleteSesi", { id_sesi: idSesi }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+      }).catch(err => {
+        sesiList = prevSesi;
+        renderSesiTable();
+        populateSesiDropdowns();
+        showToast("Gagal menghapus sesi di server: " + err.message, "danger");
+      });
     }
 
     // ==================== BANK SOAL ====================
@@ -2470,17 +2476,18 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const ids = Array.from(document.querySelectorAll(".chk-soal-item:checked")).map(cb => cb.value);
       if (!ids.length) return;
       if (!confirm(`Yakin ingin menghapus ${ids.length} soal yang ditandai?`)) return;
-      const btn = document.getElementById("btn-delete-selected");
-      btn.disabled = true;
-      try {
-        const res = await callAPI("deleteSoalBatch", { id_soal_list: ids });
-        showToast(res.message, res.status === "ok" ? "success" : "danger");
-        fetchBankSoal();
-      } catch (err) {
-        showToast(err.message, "danger");
-      } finally {
-        btn.disabled = false;
-      }
+      const prevSoal = [...soalList];
+      const idSet = new Set(ids.map(String));
+      soalList = soalList.filter(s => !idSet.has(String(s.ID_Soal)));
+      renderBankSoal();
+      showToast(`${ids.length} soal dihapus. Menyinkronkan di latar belakang...`, "info");
+      callAPI("deleteSoalBatch", { id_soal_list: ids }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+      }).catch(err => {
+        soalList = prevSoal;
+        renderBankSoal();
+        showToast("Gagal menghapus soal di server: " + err.message, "danger");
+      });
     }
 
     function safeParse(val, fallback) {
@@ -2764,10 +2771,17 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     async function deleteSoal(idSoal) {
       if (!confirm("Hapus soal ini?")) return;
-      try {
-        const res = await callAPI("deleteSoal", { id_soal: idSoal });
-        showToast(res.message, res.status === "ok" ? "success" : "danger"); fetchBankSoal();
-      } catch (err) { showToast(err.message, "danger"); }
+      const prevSoal = [...soalList];
+      soalList = soalList.filter(s => String(s.ID_Soal) !== String(idSoal));
+      renderBankSoal();
+      showToast("Soal dihapus. Menyinkronkan di latar belakang...", "info");
+      callAPI("deleteSoal", { id_soal: idSoal }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+      }).catch(err => {
+        soalList = prevSoal;
+        renderBankSoal();
+        showToast("Gagal menghapus soal di server: " + err.message, "danger");
+      });
     }
 
     // ==================== MONITORING, CAPTURE & KOREKSI ====================
@@ -2930,41 +2944,48 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const urls = Array.from(document.querySelectorAll(".chk-cap-item:checked")).map(cb => cb.value);
       if (!urls.length) return;
       if (!confirm(`Hapus ${urls.length} foto terpilih dari Google Drive & Log?`)) return;
-      const btn = document.getElementById("btn-del-cap-selected"); btn.disabled = true;
-      try {
-        const res = await callAPI("deleteCapturesBatch", { urls });
+      const prevCap = [...captureList];
+      const urlSet = new Set(urls);
+      captureList = captureList.filter(c => !urlSet.has(String(c.URL_Foto_Drive)));
+      renderGaleriModalGrid();
+      renderMonitoringTable();
+      showToast(`${urls.length} foto dihapus. Menyinkronkan di latar belakang...`, "info");
+      callAPI("deleteCapturesBatch", { urls }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
-        const urlSet = new Set(urls);
-        captureList = captureList.filter(c => !urlSet.has(String(c.URL_Foto_Drive)));
-        showToast(res.message, "success");
+      }).catch(err => {
+        captureList = prevCap;
         renderGaleriModalGrid();
         renderMonitoringTable();
-      } catch (err) { showToast(err.message, "danger"); }
-      finally { btn.disabled = false; }
+        showToast("Gagal menghapus foto di server: " + err.message, "danger");
+      });
     }
 
     async function deleteAllCapturesForUser() {
       const idSesi = document.getElementById("mon-sesi-select").value;
       if (!activeGaleriAttempt) return;
       if (!confirm(`Hapus SEMUA foto capture milik ${activeGaleriNama} pada sesi & waktu ujian ini?`)) return;
-      const btn = document.getElementById("btn-del-cap-all"); btn.disabled = true;
-      try {
-        const res = await callAPI("deleteCapturesBatch", {
-          delete_all_for_user: true,
-          id_sesi: idSesi,
-          id_log: activeGaleriAttempt.id_log,
-          username: activeGaleriUsername,
-          waktu_mulai: activeGaleriAttempt.waktu_mulai || "",
-          waktu_selesai: activeGaleriAttempt.waktu_selesai || ""
-        });
+      const prevCap = [...captureList];
+      const attemptSnapshot = { ...activeGaleriAttempt };
+      const delUrls = new Set(getPhotosForAttempt(attemptSnapshot).map(p => String(p.URL_Foto_Drive)));
+      captureList = captureList.filter(c => !delUrls.has(String(c.URL_Foto_Drive)));
+      renderGaleriModalGrid();
+      renderMonitoringTable();
+      showToast("Semua foto sesi ini dihapus. Menyinkronkan di latar belakang...", "info");
+      callAPI("deleteCapturesBatch", {
+        delete_all_for_user: true,
+        id_sesi: idSesi,
+        id_log: attemptSnapshot.id_log,
+        username: attemptSnapshot.username,
+        waktu_mulai: attemptSnapshot.waktu_mulai || "",
+        waktu_selesai: attemptSnapshot.waktu_selesai || ""
+      }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
-        const delUrls = new Set(getPhotosForAttempt(activeGaleriAttempt).map(p => String(p.URL_Foto_Drive)));
-        captureList = captureList.filter(c => !delUrls.has(String(c.URL_Foto_Drive)));
-        showToast(res.message, "success");
+      }).catch(err => {
+        captureList = prevCap;
         renderGaleriModalGrid();
         renderMonitoringTable();
-      } catch (err) { showToast(err.message, "danger"); }
-      finally { btn.disabled = false; }
+        showToast("Gagal menghapus foto di server: " + err.message, "danger");
+      });
     }
 
     function zoomCapture(url, title) {
@@ -3091,37 +3112,49 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const keys = Array.from(document.querySelectorAll(".chk-akt-item:checked")).map(cb => decodeURIComponent(cb.value));
       if (!keys.length) return;
       if (!confirm(`Hapus ${keys.length} log aktivitas terpilih?`)) return;
-      try {
-        const res = await callAPI("deleteActivityLogs", { keys });
+      const prevLogs = [...globalActivityLogs];
+      const keySet = new Set(keys);
+      globalActivityLogs = globalActivityLogs.filter(l => !keySet.has(getGlobalLogKey(l)));
+      renderGlobalActivityLogs();
+      showToast(`${keys.length} log dihapus. Menyinkronkan di latar belakang...`, "info");
+      callAPI("deleteActivityLogs", { keys }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
-        const keySet = new Set(keys);
-        globalActivityLogs = globalActivityLogs.filter(l => !keySet.has(getGlobalLogKey(l)));
-        showToast(res.message, "success");
+      }).catch(err => {
+        globalActivityLogs = prevLogs;
         renderGlobalActivityLogs();
-      } catch (err) { showToast(err.message, "danger"); }
+        showToast("Gagal menghapus log di server: " + err.message, "danger");
+      });
     }
 
     async function deleteSingleGlobalLog(keyEnc) {
       const key = decodeURIComponent(keyEnc);
       if (!confirm("Hapus log aktivitas ini?")) return;
-      try {
-        const res = await callAPI("deleteActivityLogs", { keys: [key] });
+      const prevLogs = [...globalActivityLogs];
+      globalActivityLogs = globalActivityLogs.filter(l => getGlobalLogKey(l) !== key);
+      renderGlobalActivityLogs();
+      showToast("Log dihapus. Menyinkronkan di latar belakang...", "info");
+      callAPI("deleteActivityLogs", { keys: [key] }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
-        globalActivityLogs = globalActivityLogs.filter(l => getGlobalLogKey(l) !== key);
-        showToast(res.message, "success");
+      }).catch(err => {
+        globalActivityLogs = prevLogs;
         renderGlobalActivityLogs();
-      } catch (err) { showToast(err.message, "danger"); }
+        showToast("Gagal menghapus log di server: " + err.message, "danger");
+      });
     }
 
     async function deleteAllGlobalLogs() {
       if (!confirm("Hapus SEMUA log aktivitas Login, Submit, dan Pelanggaran siswa?")) return;
-      try {
-        const res = await callAPI("deleteActivityLogs", { delete_all: true });
+      const prevLogs = [...globalActivityLogs];
+      globalActivityLogs = [];
+      renderGlobalActivityLogs();
+      showToast("Semua log dihapus dari layar. Menyinkronkan di latar belakang...", "info");
+      callAPI("deleteActivityLogs", { delete_all: true }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
-        globalActivityLogs = [];
-        showToast(res.message, "success");
+      }).catch(err => {
+        globalActivityLogs = prevLogs;
         renderGlobalActivityLogs();
-      } catch (err) { showToast(err.message, "danger"); }
+        showToast("Gagal menghapus log di server: " + err.message, "danger");
+      });
     }
 
     function exportNilaiCSV() {
@@ -3380,10 +3413,17 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     async function deleteSiswaGuru(id) {
       if (!confirm("Hapus siswa ini?")) return;
-      try {
-        const res = await callAPI("deleteUser", { id });
-        showToast(res.message, res.status === "ok" ? "success" : "danger"); fetchSiswaGuru();
-      } catch (err) { showToast(err.message, "danger"); }
+      const prevSiswa = [...siswaGuruList];
+      siswaGuruList = siswaGuruList.filter(u => String(u.ID) !== String(id));
+      renderSiswaGuruTable();
+      showToast("Siswa dihapus. Menyinkronkan di latar belakang...", "info");
+      callAPI("deleteUser", { id }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+      }).catch(err => {
+        siswaGuruList = prevSiswa;
+        renderSiswaGuruTable();
+        showToast("Gagal menghapus siswa di server: " + err.message, "danger");
+      });
     }
 
     async function resetLoginSiswaGuru(username) {
@@ -3706,14 +3746,22 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     async function deleteKelas(nama) {
       if (!confirm(`Hapus kelas "${nama}" dari daftar kelas?`)) return;
+      const prevKelas = [...guruKelasList];
+      const prevActive = activeViewedKelas;
       guruKelasList = guruKelasList.filter(k => k !== nama);
-      try {
-        await callAPI("saveConfig", { config: { KELAS_LIST: JSON.stringify(guruKelasList) } });
-        showToast("Kelas dihapus dari daftar.", "success");
-        if (activeViewedKelas === nama) activeViewedKelas = "";
+      if (activeViewedKelas === nama) activeViewedKelas = "";
+      renderKelasTable();
+      populateTargetKelasDropdown();
+      showToast("Kelas dihapus. Menyinkronkan di latar belakang...", "info");
+      callAPI("saveConfig", { config: { KELAS_LIST: JSON.stringify(guruKelasList) } }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+      }).catch(err => {
+        guruKelasList = prevKelas;
+        activeViewedKelas = prevActive;
         renderKelasTable();
         populateTargetKelasDropdown();
-      } catch (err) { showToast(err.message, "danger"); }
+        showToast("Gagal menghapus kelas di server: " + err.message, "danger");
+      });
     }
 
     function viewKelasSiswa(kelasName) {
