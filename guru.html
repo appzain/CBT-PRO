@@ -662,48 +662,48 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
         <!-- KONTEN -->
         <main class="page-content">
-          <!-- RINGKASAN STATS RINGAN -->
-          <div class="row g-2 g-lg-3 mb-3">
-            <div class="col-6 col-xl-3">
-              <div class="stat-card">
-                <div>
-                  <div class="stat-label">Total Sesi</div>
-                  <div class="stat-value" id="stat-total-sesi">0</div>
-                </div>
-                <div class="stat-icon is-accent"><i class="bi bi-collection"></i></div>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="stat-card">
-                <div>
-                  <div class="stat-label">Sesi Aktif</div>
-                  <div class="stat-value" id="stat-aktif-sesi">0</div>
-                </div>
-                <div class="stat-icon"><i class="bi bi-broadcast"></i></div>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="stat-card">
-                <div>
-                  <div class="stat-label">Soal (Sesi Terpilih)</div>
-                  <div class="stat-value" id="stat-total-soal">-</div>
-                </div>
-                <div class="stat-icon"><i class="bi bi-file-earmark-text"></i></div>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="stat-card">
-                <div>
-                  <div class="stat-label">Peserta Dimonitor</div>
-                  <div class="stat-value" id="stat-total-peserta">-</div>
-                </div>
-                <div class="stat-icon"><i class="bi bi-people"></i></div>
-              </div>
-            </div>
-          </div>
-
           <!-- SECTION 0: DASHBOARD RINGKASAN -->
           <section id="sec-dashboard" class="guru-section">
+            <!-- RINGKASAN STATS RINGAN (HANYA DI DASHBOARD) -->
+            <div class="row g-2 g-lg-3 mb-3">
+              <div class="col-6 col-xl-3">
+                <div class="stat-card">
+                  <div>
+                    <div class="stat-label">Total Sesi</div>
+                    <div class="stat-value" id="stat-total-sesi">0</div>
+                  </div>
+                  <div class="stat-icon is-accent"><i class="bi bi-collection"></i></div>
+                </div>
+              </div>
+              <div class="col-6 col-xl-3">
+                <div class="stat-card">
+                  <div>
+                    <div class="stat-label">Sesi Aktif</div>
+                    <div class="stat-value" id="stat-aktif-sesi">0</div>
+                  </div>
+                  <div class="stat-icon"><i class="bi bi-broadcast"></i></div>
+                </div>
+              </div>
+              <div class="col-6 col-xl-3">
+                <div class="stat-card">
+                  <div>
+                    <div class="stat-label">Soal (Sesi Terpilih)</div>
+                    <div class="stat-value" id="stat-total-soal">-</div>
+                  </div>
+                  <div class="stat-icon"><i class="bi bi-file-earmark-text"></i></div>
+                </div>
+              </div>
+              <div class="col-6 col-xl-3">
+                <div class="stat-card">
+                  <div>
+                    <div class="stat-label">Peserta Dimonitor</div>
+                    <div class="stat-value" id="stat-total-peserta">-</div>
+                  </div>
+                  <div class="stat-icon"><i class="bi bi-people"></i></div>
+                </div>
+              </div>
+            </div>
+
             <div class="modern-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div>
                 <h6 class="fw-bold mb-1">Selamat Datang di Portal Guru CBT TKA PRO</h6>
@@ -884,22 +884,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   </thead>
                   <tbody id="tbody-monitoring"></tbody>
                 </table>
-              </div>
-            </div>
-
-            <div class="modern-card mb-4">
-              <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                <div>
-                  <div class="fw-bold"><i class="bi bi-camera me-1 text-primary"></i> Galeri Foto Capture Siswa</div>
-                  <div class="small text-muted mt-1">Dikelompokkan per siswa.</div>
-                </div>
-                <div class="input-with-icon">
-                  <i class="bi bi-search"></i>
-                  <input type="text" id="filter-capture-user" class="form-control form-control-sm w-auto" style="min-width:220px;" placeholder="Filter username / nama..." oninput="renderCaptureGallery()" />
-                </div>
-              </div>
-              <div class="card-body">
-                <div id="capture-gallery" class="row g-3"></div>
               </div>
             </div>
 
@@ -1549,6 +1533,38 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <span class="small text-muted me-auto" id="excel-siswa-count">0 siswa siap diimport</span>
           <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Tutup</button>
           <button type="button" id="btn-import-sg" class="btn btn-sm btn-success fw-bold px-3" onclick="processImportSiswaGuru()">Import Data Siswa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GALERI FOTO CAPTURE SISWA -->
+  <div class="modal fade" id="modalGaleriSiswa" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold"><i class="bi bi-images me-2 text-primary"></i>Galeri Foto: <span id="galeri-siswa-title"></span></h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+            <label class="form-check-label small fw-semibold d-flex align-items-center gap-2">
+              <input type="checkbox" class="form-check-input m-0" id="chk-cap-all" onchange="toggleAllCaptureModal(this.checked)" />
+              Pilih Semua Foto
+            </label>
+            <div class="d-flex gap-2">
+              <button type="button" id="btn-del-cap-selected" class="btn btn-sm btn-warning fw-semibold d-none" onclick="deleteSelectedCaptures()">
+                <i class="bi bi-trash"></i> Hapus Terpilih (<span id="cnt-cap-selected">0</span>)
+              </button>
+              <button type="button" id="btn-del-cap-all" class="btn btn-sm btn-danger fw-semibold" onclick="deleteAllCapturesForUser()">
+                <i class="bi bi-trash-fill"></i> Hapus Semua
+              </button>
+            </div>
+          </div>
+          <div id="galeri-modal-grid" class="row g-2"></div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Tutup</button>
         </div>
       </div>
     </div>
@@ -2426,13 +2442,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (!idSesi) return;
       try {
         const [monRes, capRes] = await Promise.all([callAPI("getMonitoring", { id_sesi: idSesi }), callAPI("getCaptures", { id_sesi: idSesi })]);
+        if (capRes.status === "ok") { captureList = capRes.data || []; }
         if (monRes.status === "ok") {
           monitoringData = monRes.data;
           document.getElementById("stat-total-peserta").textContent = (monitoringData.peserta || []).length;
           renderMonitoringTable();
           renderActivityLogs();
         }
-        if (capRes.status === "ok") { captureList = capRes.data || []; renderCaptureGallery(); }
       } catch (err) { showToast("Gagal memuat monitoring: " + err.message, "danger"); }
     }
 
@@ -2440,7 +2456,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const tbody = document.getElementById("tbody-monitoring");
       const list = monitoringData.peserta || [];
       if (!list.length) { tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada siswa yang mengerjakan sesi ini.</td></tr>`; return; }
-      tbody.innerHTML = list.map((p, idx) => `
+      const capCountMap = {};
+      captureList.forEach(c => { const u = String(c.Username); capCountMap[u] = (capCountMap[u] || 0) + 1; });
+
+      tbody.innerHTML = list.map((p, idx) => {
+        const cCount = capCountMap[String(p.username)] || 0;
+        return `
         <tr>
           <td class="text-muted fw-semibold">${idx + 1}</td>
           <td class="fw-semibold">${escapeHtml(p.username)}</td>
@@ -2449,8 +2470,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <td><span class="badge ${(p.jawaban.tab_switches || 0) > 0 ? "bg-danger" : "bg-light text-dark border"}">${p.jawaban.tab_switches || 0}x</span></td>
           <td class="font-monospace">${formatTimeHMS(p.sisa_waktu)}</td>
           <td class="fw-bold fs-6">${p.nilai}</td>
-          <td class="text-end"><button class="btn btn-sm btn-outline-primary" onclick="openKoreksiModal('${p.id_log}')"><i class="bi bi-check2-square me-1"></i>Koreksi Uraian</button></td>
-        </tr>`).join("");
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-info me-1" onclick="openGaleriSiswa('${escapeHtml(p.username)}', '${escapeHtml(p.nama_siswa)}')" title="Lihat Galeri Foto Capture">
+              <i class="bi bi-images"></i> <span class="badge bg-info text-dark">${cCount}</span>
+            </button>
+            <button class="btn btn-sm btn-outline-primary" onclick="openKoreksiModal('${p.id_log}')"><i class="bi bi-check2-square me-1"></i>Koreksi Uraian</button>
+          </td>
+        </tr>`;
+      }).join("");
     }
 
     function openKoreksiModal(idLog) {
@@ -2480,48 +2507,83 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       } catch (err) { showToast(err.message, "danger"); }
     }
 
-    function renderCaptureGallery() {
-      const filter = document.getElementById("filter-capture-user").value.trim().toLowerCase();
-      const gallery = document.getElementById("capture-gallery");
-      const filtered = captureList.filter(c => !filter || String(c.Username).toLowerCase().includes(filter) || String(c.Nama_Siswa).toLowerCase().includes(filter));
-      if (!filtered.length) { gallery.innerHTML = `<div class="col-12 text-center text-muted py-3">Belum ada foto capture.</div>`; return; }
+    let activeGaleriUsername = "";
+    let activeGaleriNama = "";
 
-      // Peta status pengerjaan siswa
-      const statusMap = {};
-      (monitoringData.peserta || []).forEach(p => { statusMap[String(p.username)] = p.status; });
+    function openGaleriSiswa(username, nama) {
+      activeGaleriUsername = username;
+      activeGaleriNama = nama;
+      document.getElementById("galeri-siswa-title").textContent = `${nama} (${username})`;
+      renderGaleriModalGrid();
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("modalGaleriSiswa")).show();
+    }
 
-      // Kelompokkan per siswa
-      const grouped = {};
-      filtered.forEach(c => {
-        const key = String(c.Username);
-        if (!grouped[key]) grouped[key] = { username: key, nama: c.Nama_Siswa, status: statusMap[key] || "Terdeteksi", photos: [] };
-        grouped[key].photos.push(c);
-      });
+    function renderGaleriModalGrid() {
+      const grid = document.getElementById("galeri-modal-grid");
+      document.getElementById("chk-cap-all").checked = false;
+      const photos = captureList.filter(c => String(c.Username) === String(activeGaleriUsername));
+      document.getElementById("btn-del-cap-all").classList.toggle("d-none", photos.length === 0);
+      updateCaptureDeleteBtn();
 
-      gallery.innerHTML = Object.values(grouped).map(g => {
-        const badgeCls = g.status === "Selesai" ? "bg-success" : g.status === "Mengerjakan" ? "bg-warning text-dark" : "bg-secondary";
-        return `
-          <div class="col-12">
-            <div class="card border shadow-sm">
-              <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
-                <div><strong>${escapeHtml(g.nama)}</strong> <span class="text-muted small">(${escapeHtml(g.username)})</span></div>
-                <span class="badge ${badgeCls}">${escapeHtml(g.status)} • ${g.photos.length} Foto</span>
-              </div>
-              <div class="card-body">
-                <div class="row g-2">
-                  ${g.photos.slice(0, 12).map(p => `
-                    <div class="col-4 col-md-2">
-                      <img src="${escapeHtml(p.URL_Foto_Drive)}" class="capture-thumb border" loading="lazy" alt="Capture"
-                        onclick="zoomCapture('${escapeHtml(p.URL_Foto_Drive)}', '${escapeHtml(g.nama)} - ${new Date(p.Timestamp).toLocaleTimeString("id-ID")}')" />
-                      <div class="text-muted text-center mt-1" style="font-size:11px;">${new Date(p.Timestamp).toLocaleTimeString("id-ID")}</div>
-                    </div>
-                  `).join("")}
-                </div>
-              </div>
-            </div>
+      if (!photos.length) {
+        grid.innerHTML = `<div class="col-12 text-center text-muted py-4">Belum ada foto capture untuk siswa ini.</div>`;
+        return;
+      }
+
+      grid.innerHTML = photos.map(p => `
+        <div class="col-4 col-md-3">
+          <div class="border rounded p-1 bg-light position-relative">
+            <input type="checkbox" class="form-check-input position-absolute m-1 chk-cap-item" style="top:4px;left:4px;z-index:2;"
+              value="${escapeHtml(p.URL_Foto_Drive)}" onchange="updateCaptureDeleteBtn()" />
+            <img src="${escapeHtml(p.URL_Foto_Drive)}" class="capture-thumb rounded" loading="lazy" alt="Capture"
+              onclick="zoomCapture('${escapeHtml(p.URL_Foto_Drive)}', '${escapeHtml(activeGaleriNama)} - ${new Date(p.Timestamp).toLocaleTimeString("id-ID")}')" />
+            <div class="text-muted text-center mt-1" style="font-size:11px;">${new Date(p.Timestamp).toLocaleTimeString("id-ID")}</div>
           </div>
-        `;
-      }).join("");
+        </div>
+      `).join("");
+    }
+
+    function toggleAllCaptureModal(checked) {
+      document.querySelectorAll(".chk-cap-item").forEach(cb => { cb.checked = checked; });
+      updateCaptureDeleteBtn();
+    }
+
+    function updateCaptureDeleteBtn() {
+      const count = document.querySelectorAll(".chk-cap-item:checked").length;
+      document.getElementById("cnt-cap-selected").textContent = count;
+      document.getElementById("btn-del-cap-selected").classList.toggle("d-none", count === 0);
+    }
+
+    async function deleteSelectedCaptures() {
+      const urls = Array.from(document.querySelectorAll(".chk-cap-item:checked")).map(cb => cb.value);
+      if (!urls.length) return;
+      if (!confirm(`Hapus ${urls.length} foto terpilih dari Google Drive & Log?`)) return;
+      const btn = document.getElementById("btn-del-cap-selected"); btn.disabled = true;
+      try {
+        const res = await callAPI("deleteCapturesBatch", { urls });
+        if (res.status !== "ok") throw new Error(res.message);
+        const urlSet = new Set(urls);
+        captureList = captureList.filter(c => !urlSet.has(String(c.URL_Foto_Drive)));
+        showToast(res.message, "success");
+        renderGaleriModalGrid();
+        renderMonitoringTable();
+      } catch (err) { showToast(err.message, "danger"); }
+      finally { btn.disabled = false; }
+    }
+
+    async function deleteAllCapturesForUser() {
+      const idSesi = document.getElementById("mon-sesi-select").value;
+      if (!confirm(`Hapus SEMUA foto capture milik ${activeGaleriNama} dari Google Drive & Log?`)) return;
+      const btn = document.getElementById("btn-del-cap-all"); btn.disabled = true;
+      try {
+        const res = await callAPI("deleteCapturesBatch", { delete_all_for_user: true, id_sesi: idSesi, username: activeGaleriUsername });
+        if (res.status !== "ok") throw new Error(res.message);
+        captureList = captureList.filter(c => String(c.Username) !== String(activeGaleriUsername));
+        showToast(res.message, "success");
+        renderGaleriModalGrid();
+        renderMonitoringTable();
+      } catch (err) { showToast(err.message, "danger"); }
+      finally { btn.disabled = false; }
     }
 
     function zoomCapture(url, title) {

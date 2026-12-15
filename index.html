@@ -9,6 +9,9 @@
   <title>Ujian TKA - Computer Based Test</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -318,6 +321,161 @@
       transform: scaleX(-1);
       border: 1px solid rgba(255,255,255,0.4);
     }
+    /* ============================================================
+       DASHBOARD SISWA — modern & ringan (scoped #dashboard-screen)
+       ============================================================ */
+    #dashboard-screen{
+      min-height:100vh;
+      font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+      background:radial-gradient(900px 420px at 85% -10%, rgba(37,99,235,.08), transparent 62%), #f5f7fb;
+      color:#0f172a;
+      -webkit-font-smoothing:antialiased;
+    }
+    #dashboard-screen .dash-topbar{
+      position:sticky; top:0; z-index:1030;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:10px 18px; background:rgba(255,255,255,.88);
+      backdrop-filter:saturate(160%) blur(10px); border-bottom:1px solid #e3e8f1;
+    }
+    .dash-brand{display:flex; align-items:center; gap:10px; min-width:0;}
+    .dash-brand-icon{
+      width:38px; height:38px; border-radius:11px; flex-shrink:0; display:grid; place-items:center;
+      background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; font-size:1rem;
+      box-shadow:0 8px 18px -10px rgba(37,99,235,.7);
+    }
+    .dash-brand-title{font-size:.92rem; font-weight:700; letter-spacing:-.015em; line-height:1.15; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:52vw;}
+    .dash-brand-sub{font-size:11.5px; color:#7d8aa0; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:52vw;}
+    .dash-topbar-actions{display:flex; align-items:center; gap:6px; flex-shrink:0;}
+    #dashboard-screen .dash-topbar .btn{
+      font-family:inherit; font-size:.76rem; font-weight:600; border-radius:10px; padding:.42rem .7rem;
+      display:inline-flex; align-items:center; gap:5px;
+    }
+    #dashboard-screen .dash-topbar .btn-outline-light{color:#475569; border:1px solid #ccd6e4; background:#fff;}
+    #dashboard-screen .dash-topbar .btn-outline-light:hover{background:#f8fafc; color:#0f172a; border-color:#b9c6d8;}
+    #dashboard-screen .dash-topbar .btn-warning{color:#a16207; background:#fefce8; border:1px solid #f1e2a8;}
+    #dashboard-screen .dash-topbar .btn-warning:hover{background:#fbf3c4;}
+    .dash-container{max-width:1040px; margin:0 auto; padding:22px 18px 48px;}
+
+    /* Hero sambutan */
+    .dash-hero{
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;
+      background:linear-gradient(120deg,#ffffff 0%, #f2f7ff 55%, #e6f0ff 100%);
+      border:1px solid #dbe6f7; border-radius:18px; padding:18px 20px; margin-bottom:16px;
+      box-shadow:0 12px 30px -22px rgba(15,36,71,.35);
+    }
+    .dash-hero-left{display:flex; align-items:center; gap:13px; min-width:0;}
+    .dash-avatar{
+      width:44px; height:44px; border-radius:13px; flex-shrink:0; display:grid; place-items:center;
+      background:#eff5ff; color:#1d4ed8; border:1px solid #d3e2fd;
+      font-size:.95rem; font-weight:700; letter-spacing:.02em; text-transform:uppercase;
+    }
+    .dash-greet{font-size:11px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:#7d8aa0;}
+    .dash-name{font-size:1.12rem; font-weight:700; letter-spacing:-.02em; line-height:1.2; margin:2px 0 3px; color:#0f172a;}
+    .dash-hero-sub{font-size:.78rem; color:#7d8aa0;}
+    .dash-hero-stats{display:flex; gap:8px; flex-wrap:wrap;}
+    .dash-mini-stat{min-width:92px; padding:9px 13px; border-radius:12px; background:rgba(255,255,255,.82); border:1px solid #e0e9f6;}
+    .dash-mini-stat .n{font-size:1.15rem; font-weight:700; letter-spacing:-.02em; line-height:1; color:#0f172a; font-variant-numeric:tabular-nums;}
+    .dash-mini-stat .l{font-size:10px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:#7d8aa0; margin-top:4px; white-space:nowrap;}
+
+    /* Tab segmented */
+    #dashboard-screen .nav-pills{
+      display:inline-flex; flex-wrap:wrap; gap:3px; padding:4px; margin-bottom:16px !important;
+      background:#eef2f8; border:1px solid #e3e8f1; border-radius:12px;
+    }
+    #dashboard-screen .nav-pills .nav-link{
+      border-radius:9px; padding:7px 14px; font-size:.8rem; font-weight:600; color:#475569;
+      border:0; background:transparent; display:inline-flex; align-items:center; gap:6px;
+      transition:background .15s, color .15s, box-shadow .15s;
+    }
+    #dashboard-screen .nav-pills .nav-link:hover{color:#0f172a;}
+    #dashboard-screen .nav-pills .nav-link.active{background:#fff; color:#1d4ed8; box-shadow:0 2px 6px rgba(15,23,42,.10);}
+
+    /* Empty state */
+    .dash-empty{text-align:center; padding:34px 18px; background:#fff; border:1px dashed #ccd6e4; border-radius:16px; color:#7d8aa0; font-size:.83rem;}
+    .dash-empty-icon{
+      width:46px; height:46px; margin:0 auto 10px; border-radius:14px; display:grid; place-items:center;
+      background:#eff5ff; color:#2563eb; font-size:1.2rem; border:1px solid #d3e2fd;
+    }
+    /* Kartu sesi ujian */
+    .dash-card{
+      position:relative; height:100%; background:#fff; border:1px solid #e3e8f1; border-radius:16px;
+      padding:16px 18px; display:flex; flex-direction:column;
+      box-shadow:0 1px 2px rgba(15,23,42,.04);
+      transition:border-color .15s, box-shadow .15s, transform .15s;
+    }
+    .dash-card:hover{border-color:#cddbf0; box-shadow:0 16px 34px -22px rgba(15,36,71,.45); transform:translateY(-2px);}
+    .dash-card.is-fresh{border-color:#bfdbfe; box-shadow:0 0 0 3px rgba(37,99,235,.08), 0 1px 2px rgba(15,23,42,.04);}
+    .dash-card-top{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;}
+    .dash-chip{
+      display:inline-flex; align-items:center; gap:5px; font-size:10.6px; font-weight:700;
+      letter-spacing:.06em; text-transform:uppercase; padding:.36em .62em; border-radius:7px;
+      border:1px solid #d3e2fd; background:#eff5ff; color:#1d4ed8;
+    }
+    .dash-chip.chip-new{background:#fef2f2; border-color:#f8cfcf; color:#b91c1c;}
+    .dash-status{
+      display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:600;
+      padding:.36em .68em; border-radius:999px; border:1px solid #e3e8f1; background:#f8fafc; color:#475569;
+    }
+    .dash-status .dot{width:6px; height:6px; border-radius:50%; background:#94a3b8; flex-shrink:0;}
+    .dash-status.st-done{background:#f0fdf4; border-color:#cfe8d3; color:#15803d;}
+    .dash-status.st-done .dot{background:#22c55e;}
+    .dash-status.st-progress{background:#fefce8; border-color:#f1e2a8; color:#a16207;}
+    .dash-status.st-progress .dot{background:#f59e0b;}
+    .dash-card-title{font-size:1rem; font-weight:700; letter-spacing:-.02em; line-height:1.3; margin:0 0 8px; color:#0f172a;}
+    .dash-meta{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;}
+    .dash-meta span{
+      display:inline-flex; align-items:center; gap:5px; font-size:11.6px; color:#64748b;
+      background:#f8fafc; border:1px solid #e9edf4; border-radius:8px; padding:4px 8px;
+    }
+    .dash-meta i{font-size:11.5px; color:#7d8aa0;}
+    .dash-card-actions{margin-top:auto;}
+    .dash-btn{
+      width:100%; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+      border:0; border-radius:11px; padding:.62rem .9rem; font-family:inherit; font-size:.83rem;
+      font-weight:650; cursor:pointer; transition:background .15s, box-shadow .15s, border-color .15s;
+    }
+    .dash-btn-primary{background:#2563eb; color:#fff;}
+    .dash-btn-primary:hover{background:#1d4ed8; box-shadow:0 10px 20px -12px rgba(37,99,235,.8);}
+    .dash-btn-soft{background:#fff; color:#15803d; border:1px solid #cfe8d3;}
+    .dash-btn-soft:hover{background:#f0fdf4;}
+
+    /* Tabel riwayat */
+    .dash-table-card{background:#fff; border:1px solid #e3e8f1; border-radius:16px; overflow:hidden; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+    .dash-table-head{padding:13px 16px; border-bottom:1px solid #eef2f8;}
+    .dash-table-head .t{font-size:.85rem; font-weight:700; color:#0f172a;}
+    .dash-table-head .s{font-size:11px; color:#7d8aa0; margin-top:2px;}
+    #dashboard-screen .dash-table{width:100%; margin:0; border-collapse:collapse; font-size:.83rem;}
+    #dashboard-screen .dash-table thead th{
+      font-size:10.4px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#7d8aa0;
+      background:#f8fafc; padding:10px 16px; border-bottom:1px solid #e3e8f1; white-space:nowrap; text-align:left;
+    }
+    #dashboard-screen .dash-table tbody td{padding:12px 16px; border-bottom:1px solid #f0f3f8; vertical-align:middle; color:#475569;}
+    #dashboard-screen .dash-table tbody tr:last-child td{border-bottom:0;}
+    #dashboard-screen .dash-table tbody tr:hover td{background:#f8fafc;}
+    .dash-row-title{font-size:.83rem; font-weight:600; color:#0f172a; line-height:1.3;}
+    .dash-row-sub{font-size:11px; color:#7d8aa0; margin-top:2px;}
+    .dash-score{
+      display:inline-grid; place-items:center; min-width:44px; padding:5px 10px; border-radius:10px;
+      font-size:.9rem; font-weight:700; font-variant-numeric:tabular-nums;
+      background:#eff5ff; color:#1d4ed8; border:1px solid #d3e2fd;
+    }
+    .dash-score.score-good{background:#f0fdf4; color:#15803d; border-color:#cfe8d3;}
+    .dash-score.score-mid{background:#fefce8; color:#a16207; border-color:#f1e2a8;}
+    .dash-score.score-low{background:#fef2f2; color:#b91c1c; border-color:#f8cfcf;}
+    .dash-history-btn{
+      display:inline-flex; align-items:center; gap:5px; border:1px solid #d3e2fd; background:#fff;
+      color:#1d4ed8; font-family:inherit; font-size:.76rem; font-weight:650; padding:.42rem .7rem;
+      border-radius:9px; cursor:pointer; transition:background .15s;
+    }
+    .dash-history-btn:hover{background:#eff5ff;}
+    @media (max-width:575.98px){
+      .dash-container{padding:16px 12px 40px;}
+      #dashboard-screen .dash-topbar{padding:9px 12px;}
+      .dash-hero{padding:16px;}
+      .dash-hero-stats{width:100%;}
+      .dash-mini-stat{flex:1; min-width:0;}
+      .dash-brand-title,.dash-brand-sub{max-width:44vw;}
+    }
   </style>
 </head>
 <body>
@@ -364,37 +522,53 @@
 
   <!-- ==================== 2. DASHBOARD SISWA ==================== -->
   <div id="dashboard-screen" class="d-none">
-    <header class="tka-topbar d-flex align-items-center justify-content-between">
-      <div class="d-flex align-items-center gap-2">
-        <i class="bi bi-mortarboard-fill fs-3"></i>
+    <header class="dash-topbar">
+      <div class="dash-brand">
+        <span class="dash-brand-icon"><i class="bi bi-mortarboard-fill"></i></span>
         <div>
-          <div class="fw-bold lh-1" id="dash-school-name">UJIAN TKA</div>
-          <div class="small opacity-75" id="dash-user-info" style="font-size:12px;">Siswa</div>
+          <div class="dash-brand-title" id="dash-school-name">UJIAN TKA</div>
+          <div class="dash-brand-sub" id="dash-user-info">Siswa</div>
         </div>
       </div>
-      <div class="d-flex align-items-center gap-2">
+      <div class="dash-topbar-actions">
         <button id="btn-pwa-install" class="btn btn-sm btn-warning fw-bold d-none" onclick="triggerPWAInstall()">
-          <i class="bi bi-download"></i><span class="d-none d-sm-inline ms-1">Unduh Aplikasi</span>
+          <i class="bi bi-download"></i><span class="d-none d-sm-inline">Unduh Aplikasi</span>
         </button>
         <button class="btn btn-sm btn-outline-light fw-semibold" onclick="openGantiPassSiswa()">
-          <i class="bi bi-key-fill"></i><span class="d-none d-sm-inline ms-1">Ganti Password</span>
+          <i class="bi bi-key"></i><span class="d-none d-sm-inline">Ganti Password</span>
         </button>
         <button class="btn btn-sm btn-outline-light fw-semibold" onclick="logoutSiswa()">
-          <i class="bi bi-box-arrow-right"></i> Keluar
+          <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline">Keluar</span>
         </button>
       </div>
     </header>
 
-    <div class="container py-3" style="max-width: 900px;">
+    <div class="dash-container">
+      <div class="dash-hero">
+        <div class="dash-hero-left">
+          <span class="dash-avatar" id="dash-avatar">S</span>
+          <div>
+            <div class="dash-greet">Selamat datang</div>
+            <div class="dash-name" id="dash-greeting-name">Siswa</div>
+            <div class="dash-hero-sub">Semoga ujianmu berjalan lancar hari ini.</div>
+          </div>
+        </div>
+        <div class="dash-hero-stats">
+          <div class="dash-mini-stat"><div class="n" id="dash-stat-aktif">0</div><div class="l">Ujian Aktif</div></div>
+          <div class="dash-mini-stat"><div class="n" id="dash-stat-progress">0</div><div class="l">Dikerjakan</div></div>
+          <div class="dash-mini-stat"><div class="n" id="dash-stat-selesai">0</div><div class="l">Selesai</div></div>
+        </div>
+      </div>
+
       <ul class="nav nav-pills mb-3 fw-semibold gap-2">
         <li class="nav-item">
           <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-ujian-aktif">
-            <i class="bi bi-play-circle-fill me-1"></i> Ujian Aktif
+            <i class="bi bi-play-circle"></i> Ujian Aktif
           </button>
         </li>
         <li class="nav-item">
           <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-history-nilai">
-            <i class="bi bi-clock-history me-1"></i> History & Pembahasan
+            <i class="bi bi-clock-history"></i> Riwayat &amp; Pembahasan
           </button>
         </li>
       </ul>
@@ -405,10 +579,14 @@
         </div>
 
         <div class="tab-pane fade" id="tab-history-nilai">
-          <div class="card border-0 shadow-sm">
+          <div class="dash-table-card">
+            <div class="dash-table-head">
+              <div class="t">Riwayat Ujian</div>
+              <div class="s">Nilai dan pembahasan ujian yang sudah kamu selesaikan.</div>
+            </div>
             <div class="table-responsive">
-              <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+              <table class="dash-table">
+                <thead>
                   <tr>
                     <th>Nama Ujian</th>
                     <th>Nilai</th>
@@ -866,12 +1044,23 @@
       }
     });
 
+    function dashInitials(name) {
+      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "S";
+      return (parts[0][0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+    }
+
     function showDashboard() {
       document.getElementById("login-screen").classList.add("d-none");
       document.getElementById("exam-screen").classList.add("d-none");
       document.getElementById("finish-screen").classList.add("d-none");
       document.getElementById("dashboard-screen").classList.remove("d-none");
       document.getElementById("dash-user-info").textContent = `${studentAuth.user.nama} • Kelas ${studentAuth.user.kelas}`;
+      const namaSiswa = studentAuth.user.nama || studentAuth.user.username || "Siswa";
+      const greetEl = document.getElementById("dash-greeting-name");
+      if (greetEl) greetEl.textContent = namaSiswa;
+      const avEl = document.getElementById("dash-avatar");
+      if (avEl) avEl.textContent = dashInitials(namaSiswa);
       renderActiveSessions();
       renderHistory();
     }
@@ -879,8 +1068,16 @@
     function renderActiveSessions() {
       const container = document.getElementById("active-sessions-list");
       const list = studentAuth.active_sessions || [];
+      const statAktif = document.getElementById("dash-stat-aktif");
+      if (statAktif) statAktif.textContent = list.length;
+      const statProg = document.getElementById("dash-stat-progress");
+      if (statProg) statProg.textContent = list.filter(s => s.status_pengerjaan === "Mengerjakan").length;
       if (!list.length) {
-        container.innerHTML = `<div class="col-12"><div class="alert alert-secondary">Belum ada ujian aktif untuk kelas Anda.</div></div>`;
+        container.innerHTML = `<div class="col-12"><div class="dash-empty">
+          <div class="dash-empty-icon"><i class="bi bi-inbox"></i></div>
+          <div class="fw-semibold" style="color:#475569;">Belum ada ujian aktif untuk kelas Anda.</div>
+          <div style="font-size:11.5px; margin-top:3px;">Ujian yang dibuka guru akan otomatis muncul di sini.</div>
+        </div></div>`;
         return;
       }
       container.innerHTML = list.map((s, idx) => {
@@ -889,26 +1086,29 @@
         const maxP = Number(s.max_percobaan || 0);
         const att = Number(s.attempt_count || 0);
         const isNewest = idx === 0 && !isDone && !isResume && att === 0;
-        const attemptLabel = maxP === 0 ? `Bebas diulang (${att}x)` : `Percobaan: ${att}/${maxP}`;
+        const attemptLabel = maxP === 0 ? `Bebas diulang (${att}x)` : `Percobaan ${att}/${maxP}`;
+        const statusClass = isDone ? "st-done" : isResume ? "st-progress" : "";
         return `
           <div class="col-md-6">
-            <div class="card shadow-sm h-100 rounded-4 ${isNewest ? "border border-danger border-2" : "border-0"}">
-              <div class="card-body d-flex flex-column p-3">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                  <div class="d-flex align-items-center gap-1 flex-wrap">
-                    <span class="badge bg-primary">${escapeHtml(s.mapel)}</span>
-                    ${isNewest ? `<span class="badge bg-danger">TERBARU</span>` : ""}
-                  </div>
-                  <span class="badge ${isDone ? "bg-success" : isResume ? "bg-warning text-dark" : "bg-secondary"}">${escapeHtml(s.status_pengerjaan)}</span>
+            <div class="dash-card ${isNewest ? "is-fresh" : ""}">
+              <div class="dash-card-top">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <span class="dash-chip">${escapeHtml(s.mapel)}</span>
+                  ${isNewest ? `<span class="dash-chip chip-new"><i class="bi bi-stars"></i> Baru</span>` : ""}
                 </div>
-                <h5 class="fw-bold mb-1">${escapeHtml(s.nama_ujian)}</h5>
-                <div class="small text-muted mb-3"><i class="bi bi-clock me-1"></i>${s.durasi_menit} Menit • ${attemptLabel}</div>
-                <div class="mt-auto">
-                  ${isDone
-                    ? `<button class="btn btn-outline-success w-100 fw-semibold rounded-3" onclick="openPembahasan('${s.id_sesi}', ${Boolean(s.has_pembahasan_password)})"><i class="bi bi-book-half me-1"></i>Lihat Nilai & Pembahasan</button>`
-                    : `<button class="btn ${isNewest ? "btn-danger" : "btn-primary"} w-100 fw-bold rounded-3" onclick="openKonfirmasiUjian('${s.id_sesi}')"><i class="bi bi-play-fill me-1"></i>${isResume ? "Lanjutkan Ujian" : (att > 0 ? "Kerjakan Ulang" : "Mulai Ujian")}</button>`
-                  }
-                </div>
+                <span class="dash-status ${statusClass}"><span class="dot"></span>${escapeHtml(s.status_pengerjaan)}</span>
+              </div>
+              <h5 class="dash-card-title">${escapeHtml(s.nama_ujian)}</h5>
+              <div class="dash-meta">
+                <span><i class="bi bi-clock"></i>${s.durasi_menit} Menit</span>
+                <span><i class="bi bi-arrow-repeat"></i>${attemptLabel}</span>
+                ${s.jumlah_soal ? `<span><i class="bi bi-list-check"></i>${s.jumlah_soal} Soal</span>` : ""}
+              </div>
+              <div class="dash-card-actions">
+                ${isDone
+                  ? `<button class="dash-btn dash-btn-soft" onclick="openPembahasan('${s.id_sesi}', ${Boolean(s.has_pembahasan_password)})"><i class="bi bi-book-half"></i>Lihat Nilai &amp; Pembahasan</button>`
+                  : `<button class="dash-btn dash-btn-primary" onclick="openKonfirmasiUjian('${s.id_sesi}')"><i class="bi bi-play-fill"></i>${isResume ? "Lanjutkan Ujian" : (att > 0 ? "Kerjakan Ulang" : "Mulai Ujian")}</button>`
+                }
               </div>
             </div>
           </div>`;
@@ -918,23 +1118,33 @@
     function renderHistory() {
       const tbody = document.getElementById("tbody-history-siswa");
       const list = studentAuth.history || [];
+      const statSelesai = document.getElementById("dash-stat-selesai");
+      if (statSelesai) statSelesai.textContent = list.length;
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-4">Belum ada riwayat ujian yang selesai.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" style="padding:0; border:0;"><div class="dash-empty" style="border:0; border-radius:0;">
+          <div class="dash-empty-icon"><i class="bi bi-clock-history"></i></div>
+          <div class="fw-semibold" style="color:#475569;">Belum ada riwayat ujian.</div>
+          <div style="font-size:11.5px; margin-top:3px;">Ujian yang sudah selesai akan tercatat di sini.</div>
+        </div></td></tr>`;
         return;
       }
-      tbody.innerHTML = list.map(h => `
+      tbody.innerHTML = list.map(h => {
+        const n = Number(h.nilai);
+        const scoreClass = isNaN(n) ? "" : n >= 80 ? "score-good" : n >= 60 ? "score-mid" : "score-low";
+        return `
         <tr>
           <td>
-            <div class="fw-semibold">${escapeHtml(h.nama_ujian)}</div>
-            <div class="small text-muted">${escapeHtml(h.mapel)} • ${h.waktu_selesai ? new Date(h.waktu_selesai).toLocaleString("id-ID") : "-"}</div>
+            <div class="dash-row-title">${escapeHtml(h.nama_ujian)}</div>
+            <div class="dash-row-sub">${escapeHtml(h.mapel)} • ${h.waktu_selesai ? new Date(h.waktu_selesai).toLocaleString("id-ID") : "-"}</div>
           </td>
-          <td><span class="badge bg-primary fs-6">${h.nilai}</span></td>
+          <td><span class="dash-score ${scoreClass}">${h.nilai}</span></td>
           <td class="text-end">
-            <button class="btn btn-sm btn-outline-primary fw-semibold" onclick="openPembahasan('${h.id_sesi}', ${Boolean(h.has_pembahasan_password)})">
-              <i class="bi bi-key-fill me-1"></i>Pembahasan
+            <button class="dash-history-btn" onclick="openPembahasan('${h.id_sesi}', ${Boolean(h.has_pembahasan_password)})">
+              <i class="bi bi-key"></i>Pembahasan
             </button>
           </td>
-        </tr>`).join("");
+        </tr>`;
+      }).join("");
     }
 
     async function logoutSiswa() {

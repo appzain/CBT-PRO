@@ -122,6 +122,8 @@ function doPost(e) {
         return jsonResponse(getMonitoring(data));
       case 'getCaptures':
         return jsonResponse(getCaptures(data));
+      case 'deleteCapturesBatch':
+        return jsonResponse(withLock(() => deleteCapturesBatch(data)));
       case 'saveManualGrade':
         return jsonResponse(withLock(() => saveManualGrade(data)));
 
@@ -1208,6 +1210,34 @@ function getCaptures(data) {
     .filter(c => String(c.ID_Sesi) === idSesi)
     .reverse(); // Terbaru di atas
   return { status: 'ok', data: rows };
+}
+
+function deleteCapturesBatch(data) {
+  const sheet = getSheet(SHEETS.LOG_CAPTURE);
+  const rows = sheetToObjects(sheet);
+  let toDelete = [];
+
+  if (data.delete_all_for_user && data.id_sesi && data.username) {
+    toDelete = rows.filter(r =>
+      String(r.ID_Sesi) === String(data.id_sesi) &&
+      String(r.Username) === String(data.username)
+    );
+  } else {
+    const urlSet = new Set((data.urls || []).map(String));
+    toDelete = rows.filter(r => urlSet.has(String(r.URL_Foto_Drive)));
+  }
+
+  if (!toDelete.length) return { status: 'error', message: 'Tidak ada foto yang dipilih untuk dihapus.' };
+
+  toDelete.sort((a, b) => b._rowIndex - a._rowIndex).forEach(r => {
+    const match = String(r.URL_Foto_Drive || '').match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      try { DriveApp.getFileById(match[1]).setTrashed(true); } catch (e) { /* ignore */ }
+    }
+    sheet.deleteRow(r._rowIndex);
+  });
+
+  return { status: 'ok', message: toDelete.length + ' foto capture berhasil dihapus dari Drive & Log.' };
 }
 
 function saveManualGrade(data) {
