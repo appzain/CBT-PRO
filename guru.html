@@ -32,10 +32,10 @@
   --accent-600:#9a3412;
   --accent-soft:#fdf1e8;
   --accent-border:#f6dccb;
-  --ok:#047857; --ok-soft:#ecfdf5; --ok-border:#cdeedd;
+  --ok:#15803d; --ok-soft:#f0fdf4; --ok-border:#cfe8d3;
   --warn:#a16207; --warn-soft:#fefce8; --warn-border:#f1e2a8;
   --danger:#b91c1c; --danger-soft:#fef2f2; --danger-border:#f8cfcf;
-  --info:#0f766e; --info-soft:#f0fdfa; --info-border:#b8e8e0;
+  --info:#57534e; --info-soft:#f2f0ec; --info-border:#e0dbd2;
   --radius-lg:18px; --radius:14px; --radius-sm:10px;
   --shadow-xs:0 1px 2px rgba(28,25,23,.05);
   --shadow-md:0 12px 30px -18px rgba(28,25,23,.28);
@@ -54,8 +54,8 @@ a{color:var(--accent-600); text-decoration:none;}
 a:hover{color:var(--accent);}
 ::-webkit-scrollbar{width:10px;height:10px;}
 ::-webkit-scrollbar-track{background:transparent;}
-::-webkit-scrollbar-thumb{background:#d8dde4;border-radius:999px;border:3px solid transparent;background-clip:content-box;}
-::-webkit-scrollbar-thumb:hover{background:#bdc5d1;background-clip:content-box;}
+::-webkit-scrollbar-thumb{background:#ddd6cb;border-radius:999px;border:3px solid transparent;background-clip:content-box;}
+::-webkit-scrollbar-thumb:hover{background:#c7bfb2;background-clip:content-box;}
 
 /* ---------- Buttons ---------- */
 .btn{
@@ -153,7 +153,7 @@ code{color:var(--accent-600); background:var(--accent-soft); padding:.12em .38em
 
 /* ---------- Alerts, cards, modals ---------- */
 .alert{border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font-size:.8rem; padding:.7rem .9rem;}
-.alert-info{background:var(--info-soft); border-color:var(--info-border); color:#115e59;}
+.alert-info{background:var(--info-soft); border-color:var(--info-border); color:#57534e;}
 .alert-danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger);}
 .alert-warning{background:var(--warn-soft); border-color:var(--warn-border); color:var(--warn);}
 .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-xs);}
@@ -390,7 +390,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 }
 .status-pill .dot{width:6px; height:6px; border-radius:50%; background:#a8a29e; flex-shrink:0;}
 .status-pill.is-online{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok);}
-.status-pill.is-online .dot{background:#10b981;}
+.status-pill.is-online .dot{background:#22c55e;}
 .status-pill.is-offline{color:var(--text-3);}
 
 /* ---------- Misc components ---------- */
@@ -427,7 +427,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 }
 .online-count-label .dot{width:7px; height:7px; border-radius:50%; background:#a8a29e; flex-shrink:0;}
 .online-count-label .dot-amber{background:#f59e0b;}
-.online-count-label .dot-green{background:#10b981;}
+.online-count-label .dot-green{background:#22c55e;}
 .online-count-value{font-size:1.7rem; font-weight:700; letter-spacing:-.03em; margin-top:9px; line-height:1; color:var(--text); font-variant-numeric:tabular-nums;}
 
 @media (max-width:767.98px){
@@ -1282,25 +1282,45 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     </div>
   </div>
 
-  <!-- MODAL PASTE SISWA DARI EXCEL (GURU) -->
-  <div class="modal fade" id="modalImportSiswaGuru" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+  <!-- MODAL PASTE SISWA DARI EXCEL (TABEL EXCEL INTERAKTIF) -->
+  <div class="modal fade" id="modalImportSiswaGuru" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
       <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Paste Data Siswa dari Excel</h5>
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Tabel Excel Data Siswa (Nomor, Nama, Password, Kelas)</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
-        <div class="modal-body">
-          <div class="alert alert-info small">
-            Copy-paste langsung dari Excel (4 kolom atau 3 kolom):<br />
-            • <strong>4 Kolom:</strong> <code>Username/NISN | Password | Nama Siswa | Kelas</code><br />
-            • <strong>3 Kolom:</strong> <code>Nama Siswa | Password | Kelas</code> (Username dibuat otomatis dari Nama)
+        <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div class="small text-muted">
+              Klik sel di bawah untuk mengetik, atau <strong>Paste langsung dari Excel (Ctrl+V)</strong> dengan kolom: <code>Nomor | Nama | Password | Kelas</code>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addExcelSiswaRow(5)">+ 5 Baris</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" onclick="resetExcelSiswaGrid()">Bersihkan</button>
+            </div>
           </div>
-          <textarea id="import-siswa-guru-text" class="form-control font-monospace small" rows="8" placeholder="Ahmad Fauzi&#9;123456&#9;XII-IPA-1&#10;Siti Aminah&#9;654321&#9;XII-IPA-2"></textarea>
+
+          <div class="table-responsive border rounded">
+            <table class="table table-bordered table-sm mb-0 align-middle" id="excel-siswa-table">
+              <thead class="table-light text-center small">
+                <tr>
+                  <th style="width:65px;">Nomor</th>
+                  <th>Nama Siswa</th>
+                  <th style="width:170px;">Password</th>
+                  <th style="width:140px;">Kelas</th>
+                  <th style="width:170px;">Username (Auto/Edit)</th>
+                  <th style="width:42px;"></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-excel-siswa"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-          <button type="button" id="btn-import-sg" class="btn btn-success fw-bold" onclick="processImportSiswaGuru()">Import Data Siswa</button>
+        <div class="modal-footer py-2">
+          <span class="small text-muted me-auto" id="excel-siswa-count">0 siswa siap diimport</span>
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Tutup</button>
+          <button type="button" id="btn-import-sg" class="btn btn-sm btn-success fw-bold px-3" onclick="processImportSiswaGuru()">Import Data Siswa</button>
         </div>
       </div>
     </div>
@@ -2270,28 +2290,95 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     function openImportSiswaModal() {
-      document.getElementById("import-siswa-guru-text").value = "";
+      resetExcelSiswaGrid();
       new bootstrap.Modal(document.getElementById("modalImportSiswaGuru")).show();
     }
 
-    async function processImportSiswaGuru() {
-      const raw = document.getElementById("import-siswa-guru-text").value.trim();
-      if (!raw) return showToast("Data masih kosong.", "warning");
-      const lines = raw.split(/\r?\n/).filter(l => l.trim() !== "");
-      const users = [];
-      lines.forEach(line => {
+    function resetExcelSiswaGrid() {
+      document.getElementById("tbody-excel-siswa").innerHTML = "";
+      addExcelSiswaRow(10);
+      updateExcelSiswaCount();
+    }
+
+    function addExcelSiswaRow(count = 1, prefill = null) {
+      const tbody = document.getElementById("tbody-excel-siswa");
+      for (let i = 0; i < count; i++) {
+        const no = prefill && prefill.no ? prefill.no : (tbody.children.length + 1);
+        const nama = prefill ? (prefill.nama || "") : "";
+        const pass = prefill ? (prefill.pass || "") : "";
+        const kelas = prefill ? (prefill.kelas || "") : "";
+        const uname = prefill ? (prefill.uname || "") : "";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="text" class="form-control form-control-sm border-0 text-center ex-no" value="${escapeHtml(no)}" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 ex-nama" value="${escapeHtml(nama)}" placeholder="Nama siswa..." oninput="autoFillExcelUsername(this); updateExcelSiswaCount();" onpaste="handleExcelSiswaPaste(event)" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 font-monospace ex-pass" value="${escapeHtml(pass)}" placeholder="Password" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 ex-kelas" value="${escapeHtml(kelas)}" placeholder="Kelas" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 font-monospace text-muted ex-uname" value="${escapeHtml(uname)}" placeholder="Auto dari nama" /></td>
+          <td class="text-center"><button type="button" class="btn btn-xs btn-link text-danger p-0" onclick="this.closest('tr').remove(); updateExcelSiswaCount();"><i class="bi bi-x-lg"></i></button></td>
+        `;
+        // Juga izinkan paste dari kolom Nomor
+        tr.querySelector(".ex-no").addEventListener("paste", handleExcelSiswaPaste);
+        tbody.appendChild(tr);
+      }
+    }
+
+    function autoFillExcelUsername(namaInput) {
+      const tr = namaInput.closest("tr");
+      const unameInput = tr.querySelector(".ex-uname");
+      if (!unameInput.dataset.manual) {
+        const clean = namaInput.value.toLowerCase().replace(/[^a-z0-9]/g, "");
+        unameInput.value = clean ? clean.slice(0, 14) : "";
+      }
+    }
+
+    function handleExcelSiswaPaste(e) {
+      const text = (e.clipboardData || window.clipboardData).getData("text");
+      if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
+      e.preventDefault();
+
+      const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+      const tbody = document.getElementById("tbody-excel-siswa");
+      // Hapus baris kosong jika masih awal
+      const hasFilled = Array.from(tbody.querySelectorAll(".ex-nama")).some(inp => inp.value.trim() !== "");
+      if (!hasFilled) tbody.innerHTML = "";
+
+      lines.forEach((line, idx) => {
         const sep = line.includes("\t") ? "\t" : (line.includes(";") ? ";" : ",");
         const cols = line.split(sep).map(c => c.trim());
-        if (!cols[0] || cols[0].toLowerCase() === "username" || cols[0].toLowerCase() === "nama") return;
+        if (!cols[0] || ["no", "nomor", "nama", "nama siswa"].includes(cols[0].toLowerCase())) return;
+
+        let no = String(tbody.children.length + 1), nama = "", pass = "", kelas = "";
         if (cols.length >= 4) {
-          users.push({ Username: cols[0], Password: cols[1] || "123456", Nama: cols[2] || cols[0], Role: "siswa", Kelas: cols[3] || "-" });
+          no = cols[0]; nama = cols[1]; pass = cols[2] || "123456"; kelas = cols[3] || "-";
         } else {
-          const nama = cols[0];
-          const autoUname = nama.toLowerCase().replace(/[^a-z0-9]/g, "") + Math.floor(10 + Math.random() * 89);
-          users.push({ Username: autoUname, Password: cols[1] || "123456", Nama: nama, Role: "siswa", Kelas: cols[2] || "-" });
+          nama = cols[0]; pass = cols[1] || "123456"; kelas = cols[2] || "-";
         }
+        const uname = nama.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 14) + (idx + 1);
+        addExcelSiswaRow(1, { no, nama, pass, kelas, uname });
       });
-      if (!users.length) return showToast("Format data tidak valid.", "warning");
+      updateExcelSiswaCount();
+    }
+
+    function updateExcelSiswaCount() {
+      const filled = Array.from(document.querySelectorAll("#tbody-excel-siswa .ex-nama")).filter(i => i.value.trim() !== "").length;
+      document.getElementById("excel-siswa-count").textContent = `${filled} siswa siap diimport`;
+    }
+
+    async function processImportSiswaGuru() {
+      const rows = document.querySelectorAll("#tbody-excel-siswa tr");
+      const users = [];
+      rows.forEach((tr, idx) => {
+        const nama = tr.querySelector(".ex-nama").value.trim();
+        if (!nama) return;
+        const pass = tr.querySelector(".ex-pass").value.trim() || "123456";
+        const kelas = tr.querySelector(".ex-kelas").value.trim() || "-";
+        let uname = tr.querySelector(".ex-uname").value.trim();
+        if (!uname) uname = nama.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 14) + (idx + 1);
+        users.push({ Username: uname, Password: pass, Nama: nama, Role: "siswa", Kelas: kelas });
+      });
+
+      if (!users.length) return showToast("Isi atau paste minimal 1 baris data siswa.", "warning");
       const btn = document.getElementById("btn-import-sg"); btn.disabled = true;
       try {
         const res = await callAPI("importUsers", { users });
