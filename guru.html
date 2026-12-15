@@ -259,52 +259,50 @@ code{color:var(--accent-600); background:var(--accent-soft); padding:.12em .38em
 .app-shell{display:flex; min-height:100vh;}
 .sidebar{
   position:fixed; top:0; bottom:0; left:0; width:var(--sidebar-w); z-index:1040;
-  background:
-    radial-gradient(420px 220px at 0% 0%, rgba(59,130,246,.10), transparent 65%),
-    linear-gradient(180deg, #ffffff 0%, #f1f6fe 38%, #e4edfb 74%, #d8e4f8 100%);
-  border-right:1px solid #d8e3f3;
-  box-shadow:2px 0 14px -10px rgba(15,36,71,.18);
+  background: linear-gradient(180deg, #1d4ed8 0%, #155799 60%, #0f3d7a 100%);
+  border-right:1px solid rgba(255,255,255,.12);
+  box-shadow:2px 0 14px -10px rgba(15,36,71,.28);
   display:flex; flex-direction:column; transition:width .2s ease, transform .2s ease;
 }
-.sidebar-header{height:64px; display:flex; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid rgba(15,36,71,.08); overflow:hidden;}
+.sidebar-header{height:56px; display:flex; align-items:center; gap:10px; padding:0 16px; border-bottom:1px solid rgba(255,255,255,.14); overflow:hidden;}
 .sidebar-brand-icon{
   width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex-shrink:0; font-size:1rem;
-  background:linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; box-shadow:0 8px 18px -10px rgba(37,99,235,.8);
+  background:rgba(255,255,255,.18); color:#fff; box-shadow:none;
 }
-.brand-text{font-weight:700; font-size:.9rem; letter-spacing:-.015em; color:var(--text); white-space:nowrap; line-height:1.15;}
-.brand-text small{display:block; font-size:10px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--text-3);}
-.sidebar-nav{padding:12px; flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:2px;}
-.nav-section{font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#66799a; padding:14px 10px 6px;}
+.brand-text{font-weight:700; font-size:.9rem; letter-spacing:-.015em; color:#fff; white-space:nowrap; line-height:1.15;}
+.brand-text small{display:block; font-size:10px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:rgba(255,255,255,.72);}
+.sidebar-nav{padding:10px; flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:2px;}
+.nav-section{font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.62); padding:12px 10px 4px;}
 .nav-section:first-child{padding-top:4px;}
 .sidebar-link{
-  position:relative; display:flex; align-items:center; gap:11px; width:100%; padding:9px 11px;
-  border:0; border-radius:10px; background:transparent; color:#3d4e68;
-  font-family:inherit; font-size:.84rem; font-weight:500; text-align:left; cursor:pointer;
+  position:relative; display:flex; align-items:center; gap:10px; width:100%; padding:8px 11px;
+  border:0; border-radius:10px; background:transparent; color:rgba(255,255,255,.86);
+  font-family:inherit; font-size:.83rem; font-weight:500; text-align:left; cursor:pointer;
   text-decoration:none; white-space:nowrap; overflow:hidden; transition:background-color .15s, color .15s;
 }
-.sidebar-link i{font-size:1.05rem; width:20px; text-align:center; flex-shrink:0; color:#6b7e9c; transition:color .15s;}
-.sidebar-link:hover{background:rgba(37,99,235,.08); color:#0f2447;}
-.sidebar-link:hover i{color:#1d4ed8;}
-.sidebar-link.active{background:linear-gradient(135deg,#e9f1ff,#dbe7ff); color:var(--accent-600); font-weight:600; box-shadow:inset 0 0 0 1px rgba(37,99,235,.10), 0 4px 10px -8px rgba(37,99,235,.45);}
-.sidebar-link.active i{color:var(--accent-600);}
-.sidebar-link.active::before{content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:linear-gradient(180deg,#3b82f6,#1d4ed8);}
-.sidebar-link.text-danger{color:var(--danger);}
-.sidebar-link.text-danger i{color:var(--danger);}
-.sidebar-link.text-danger:hover{background:var(--danger-soft); color:var(--danger);}
-.sidebar-footer{padding:12px; border-top:1px solid rgba(15,36,71,.08); display:flex; flex-direction:column; gap:2px;}
+.sidebar-link i{font-size:1rem; width:20px; text-align:center; flex-shrink:0; color:rgba(255,255,255,.78); transition:color .15s;}
+.sidebar-link:hover{background:rgba(255,255,255,.14); color:#fff;}
+.sidebar-link:hover i{color:#fff;}
+.sidebar-link.active{background:rgba(255,255,255,.22); color:#fff; font-weight:600; box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
+.sidebar-link.active i{color:#fff;}
+.sidebar-link.active::before{content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:#fff;}
+.sidebar-link.text-danger{color:#fecaca;}
+.sidebar-link.text-danger i{color:#fecaca;}
+.sidebar-link.text-danger:hover{background:rgba(220,38,38,.28); color:#fff;}
+.sidebar-footer{padding:10px; border-top:1px solid rgba(255,255,255,.14); display:flex; flex-direction:column; gap:2px;}
 .sidebar-user{
-  display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px;
-  background:rgba(255,255,255,.78); border:1px solid rgba(29,78,216,.12);
-  backdrop-filter:blur(6px); margin-bottom:8px; overflow:hidden;
+  display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px;
+  background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(6px); margin-bottom:6px; overflow:hidden;
 }
 .avatar{
-  width:34px; height:34px; border-radius:10px; flex-shrink:0; display:grid; place-items:center;
+  width:32px; height:32px; border-radius:9px; flex-shrink:0; display:grid; place-items:center;
   font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.02em;
-  background:var(--accent-soft); color:var(--accent-600); border:1px solid var(--accent-border);
+  background:#fff; color:#155799; border:none;
 }
 .sidebar-user-meta{min-width:0; line-height:1.25; display:flex; flex-direction:column;}
-.sidebar-user-name{display:block; font-size:.79rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;}
-.sidebar-user-role{display:block; font-size:.68rem; color:var(--text-3); text-transform:capitalize;}
+.sidebar-user-name{display:block; font-size:.79rem; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;}
+.sidebar-user-role{display:block; font-size:.68rem; color:rgba(255,255,255,.75); text-transform:capitalize;}
 
 /* ---------- App shell: topbar & collapse ---------- */
 .main-wrapper{flex:1; min-width:0; margin-left:var(--sidebar-w); display:flex; flex-direction:column; transition:margin-left .2s ease;}
@@ -533,8 +531,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         </div>
 
         <nav class="sidebar-nav">
+          <div class="nav-section">Utama</div>
+          <button type="button" class="sidebar-link active" data-section="sec-dashboard" onclick="switchSection('sec-dashboard', 'Dashboard', this); renderGuruDashboard();">
+            <i class="bi bi-grid-1x2-fill"></i>
+            <span class="nav-label">Dashboard</span>
+          </button>
           <div class="nav-section">Ujian</div>
-          <button type="button" class="sidebar-link active" data-section="sec-sesi" onclick="switchSection('sec-sesi', 'Sesi Ujian & Token', this)">
+          <button type="button" class="sidebar-link" data-section="sec-sesi" onclick="switchSection('sec-sesi', 'Sesi Ujian & Token', this)">
             <i class="bi bi-calendar2-check"></i>
             <span class="nav-label">Sesi Ujian &amp; Token</span>
           </button>
@@ -563,13 +566,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         </nav>
 
         <div class="sidebar-footer">
-          <div class="sidebar-user">
-            <span class="avatar" id="guru-avatar">GR</span>
-            <span class="sidebar-user-meta">
-              <span class="sidebar-user-name" id="guru-name-badge">Guru</span>
-              <span class="sidebar-user-role" id="guru-role-text">Guru</span>
-            </span>
-          </div>
           <a href="./" target="_blank" class="sidebar-link">
             <i class="bi bi-box-arrow-up-right"></i>
             <span class="nav-label">Preview Portal Siswa</span>
@@ -594,8 +590,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <i class="bi bi-list"></i>
             </button>
             <div>
-              <h5 class="topbar-title" id="topbar-title">Sesi Ujian &amp; Token</h5>
-              <div class="topbar-sub" id="topbar-sub">Buat &amp; atur jadwal ujian, token, dan aturan pengerjaan</div>
+              <h5 class="topbar-title" id="topbar-title">Dashboard</h5>
+              <div class="topbar-sub" id="topbar-sub">Ringkasan ujian aktif, bank soal, dan aktivitas peserta</div>
             </div>
           </div>
 
@@ -603,6 +599,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <button type="button" id="btn-pwa-install" class="pwa-btn d-none" onclick="triggerPWAInstall()">
               <i class="bi bi-download"></i> Unduh Aplikasi
             </button>
+            <div class="d-flex align-items-center gap-2 bg-light border rounded-pill py-1 ps-1 pe-3">
+              <span class="avatar" id="guru-avatar" style="width:28px;height:28px;font-size:.7rem;background:#1d4ed8;color:#fff;border-radius:50%;">GR</span>
+              <div class="lh-sm">
+                <div class="fw-semibold text-dark" style="font-size:.78rem;" id="guru-name-badge">Guru</div>
+                <div class="text-muted text-capitalize" style="font-size:.66rem;" id="guru-role-text">guru</div>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -648,8 +651,47 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             </div>
           </div>
 
+          <!-- SECTION 0: DASHBOARD RINGKASAN -->
+          <section id="sec-dashboard" class="guru-section">
+            <div class="modern-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div>
+                <h6 class="fw-bold mb-1">Selamat Datang di Portal Guru CBT TKA PRO</h6>
+                <p class="small text-muted mb-0">Kelola paket ujian, bank soal AI, dan pantau siswa yang sedang ujian secara real-time.</p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-primary fw-semibold" onclick="openSesiModal()"><i class="bi bi-plus-lg"></i> Buat Sesi</button>
+                <button class="btn btn-sm btn-outline-primary fw-semibold" onclick="document.querySelector('[data-section=sec-soal]').click()"><i class="bi bi-journal-richtext"></i> Bank Soal</button>
+                <button class="btn btn-sm btn-outline-success fw-semibold" onclick="document.querySelector('[data-section=sec-online]').click()"><i class="bi bi-broadcast-pin"></i> Monitoring Online</button>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-lg-7">
+                <div class="modern-card h-100">
+                  <div class="card-header bg-white py-2 px-3 fw-bold border-bottom d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-broadcast text-success me-1"></i> Paket Ujian Aktif</span>
+                    <button class="btn btn-xs btn-link text-decoration-none p-0 small" onclick="document.querySelector('[data-section=sec-sesi]').click()">Lihat Semua</button>
+                  </div>
+                  <div class="card-body p-3" id="dash-active-sesi-cards">
+                    <div class="text-muted small text-center py-3">Memuat paket ujian aktif...</div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-5">
+                <div class="modern-card h-100">
+                  <div class="card-header bg-white py-2 px-3 fw-bold border-bottom">
+                    <i class="bi bi-pie-chart-fill text-primary me-1"></i> Progres Peserta (Paket Aktif)
+                  </div>
+                  <div class="card-body p-3" id="dash-peserta-summary">
+                    <div class="text-muted small text-center py-3">Memuat progres peserta...</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <!-- SECTION 1: SESI UJIAN -->
-          <section id="sec-sesi" class="guru-section">
+          <section id="sec-sesi" class="guru-section d-none">
             <div class="page-head">
               <div>
                 <h6 class="page-head-title">Manajemen Sesi Ujian</h6>
@@ -762,6 +804,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
+                      <th style="width:48px;">No</th>
                       <th>Username</th>
                       <th>Nama Siswa</th>
                       <th>Status</th>
@@ -875,6 +918,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
+                      <th style="width:48px;">No</th>
                       <th>Nama Siswa</th>
                       <th>Kelas</th>
                       <th>Status</th>
@@ -920,6 +964,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
+                      <th style="width:48px;">No</th>
                       <th>Username / NISN</th>
                       <th>Password</th>
                       <th>Nama Siswa</th>
@@ -1230,8 +1275,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Instruksi Tambahan (Opsional)</label>
-            <input type="text" id="ai-instruksi" class="form-control" placeholder="Misal: Sertakan soal cerita kontekstual dan pembahasan lengkap" />
+            <label class="form-label small fw-semibold">Materi / Referensi Soal (Opsional)</label>
+            <textarea id="ai-instruksi" class="form-control" rows="2" style="overflow:hidden; resize:vertical;" placeholder="Tempel atau tulis materi pelajaran di sini (kotak otomatis membesar jika teks panjang)..." oninput="this.style.height='auto';this.style.height=(this.scrollHeight)+'px';"></textarea>
           </div>
           <button type="button" id="btn-gen-ai" class="btn btn-primary w-100 fw-bold mb-3" onclick="runGenerateAI()">
             <i class="bi bi-magic me-1"></i> Generate Soal Sekarang
@@ -1511,10 +1556,55 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           document.getElementById("stat-aktif-sesi").textContent = sesiList.filter(s => s.Status === "Aktif").length;
           renderSesiTable();
           populateSesiDropdowns();
+          renderGuruDashboard();
         }
       } catch (err) {
         showToast("Gagal memuat sesi: " + err.message, "danger");
       }
+    }
+
+    function renderGuruDashboard() {
+      const container = document.getElementById("dash-active-sesi-cards");
+      const aktif = sesiList.filter(s => s.Status === "Aktif");
+      if (!aktif.length) {
+        container.innerHTML = `<div class="text-muted small text-center py-3">Belum ada sesi ujian berstatus Aktif. Klik <strong>Buat Sesi</strong> untuk memulai.</div>`;
+        document.getElementById("dash-peserta-summary").innerHTML = `<div class="text-muted small text-center py-3">Tidak ada paket aktif.</div>`;
+        return;
+      }
+      container.innerHTML = aktif.map(s => `
+        <div class="border rounded-3 p-2 px-3 mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2 bg-light">
+          <div>
+            <div class="fw-bold small">${escapeHtml(s.Nama_Ujian)}</div>
+            <div class="text-muted" style="font-size:11.5px;">${escapeHtml(s.Mapel)} • Kelas: <strong>${escapeHtml(s.Target_Kelas || "SEMUA")}</strong> • ${s.Durasi_Menit} mnt</div>
+          </div>
+          <div class="d-flex gap-1">
+            <button class="btn btn-xs btn-outline-primary py-1 px-2 small" onclick="document.getElementById('soal-sesi-select').value='${escapeHtml(s.ID_Sesi)}'; document.querySelector('[data-section=sec-soal]').click();">Soal</button>
+            <button class="btn btn-xs btn-primary py-1 px-2 small" onclick="document.getElementById('online-sesi-select').value='${escapeHtml(s.ID_Sesi)}'; document.querySelector('[data-section=sec-online]').click();">Pantau</button>
+          </div>
+        </div>
+      `).join("");
+
+      const firstActive = aktif[0];
+      callAPI("getMonitoring", { id_sesi: firstActive.ID_Sesi }, { retries: 0 }).then(r => {
+        if (r.status === "ok" && r.data && r.data.siswa_status) {
+          const st = r.data.siswa_status;
+          const total = st.length || 1;
+          const selesai = st.filter(x => x.status_ujian === "Selesai").length;
+          const sedang = st.filter(x => x.status_ujian === "Mengerjakan").length;
+          const belum = st.filter(x => x.status_ujian === "Belum").length;
+          const pctSelesai = Math.round((selesai / total) * 100);
+          document.getElementById("dash-peserta-summary").innerHTML = `
+            <div class="small fw-semibold mb-2">${escapeHtml(firstActive.Nama_Ujian)}</div>
+            <div class="progress mb-3" style="height:10px;">
+              <div class="progress-bar bg-success" style="width:${pctSelesai}%"></div>
+              <div class="progress-bar bg-warning" style="width:${Math.round((sedang / total) * 100)}%"></div>
+            </div>
+            <div class="d-flex justify-content-between small mb-1"><span>Sudah Mengerjakan</span><strong class="text-success">${selesai} siswa</strong></div>
+            <div class="d-flex justify-content-between small mb-1"><span>Sedang Online / Mengerjakan</span><strong class="text-warning-emphasis">${sedang} siswa</strong></div>
+            <div class="d-flex justify-content-between small"><span>Belum Mengerjakan</span><strong class="text-secondary">${belum} siswa</strong></div>
+          `;
+        }
+      }).catch(() => {});
     }
 
     function formatJadwal(val) {
@@ -1939,9 +2029,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     function renderMonitoringTable() {
       const tbody = document.getElementById("tbody-monitoring");
       const list = monitoringData.peserta || [];
-      if (!list.length) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada siswa yang mengerjakan sesi ini.</td></tr>`; return; }
-      tbody.innerHTML = list.map(p => `
+      if (!list.length) { tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada siswa yang mengerjakan sesi ini.</td></tr>`; return; }
+      tbody.innerHTML = list.map((p, idx) => `
         <tr>
+          <td class="text-muted fw-semibold">${idx + 1}</td>
           <td class="fw-semibold">${escapeHtml(p.username)}</td>
           <td>${escapeHtml(p.nama_siswa)}</td>
           <td><span class="status-pill ${p.status === "Selesai" ? "is-online" : "is-warning"}"><span class="dot"></span>${escapeHtml(p.status)}</span></td>
@@ -2233,9 +2324,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const filtered = siswaGuruList.filter(u =>
         !q || String(u.Username).toLowerCase().includes(q) || String(u.Nama).toLowerCase().includes(q) || String(u.Kelas).toLowerCase().includes(q)
       );
-      if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data siswa.</td></tr>`; return; }
-      tbody.innerHTML = filtered.map(u => `
+      if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data siswa.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map((u, idx) => `
         <tr>
+          <td class="text-muted fw-semibold">${idx + 1}</td>
           <td class="fw-semibold">${escapeHtml(u.Username)}</td>
           <td class="font-monospace small">${escapeHtml(u.Password)}</td>
           <td>${escapeHtml(u.Nama)}</td>
@@ -2492,10 +2584,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         return matchF && matchQ;
       });
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data siswa untuk filter ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data siswa untuk filter ini.</td></tr>`;
         return;
       }
-      tbody.innerHTML = filtered.map(s => {
+      tbody.innerHTML = filtered.map((s, idx) => {
         const badge = s.status_ujian === "Selesai"
           ? `<span class="status-pill is-online"><span class="dot"></span>Sudah Mengerjakan</span>`
           : s.status_ujian === "Mengerjakan"
@@ -2505,6 +2597,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         const lastSeen = s.last_seen ? new Date(s.last_seen).toLocaleTimeString("id-ID") : "-";
         return `
           <tr>
+            <td class="text-muted fw-semibold">${idx + 1}</td>
             <td><strong>${escapeHtml(s.nama)}</strong> <div class="small text-muted">${escapeHtml(s.username)}</div></td>
             <td><span class="badge bg-primary-subtle text-primary">${escapeHtml(s.kelas)}</span></td>
             <td>${badge}</td>
