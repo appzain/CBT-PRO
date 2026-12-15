@@ -259,10 +259,14 @@ code{color:var(--accent-600); background:var(--accent-soft); padding:.12em .38em
 .app-shell{display:flex; min-height:100vh;}
 .sidebar{
   position:fixed; top:0; bottom:0; left:0; width:var(--sidebar-w); z-index:1040;
-  background:var(--surface); border-right:1px solid var(--border);
+  background:
+    radial-gradient(420px 220px at 0% 0%, rgba(59,130,246,.10), transparent 65%),
+    linear-gradient(180deg, #ffffff 0%, #f1f6fe 38%, #e4edfb 74%, #d8e4f8 100%);
+  border-right:1px solid #d8e3f3;
+  box-shadow:2px 0 14px -10px rgba(15,36,71,.18);
   display:flex; flex-direction:column; transition:width .2s ease, transform .2s ease;
 }
-.sidebar-header{height:64px; display:flex; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid var(--border); overflow:hidden;}
+.sidebar-header{height:64px; display:flex; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid rgba(15,36,71,.08); overflow:hidden;}
 .sidebar-brand-icon{
   width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex-shrink:0; font-size:1rem;
   background:linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; box-shadow:0 8px 18px -10px rgba(37,99,235,.8);
@@ -270,27 +274,28 @@ code{color:var(--accent-600); background:var(--accent-soft); padding:.12em .38em
 .brand-text{font-weight:700; font-size:.9rem; letter-spacing:-.015em; color:var(--text); white-space:nowrap; line-height:1.15;}
 .brand-text small{display:block; font-size:10px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--text-3);}
 .sidebar-nav{padding:12px; flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:2px;}
-.nav-section{font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--text-3); padding:14px 10px 6px;}
+.nav-section{font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#66799a; padding:14px 10px 6px;}
 .nav-section:first-child{padding-top:4px;}
 .sidebar-link{
   position:relative; display:flex; align-items:center; gap:11px; width:100%; padding:9px 11px;
-  border:0; border-radius:10px; background:transparent; color:var(--text-2);
+  border:0; border-radius:10px; background:transparent; color:#3d4e68;
   font-family:inherit; font-size:.84rem; font-weight:500; text-align:left; cursor:pointer;
   text-decoration:none; white-space:nowrap; overflow:hidden; transition:background-color .15s, color .15s;
 }
-.sidebar-link i{font-size:1.05rem; width:20px; text-align:center; flex-shrink:0; color:var(--text-3); transition:color .15s;}
-.sidebar-link:hover{background:var(--surface-2); color:var(--text);}
-.sidebar-link:hover i{color:var(--text-2);}
-.sidebar-link.active{background:var(--accent-soft); color:var(--accent-600); font-weight:600;}
+.sidebar-link i{font-size:1.05rem; width:20px; text-align:center; flex-shrink:0; color:#6b7e9c; transition:color .15s;}
+.sidebar-link:hover{background:rgba(37,99,235,.08); color:#0f2447;}
+.sidebar-link:hover i{color:#1d4ed8;}
+.sidebar-link.active{background:linear-gradient(135deg,#e9f1ff,#dbe7ff); color:var(--accent-600); font-weight:600; box-shadow:inset 0 0 0 1px rgba(37,99,235,.10), 0 4px 10px -8px rgba(37,99,235,.45);}
 .sidebar-link.active i{color:var(--accent-600);}
-.sidebar-link.active::before{content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:var(--accent);}
+.sidebar-link.active::before{content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:linear-gradient(180deg,#3b82f6,#1d4ed8);}
 .sidebar-link.text-danger{color:var(--danger);}
 .sidebar-link.text-danger i{color:var(--danger);}
 .sidebar-link.text-danger:hover{background:var(--danger-soft); color:var(--danger);}
-.sidebar-footer{padding:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:2px;}
+.sidebar-footer{padding:12px; border-top:1px solid rgba(15,36,71,.08); display:flex; flex-direction:column; gap:2px;}
 .sidebar-user{
   display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px;
-  background:var(--surface-2); border:1px solid var(--border); margin-bottom:8px; overflow:hidden;
+  background:rgba(255,255,255,.78); border:1px solid rgba(29,78,216,.12);
+  backdrop-filter:blur(6px); margin-bottom:8px; overflow:hidden;
 }
 .avatar{
   width:34px; height:34px; border-radius:10px; flex-shrink:0; display:grid; place-items:center;
