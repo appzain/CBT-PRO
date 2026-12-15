@@ -3,268 +3,513 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#c2410c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link id="pwa-manifest-link" rel="manifest" href="manifest.json" />
   <link id="pwa-favicon-link" rel="icon" href="icon.svg" type="image/svg+xml" />
   <title>Portal Guru - CBT TKA PRO</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <style>
-    :root {
-      --sidebar-w: 260px;
-      --sidebar-collapsed-w: 74px;
-      --brand-primary: #2563eb;
-      --brand-dark: #0f172a;
-      --surface-bg: #f1f5f9;
-    }
-    body {
-      background-color: var(--surface-bg);
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      color: #1e293b;
-      overflow-x: hidden;
-    }
+/* ============================================================
+   CBT TKA PRO — Modern UI System (shared: Guru & Admin)
+   Palette: neutral slate + single indigo accent
+   ============================================================ */
+:root{
+  --font-sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+  --bg:#f7f6f3;
+  --surface:#ffffff;
+  --surface-2:#faf9f7;
+  --surface-3:#f2f0ec;
+  --border:#e8e4de;
+  --border-strong:#d8d2c8;
+  --text:#1c1917;
+  --text-2:#57534e;
+  --text-3:#8b8378;
+  --accent:#c2410c;
+  --accent-600:#9a3412;
+  --accent-soft:#fdf1e8;
+  --accent-border:#f6dccb;
+  --ok:#047857; --ok-soft:#ecfdf5; --ok-border:#cdeedd;
+  --warn:#a16207; --warn-soft:#fefce8; --warn-border:#f1e2a8;
+  --danger:#b91c1c; --danger-soft:#fef2f2; --danger-border:#f8cfcf;
+  --info:#0f766e; --info-soft:#f0fdfa; --info-border:#b8e8e0;
+  --radius-lg:18px; --radius:14px; --radius-sm:10px;
+  --shadow-xs:0 1px 2px rgba(28,25,23,.05);
+  --shadow-md:0 12px 30px -18px rgba(28,25,23,.28);
+  --shadow-lg:0 28px 70px -32px rgba(28,25,23,.4);
+  --sidebar-w:248px; --sidebar-collapsed-w:74px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:var(--font-sans); font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+h1,h2,h3,h4,h5,h6{letter-spacing:-.015em; color:var(--text); font-weight:700;}
+a{color:var(--accent-600); text-decoration:none;}
+a:hover{color:var(--accent);}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#d8dde4;border-radius:999px;border:3px solid transparent;background-clip:content-box;}
+::-webkit-scrollbar-thumb:hover{background:#bdc5d1;background-clip:content-box;}
 
-    /* Login Card */
-    .login-bg {
-      min-height: 100vh;
-      background: radial-gradient(circle at top right, #1d4ed8, #0f172a 70%);
-    }
+/* ---------- Buttons ---------- */
+.btn{
+  --bs-btn-font-size:.83rem; --bs-btn-font-weight:600;
+  --bs-btn-border-radius:10px; --bs-btn-padding-y:.48rem; --bs-btn-padding-x:.9rem;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease;
+  box-shadow:none;
+}
+.btn:focus-visible{box-shadow:0 0 0 3px rgba(194,65,12,.2);}
+.btn-sm{--bs-btn-font-size:.77rem; --bs-btn-padding-y:.34rem; --bs-btn-padding-x:.64rem; --bs-btn-border-radius:9px;}
+.btn-lg{--bs-btn-font-size:.9rem;}
+.btn-primary,.btn-success,.btn-dark{
+  --bs-btn-bg:var(--accent); --bs-btn-border-color:var(--accent);
+  --bs-btn-color:#fff; --bs-btn-hover-bg:var(--accent-600); --bs-btn-hover-border-color:var(--accent-600);
+  --bs-btn-hover-color:#fff; --bs-btn-active-bg:var(--accent-600); --bs-btn-active-border-color:var(--accent-600);
+  --bs-btn-active-color:#fff; --bs-btn-disabled-bg:var(--accent); --bs-btn-disabled-border-color:var(--accent);
+}
+.btn-primary:hover,.btn-success:hover,.btn-dark:hover{box-shadow:0 8px 18px -10px rgba(194,65,12,.7);}
+.btn-outline-primary{
+  --bs-btn-color:var(--accent-600); --bs-btn-border-color:var(--accent-border); --bs-btn-bg:var(--surface);
+  --bs-btn-hover-bg:var(--accent-soft); --bs-btn-hover-color:var(--accent-600);
+  --bs-btn-hover-border-color:var(--accent-border); --bs-btn-active-bg:var(--accent-soft);
+  --bs-btn-active-color:var(--accent-600); --bs-btn-active-border-color:var(--accent-border);
+}
+.btn-outline-secondary,.btn-outline-success,.btn-outline-dark,.btn-outline-info{
+  --bs-btn-color:var(--text-2); --bs-btn-border-color:var(--border-strong); --bs-btn-bg:var(--surface);
+  --bs-btn-hover-bg:var(--surface-2); --bs-btn-hover-color:var(--text);
+  --bs-btn-hover-border-color:var(--border-strong); --bs-btn-active-bg:var(--surface-3);
+  --bs-btn-active-color:var(--text); --bs-btn-active-border-color:var(--border-strong);
+}
+.btn-outline-danger{
+  --bs-btn-color:var(--danger); --bs-btn-border-color:var(--danger-border); --bs-btn-bg:var(--surface);
+  --bs-btn-hover-bg:var(--danger-soft); --bs-btn-hover-color:var(--danger);
+  --bs-btn-hover-border-color:var(--danger-border); --bs-btn-active-bg:var(--danger-soft);
+  --bs-btn-active-color:var(--danger); --bs-btn-active-border-color:var(--danger-border);
+}
+.btn-danger{--bs-btn-bg:var(--danger); --bs-btn-border-color:var(--danger); --bs-btn-hover-bg:#991b1b; --bs-btn-hover-border-color:#991b1b;}
+.btn-warning{
+  --bs-btn-color:var(--warn); --bs-btn-bg:var(--warn-soft); --bs-btn-border-color:var(--warn-border);
+  --bs-btn-hover-bg:#fbf3c4; --bs-btn-hover-color:var(--warn); --bs-btn-hover-border-color:var(--warn-border);
+  --bs-btn-active-bg:#fbf3c4; --bs-btn-active-color:var(--warn); --bs-btn-active-border-color:var(--warn-border);
+}
+.btn-secondary,.btn-light{
+  --bs-btn-color:var(--text-2); --bs-btn-bg:var(--surface); --bs-btn-border-color:var(--border-strong);
+  --bs-btn-hover-bg:var(--surface-2); --bs-btn-hover-color:var(--text); --bs-btn-hover-border-color:var(--border-strong);
+  --bs-btn-active-bg:var(--surface-3); --bs-btn-active-color:var(--text); --bs-btn-active-border-color:var(--border-strong);
+}
+.btn:disabled,.btn.disabled{opacity:.55; box-shadow:none;}
 
-    /* App Shell Layout */
-    .app-shell {
-      display: flex;
-      min-height: 100vh;
-    }
+/* ---------- Forms ---------- */
+.form-label{font-size:.78rem; font-weight:600; color:var(--text-2); margin-bottom:.35rem;}
+.form-control,.form-select{
+  border-radius:10px; border-color:var(--border-strong); font-size:.85rem; color:var(--text);
+  padding:.5rem .75rem; background-color:var(--surface); transition:border-color .15s,box-shadow .15s;
+}
+.form-control-sm,.form-select-sm{padding:.36rem .6rem; font-size:.8rem; border-radius:9px;}
+.form-control::placeholder{color:#b3aaa0;}
+.form-control:focus,.form-select:focus{border-color:#e7a780; box-shadow:0 0 0 3px rgba(194,65,12,.14); background-color:var(--surface);}
+.form-control[readonly]{background:var(--surface-2); color:var(--text-2);}
+.input-group-text{background:var(--surface-2); border-color:var(--border-strong); color:var(--text-2); font-size:.8rem;}
+.form-text{font-size:.74rem; color:var(--text-3);}
+.form-check-input{border-color:var(--border-strong);}
+.form-check-input:checked{background-color:var(--accent); border-color:var(--accent);}
+.form-check-input:focus{border-color:#e7a780; box-shadow:0 0 0 3px rgba(194,65,12,.14);}
+.form-switch .form-check-input{width:2.2em; height:1.15em;}
+hr{opacity:.7; border-color:var(--border); margin:1.25rem 0;}
+code{color:var(--accent-600); background:var(--accent-soft); padding:.12em .38em; border-radius:5px; font-size:.86em;}
 
-    /* Left Collapsible Sidebar */
-    .sidebar {
-      width: var(--sidebar-w);
-      background: var(--brand-dark);
-      color: #cbd5e1;
-      display: flex;
-      flex-direction: column;
-      transition: width 0.22s ease, transform 0.22s ease;
-      position: fixed;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 1040;
-      box-shadow: 4px 0 20px rgba(15, 23, 42, 0.12);
-    }
-    .sidebar-header {
-      height: 64px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 20px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      color: #fff;
-      font-weight: 700;
-      font-size: 1.05rem;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .sidebar-brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      font-size: 1.1rem;
-    }
-    .sidebar-nav {
-      padding: 16px 12px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      overflow-y: auto;
-    }
-    .sidebar-link {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 11px 14px;
-      border-radius: 10px;
-      color: #94a3b8;
-      text-decoration: none;
-      font-weight: 500;
-      font-size: 0.93rem;
-      border: none;
-      background: transparent;
-      width: 100%;
-      text-align: left;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .sidebar-link i {
-      font-size: 1.15rem;
-      width: 22px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    .sidebar-link:hover {
-      background: rgba(255, 255, 255, 0.07);
-      color: #fff;
-    }
-    .sidebar-link.active {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
-    }
-    .sidebar-footer {
-      padding: 14px 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
+/* ---------- Badges & utility tints ---------- */
+.badge{font-size:11px; font-weight:600; letter-spacing:.01em; padding:.36em .62em; border-radius:7px; border:1px solid transparent;}
+.badge.bg-success{background:var(--ok-soft)!important; color:var(--ok)!important; border-color:var(--ok-border);}
+.badge.bg-warning{background:var(--warn-soft)!important; color:var(--warn)!important; border-color:var(--warn-border);}
+.badge.bg-danger{background:var(--danger-soft)!important; color:var(--danger)!important; border-color:var(--danger-border);}
+.badge.bg-primary{background:var(--accent-soft)!important; color:var(--accent-600)!important; border-color:var(--accent-border);}
+.badge.bg-info{background:var(--info-soft)!important; color:var(--info)!important; border-color:var(--info-border);}
+.badge.bg-secondary{background:var(--surface-3)!important; color:var(--text-2)!important; border-color:var(--border);}
+.badge.bg-dark{background:#1c1917!important; color:#fff!important; border-color:#1c1917;}
+.badge.bg-light{background:var(--surface-2)!important; color:var(--text-2)!important; border-color:var(--border)!important;}
+.badge.rounded-pill{border-radius:999px;}
+.bg-primary-subtle{background:var(--accent-soft)!important;}
+.bg-success-subtle{background:var(--ok-soft)!important;}
+.bg-warning-subtle{background:var(--warn-soft)!important;}
+.bg-danger-subtle{background:var(--danger-soft)!important;}
+.bg-info-subtle{background:var(--info-soft)!important;}
+.bg-light{background:var(--surface-2)!important;}
+.text-primary{color:var(--accent-600)!important;}
+.text-success{color:var(--ok)!important;}
+.text-warning{color:var(--warn)!important;}
+.text-danger{color:var(--danger)!important;}
+.text-info{color:var(--info)!important;}
+.text-muted{color:var(--text-3)!important;}
+.border-primary-subtle{border-color:var(--accent-border)!important;}
+.border-info-subtle{border-color:var(--info-border)!important;}
 
-    /* Main Content Wrapper */
-    .main-wrapper {
-      flex: 1;
-      margin-left: var(--sidebar-w);
-      transition: margin-left 0.22s ease;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
+/* ---------- Alerts, cards, modals ---------- */
+.alert{border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font-size:.8rem; padding:.7rem .9rem;}
+.alert-info{background:var(--info-soft); border-color:var(--info-border); color:#115e59;}
+.alert-danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger);}
+.alert-warning{background:var(--warn-soft); border-color:var(--warn-border); color:var(--warn);}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-xs);}
+.card-header{background:transparent!important; border-bottom:1px solid var(--border); padding:13px 16px;}
+.card-body{padding:16px;}
+.modern-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-xs);}
+.modal-content{border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); overflow:hidden; background:var(--surface);}
+.modal-header{padding:15px 20px; border-bottom:1px solid var(--border); align-items:center;}
+.modal-title{font-size:.96rem; font-weight:700;}
+.modal-body{padding:20px;}
+.modal-footer{padding:13px 20px; border-top:1px solid var(--border); background:var(--surface-2); gap:8px;}
+.modal-backdrop.show{opacity:.45;}
+.modal-header .btn-close{opacity:.45;}
+.modal-header .btn-close:hover{opacity:.8;}
 
-    /* Collapsed State (Desktop) */
-    body.sidebar-collapsed .sidebar {
-      width: var(--sidebar-collapsed-w);
-    }
-    body.sidebar-collapsed .sidebar .nav-label,
-    body.sidebar-collapsed .sidebar .brand-text {
-      display: none;
-    }
-    body.sidebar-collapsed .sidebar .sidebar-header {
-      justify-content: center;
-      padding: 0;
-    }
-    body.sidebar-collapsed .sidebar .sidebar-link {
-      justify-content: center;
-      padding: 11px 0;
-    }
-    body.sidebar-collapsed .main-wrapper {
-      margin-left: var(--sidebar-collapsed-w);
-    }
+/* ---------- Tables ---------- */
+.table{
+  --bs-table-bg:transparent; --bs-table-color:var(--text); --bs-table-border-color:var(--border);
+  --bs-table-hover-bg:#fbf9f6; --bs-table-hover-color:var(--text);
+  margin-bottom:0; font-size:.85rem;
+}
+.table>:not(caption)>*>*{padding:.72rem .9rem; border-bottom-color:var(--border);}
+.table thead th{
+  font-size:10.6px; font-weight:650; letter-spacing:.07em; text-transform:uppercase;
+  color:var(--text-3); background:var(--surface-2); white-space:nowrap;
+  border-bottom:1px solid var(--border)!important; padding-top:.68rem; padding-bottom:.68rem;
+}
+.table tbody tr:last-child td{border-bottom:0;}
+.table tbody td{font-size:.84rem; vertical-align:middle; color:var(--text-2);}
+.table tbody td .fw-bold,.table tbody td strong{color:var(--text);}
+.table-responsive{scrollbar-width:thin;}
 
-    /* Mobile Drawer */
-    .sidebar-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.5);
-      z-index: 1035;
-    }
-    @media (max-width: 991.98px) {
-      .sidebar {
-        transform: translateX(-100%);
-        width: var(--sidebar-w) !important;
-      }
-      .main-wrapper {
-        margin-left: 0 !important;
-      }
-      body.sidebar-mobile-open .sidebar {
-        transform: translateX(0);
-      }
-      body.sidebar-mobile-open .sidebar-backdrop {
-        display: block;
-      }
-      body.sidebar-mobile-open .sidebar .nav-label,
-      body.sidebar-mobile-open .sidebar .brand-text {
-        display: inline;
-      }
-    }
+/* ---------- Login screen ---------- */
+.login-wrap{
+  min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px 16px;
+  background:
+    radial-gradient(900px 480px at 88% -8%, rgba(194,65,12,.10), transparent 62%),
+    radial-gradient(760px 420px at -6% 108%, rgba(28,25,23,.06), transparent 60%),
+    var(--bg);
+}
+.login-card{
+  width:100%; max-width:940px; display:grid; grid-template-columns:1.02fr .98fr;
+  background:var(--surface); border:1px solid var(--border); border-radius:24px; overflow:hidden;
+  box-shadow:var(--shadow-lg);
+}
+.login-aside{
+  position:relative; overflow:hidden; background:#1c1917; color:#e7e5e4;
+  padding:38px 36px; display:flex; flex-direction:column; justify-content:space-between; gap:28px;
+}
+.login-aside::after{
+  content:""; position:absolute; width:420px; height:420px; right:-160px; bottom:-200px; border-radius:50%;
+  background:radial-gradient(closest-side, rgba(234,88,12,.45), transparent 70%); pointer-events:none;
+}
+.login-brand{display:flex; align-items:center; gap:10px; margin-bottom:34px;}
+.login-brand-icon{
+  width:36px; height:36px; border-radius:10px; display:grid; place-items:center; font-size:1.05rem;
+  background:linear-gradient(135deg,#ea580c,#c2410c); color:#fff; box-shadow:0 10px 22px -10px rgba(234,88,12,.85);
+}
+.login-brand-text{font-weight:700; font-size:.95rem; color:#fff; letter-spacing:-.01em;}
+.login-brand-text span{color:#e7a780;}
+.login-headline{font-size:1.55rem; line-height:1.28; font-weight:700; color:#fff; letter-spacing:-.025em; margin:0 0 12px;}
+.login-sub{margin:0; color:#a8a29e; font-size:.85rem; line-height:1.65; max-width:34ch;}
+.login-features{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; position:relative; z-index:1;}
+.login-features li{display:flex; align-items:center; gap:10px; font-size:.8rem; color:#d6d3d1;}
+.login-features i{
+  width:20px; height:20px; border-radius:6px; display:grid; place-items:center; font-size:.7rem;
+  background:rgba(168,162,158,.16); color:#fdba74; flex-shrink:0;
+}
+.login-aside-foot{font-size:.68rem; color:#78716c; letter-spacing:.06em; text-transform:uppercase;}
+.login-form{padding:38px 36px; display:flex; flex-direction:column; justify-content:center;}
+.login-eyebrow{
+  display:inline-block; font-size:.66rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--accent-600); background:var(--accent-soft); border:1px solid var(--accent-border);
+  padding:.32em .62em; border-radius:6px; margin-bottom:12px;
+}
+.login-title{font-size:1.3rem; font-weight:700; letter-spacing:-.025em; margin:0 0 6px;}
+.login-desc{margin:0 0 22px; font-size:.83rem; color:var(--text-3);}
+.login-links{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:22px; padding-top:16px;
+  border-top:1px solid var(--border); font-size:.78rem; font-weight:600;
+}
+.login-links a{color:var(--text-2); display:inline-flex; align-items:center; gap:4px;}
+.login-links a:hover{color:var(--accent-600);}
+.input-with-icon{position:relative;}
+.input-with-icon > i{position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-3); font-size:.95rem; pointer-events:none;}
+.input-with-icon .form-control{height:44px; padding-left:36px;}
+.input-with-icon .form-control.has-toggle{padding-right:42px;}
+.pass-toggle{
+  position:absolute; right:5px; top:50%; transform:translateY(-50%); width:34px; height:34px; border:0;
+  border-radius:8px; background:transparent; color:var(--text-3); display:grid; place-items:center; cursor:pointer; transition:.15s;
+}
+.pass-toggle:hover{background:var(--surface-2); color:var(--text-2);}
+@media (max-width:860px){
+  .login-card{grid-template-columns:1fr; max-width:440px; border-radius:20px;}
+  .login-aside{padding:24px 24px 22px; gap:14px;}
+  .login-headline{font-size:1.15rem; margin-bottom:4px;}
+  .login-features,.login-aside-foot{display:none;}
+  .login-brand{margin-bottom:14px;}
+  .login-form{padding:26px 24px 28px;}
+}
 
-    /* Topbar */
-    .topbar {
-      height: 64px;
-      background: #fff;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-      position: sticky;
-      top: 0;
-      z-index: 1020;
-    }
+/* ---------- App shell: sidebar ---------- */
+.app-shell{display:flex; min-height:100vh;}
+.sidebar{
+  position:fixed; top:0; bottom:0; left:0; width:var(--sidebar-w); z-index:1040;
+  background:var(--surface); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; transition:width .2s ease, transform .2s ease;
+}
+.sidebar-header{height:64px; display:flex; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid var(--border); overflow:hidden;}
+.sidebar-brand-icon{
+  width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex-shrink:0; font-size:1rem;
+  background:linear-gradient(135deg,#ea580c,#c2410c); color:#fff; box-shadow:0 8px 18px -10px rgba(194,65,12,.8);
+}
+.brand-text{font-weight:700; font-size:.9rem; letter-spacing:-.015em; color:var(--text); white-space:nowrap; line-height:1.15;}
+.brand-text small{display:block; font-size:10px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--text-3);}
+.sidebar-nav{padding:12px; flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:2px;}
+.nav-section{font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--text-3); padding:14px 10px 6px;}
+.nav-section:first-child{padding-top:4px;}
+.sidebar-link{
+  position:relative; display:flex; align-items:center; gap:11px; width:100%; padding:9px 11px;
+  border:0; border-radius:10px; background:transparent; color:var(--text-2);
+  font-family:inherit; font-size:.84rem; font-weight:500; text-align:left; cursor:pointer;
+  text-decoration:none; white-space:nowrap; overflow:hidden; transition:background-color .15s, color .15s;
+}
+.sidebar-link i{font-size:1.05rem; width:20px; text-align:center; flex-shrink:0; color:var(--text-3); transition:color .15s;}
+.sidebar-link:hover{background:var(--surface-2); color:var(--text);}
+.sidebar-link:hover i{color:var(--text-2);}
+.sidebar-link.active{background:var(--accent-soft); color:var(--accent-600); font-weight:600;}
+.sidebar-link.active i{color:var(--accent-600);}
+.sidebar-link.active::before{content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:var(--accent);}
+.sidebar-link.text-danger{color:var(--danger);}
+.sidebar-link.text-danger i{color:var(--danger);}
+.sidebar-link.text-danger:hover{background:var(--danger-soft); color:var(--danger);}
+.sidebar-footer{padding:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:2px;}
+.sidebar-user{
+  display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px;
+  background:var(--surface-2); border:1px solid var(--border); margin-bottom:8px; overflow:hidden;
+}
+.avatar{
+  width:34px; height:34px; border-radius:10px; flex-shrink:0; display:grid; place-items:center;
+  font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.02em;
+  background:var(--accent-soft); color:var(--accent-600); border:1px solid var(--accent-border);
+}
+.sidebar-user-meta{min-width:0; line-height:1.25; display:flex; flex-direction:column;}
+.sidebar-user-name{display:block; font-size:.79rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;}
+.sidebar-user-role{display:block; font-size:.68rem; color:var(--text-3); text-transform:capitalize;}
 
-    /* Modern Cards & Stat Tiles */
-    .modern-card {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-    }
-    .stat-card {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 18px 20px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      transition: transform 0.15s ease;
-    }
-    .stat-card:hover { transform: translateY(-2px); }
-    .stat-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.4rem;
-      flex-shrink: 0;
-    }
-    .capture-thumb {
-      width: 100%;
-      height: 145px;
-      object-fit: cover;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .table > :not(caption) > * > * {
-      padding: 0.85rem 1rem;
-    }
-  </style>
+/* ---------- App shell: topbar & collapse ---------- */
+.main-wrapper{flex:1; min-width:0; margin-left:var(--sidebar-w); display:flex; flex-direction:column; transition:margin-left .2s ease;}
+.topbar{
+  position:sticky; top:0; z-index:1020; height:64px; padding:0 22px;
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  background:rgba(255,255,255,.86); backdrop-filter:saturate(160%) blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.topbar-title{font-size:1rem; font-weight:700; letter-spacing:-.02em; margin:0; line-height:1.2;}
+.topbar-sub{font-size:11px; color:var(--text-3); margin-top:1px;}
+.icon-btn{
+  width:36px; height:36px; border-radius:10px; border:1px solid var(--border); background:var(--surface);
+  color:var(--text-2); display:grid; place-items:center; font-size:1.05rem; cursor:pointer; transition:.15s; flex-shrink:0;
+}
+.icon-btn:hover{background:var(--surface-2); color:var(--text); border-color:var(--border-strong);}
+.topbar-chip{
+  display:inline-flex; align-items:center; gap:8px; padding:4px 10px 4px 5px; border:1px solid var(--border);
+  background:var(--surface); border-radius:999px; font-size:.77rem; font-weight:600; color:var(--text-2);
+}
+.topbar-chip .avatar{width:26px; height:26px; border-radius:50%; font-size:.62rem;}
+.page-content{padding:22px 24px 56px; flex:1;}
+
+body.sidebar-collapsed .sidebar{width:var(--sidebar-collapsed-w);}
+body.sidebar-collapsed .sidebar .nav-label,
+body.sidebar-collapsed .sidebar .brand-text,
+body.sidebar-collapsed .sidebar .sidebar-user-meta{display:none;}
+body.sidebar-collapsed .sidebar .sidebar-header{justify-content:center; padding:0 10px;}
+body.sidebar-collapsed .sidebar .sidebar-link{justify-content:center; padding:10px 0;}
+body.sidebar-collapsed .sidebar .sidebar-user{justify-content:center; padding:6px; background:transparent; border-color:transparent;}
+body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
+
+.sidebar-backdrop{display:none; position:fixed; inset:0; background:rgba(28,25,23,.45); backdrop-filter:blur(2px); z-index:1035;}
+@media (max-width:991.98px){
+  .sidebar{transform:translateX(-100%); width:var(--sidebar-w)!important; box-shadow:var(--shadow-md);}
+  .main-wrapper{margin-left:0!important;}
+  body.sidebar-mobile-open .sidebar{transform:translateX(0);}
+  body.sidebar-mobile-open .sidebar-backdrop{display:block;}
+  body.sidebar-collapsed .sidebar .nav-label,
+  body.sidebar-collapsed .sidebar .brand-text,
+  body.sidebar-collapsed .sidebar .sidebar-user-meta{display:inline;}
+  body.sidebar-collapsed .sidebar .sidebar-link{justify-content:flex-start; padding:9px 11px;}
+  body.sidebar-collapsed .sidebar .sidebar-header{justify-content:flex-start; padding:0 18px;}
+  body.sidebar-collapsed .sidebar .sidebar-user{justify-content:flex-start; padding:9px 10px;}
+}
+
+/* ---------- Page header, stats, toolbar, segmented ---------- */
+.page-head{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:16px;}
+.page-head-title{font-size:1.02rem; font-weight:700; letter-spacing:-.02em; margin:0;}
+.page-head-desc{font-size:.79rem; color:var(--text-3); margin:3px 0 0;}
+.stat-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:15px 17px;
+  display:flex; align-items:center; justify-content:space-between; gap:14px; height:100%;
+  box-shadow:var(--shadow-xs); transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+.stat-card:hover{border-color:var(--border-strong); box-shadow:var(--shadow-md); transform:translateY(-1px);}
+.stat-label{font-size:10.5px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); margin-bottom:7px;}
+.stat-value{font-size:1.5rem; font-weight:700; letter-spacing:-.03em; line-height:1.05; color:var(--text); font-variant-numeric:tabular-nums;}
+.stat-icon{
+  width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:1.05rem; flex-shrink:0;
+  background:var(--surface-2); border:1px solid var(--border); color:var(--text-2);
+}
+.stat-icon.is-accent{background:var(--accent-soft); border-color:var(--accent-border); color:var(--accent-600);}
+.toolbar-panel{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px;
+  box-shadow:var(--shadow-xs); margin-bottom:16px;
+}
+.segmented{display:inline-flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--border); background:var(--surface-2); border-radius:10px; flex-wrap:wrap;}
+.segmented button{
+  border:0; background:transparent; padding:5px 11px; border-radius:8px; font-family:inherit;
+  font-size:.76rem; font-weight:600; color:var(--text-2); cursor:pointer; white-space:nowrap; transition:.15s;
+}
+.segmented button:hover{color:var(--text);}
+.segmented button.active{background:var(--surface); color:var(--accent-600); box-shadow:0 1px 3px rgba(28,25,23,.12);}
+.badge-soft{display:inline-flex; align-items:center; gap:6px; font-size:11.2px; font-weight:600; padding:.34em .62em; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2);}
+
+/* ---------- Pills ---------- */
+.role-badge{
+  display:inline-flex; align-items:center; font-size:10.8px; font-weight:650; text-transform:uppercase;
+  letter-spacing:.05em; padding:.32em .56em; border-radius:6px; border:1px solid var(--border);
+  background:var(--surface-2); color:var(--text-2);
+}
+.role-badge.role-admin{background:#1c1917; border-color:#1c1917; color:#fff;}
+.role-badge.role-guru{background:var(--accent-soft); border-color:var(--accent-border); color:var(--accent-600);}
+.status-pill{
+  display:inline-flex; align-items:center; gap:6px; font-size:11.2px; font-weight:600;
+  padding:.36em .66em; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2);
+}
+.status-pill .dot{width:6px; height:6px; border-radius:50%; background:#a8a29e; flex-shrink:0;}
+.status-pill.is-online{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok);}
+.status-pill.is-online .dot{background:#10b981;}
+.status-pill.is-offline{color:var(--text-3);}
+
+/* ---------- Misc components ---------- */
+.form-section-title{
+  font-size:10.6px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--text-3);
+  margin:22px 0 11px; display:flex; align-items:center; gap:10px;
+}
+.form-section-title:first-child{margin-top:0;}
+.form-section-title::after{content:""; flex:1; height:1px; background:var(--border);}
+.upload-box{padding:14px; background:var(--surface-2); border:1px dashed var(--border-strong); border-radius:12px;}
+.action-item{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:16px 0;}
+.action-item:first-child{padding-top:0;}
+.action-item:last-child{padding-bottom:0;}
+.action-item + .action-item{border-top:1px solid var(--border);}
+.action-title{font-size:.85rem; font-weight:650; color:var(--text); margin:0 0 3px; display:flex; align-items:center; gap:8px;}
+.action-desc{font-size:.77rem; color:var(--text-3); margin:0; line-height:1.55; max-width:56ch;}
+.pwa-btn{
+  display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; color:var(--accent-600);
+  background:var(--accent-soft); border:1px solid var(--accent-border); padding:.42rem .8rem; border-radius:999px; cursor:pointer; transition:.15s;
+}
+.pwa-btn:hover{background:#fbe3d3;}
+.capture-thumb{
+  width:100%; height:120px; object-fit:cover; border-radius:10px; cursor:pointer; display:block;
+  border:1px solid var(--border); transition:transform .15s, box-shadow .15s;
+}
+.capture-thumb:hover{transform:translateY(-2px); box-shadow:var(--shadow-md);}
+.online-count-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:15px 17px; height:100%; box-shadow:var(--shadow-xs);
+}
+.online-count-label{
+  font-size:10.6px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--text-3);
+  display:flex; align-items:center; gap:7px;
+}
+.online-count-label .dot{width:7px; height:7px; border-radius:50%; background:#a8a29e; flex-shrink:0;}
+.online-count-label .dot-amber{background:#f59e0b;}
+.online-count-label .dot-green{background:#10b981;}
+.online-count-value{font-size:1.7rem; font-weight:700; letter-spacing:-.03em; margin-top:9px; line-height:1; color:var(--text); font-variant-numeric:tabular-nums;}
+
+@media (max-width:767.98px){
+  .topbar{padding:0 14px; height:58px;}
+  .page-content{padding:16px 14px 44px;}
+  .toolbar-panel{padding:12px;}
+  .modal-body{padding:16px;}
+  .modal-header{padding:14px 16px;}
+  .modal-footer{padding:12px 16px;}
+  .action-item{flex-direction:column; align-items:flex-start;}
+  .stat-value{font-size:1.3rem;}
+  .stat-icon{width:38px; height:38px; border-radius:11px;}
+}
+
+    /* ---------- Extra refinements ---------- */
+    .stat-sub{font-size:11px; font-weight:500; color:var(--text-3); letter-spacing:0; margin-top:5px; line-height:1.2;}
+    .input-with-icon .form-control.form-control-sm{height:38px; padding-left:32px; font-size:.8rem;}
+    .input-with-icon > .form-control.w-auto{padding-right:.75rem;}
+    .toolbar-panel .input-with-icon .form-control{height:38px;}
+    .toolbar-panel .input-with-icon > i{font-size:.86rem;}
+    .status-pill.is-warning{background:var(--warn-soft); border-color:var(--warn-border); color:var(--warn);}
+    .status-pill.is-warning .dot{background:#f59e0b;}
+    /* ---------- Toasts (calm surface style) ---------- */
+    .toast{border-radius:12px; font-size:.83rem; overflow:hidden; font-family:var(--font-sans);}
+    .toast.bg-success{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--ok);}
+    .toast.bg-danger{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--danger);}
+    .toast.bg-warning{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid #eab308;}
+    .toast.bg-primary{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--accent);}
+    .toast .btn-close-white{filter:none; opacity:.5;}
+    .text-white{color:var(--text)!important;}  </style>
 </head>
 <body>
 
   <!-- ==================== LOGIN GURU ==================== -->
-  <div id="login-view" class="login-bg d-flex align-items-center justify-content-center p-3">
-    <div class="card border-0 shadow-lg" style="max-width: 420px; width: 100%; border-radius: 16px; overflow: hidden;">
-      <div class="card-body p-4 p-md-5">
-        <div class="text-center mb-4">
-          <div class="d-inline-flex align-items-center justify-content-center rounded-4 bg-primary text-white mb-3" style="width:56px;height:56px;font-size:1.6rem;">
-            <i class="bi bi-person-workspace"></i>
+  <div id="login-view" class="login-wrap">
+    <div class="login-card">
+      <div class="login-aside">
+        <div>
+          <div class="login-brand">
+            <span class="login-brand-icon"><i class="bi bi-mortarboard-fill"></i></span>
+            <span class="login-brand-text">CBT TKA <span>PRO</span></span>
           </div>
-          <h4 class="fw-bold mb-1">Portal Guru</h4>
-          <p class="text-muted small mb-0">CBT TKA PRO Management System</p>
+          <h2 class="login-headline">Ruang kerja guru yang rapi, tenang, dan cepat.</h2>
+          <p class="login-sub">Kelola sesi ujian, bank soal, dan monitoring siswa dalam satu dashboard.</p>
         </div>
-
+        <ul class="login-features">
+          <li><i class="bi bi-check2"></i> Bank soal 6 tipe &amp; generate soal AI</li>
+          <li><i class="bi bi-check2"></i> Monitoring real-time &amp; galeri capture</li>
+          <li><i class="bi bi-check2"></i> Koreksi uraian &amp; export nilai CSV</li>
+        </ul>
+        <div class="login-aside-foot">&copy; CBT TKA PRO &middot; Portal Guru</div>
+      </div>
+      <div class="login-form">
+        <div class="mb-4">
+          <span class="login-eyebrow">Portal Guru</span>
+          <h3 class="login-title">Masuk ke dashboard</h3>
+          <p class="login-desc">Gunakan akun guru yang diberikan admin sekolah.</p>
+        </div>
         <div id="guru-login-alert" class="alert alert-danger d-none small py-2"></div>
         <form id="form-login-guru">
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Username Guru</label>
-            <input type="text" id="g-user" class="form-control form-control-lg fs-6" placeholder="Masukkan username" required />
+            <label class="form-label" for="g-user">Username Guru</label>
+            <div class="input-with-icon">
+              <i class="bi bi-person"></i>
+              <input type="text" id="g-user" class="form-control" placeholder="Masukkan username" required />
+            </div>
           </div>
-          <div class="mb-4">
-            <label class="form-label small fw-semibold">Password</label>
-            <input type="password" id="g-pass" class="form-control form-control-lg fs-6" placeholder="Masukkan password" required />
+          <div class="mb-3">
+            <label class="form-label" for="g-pass">Password</label>
+            <div class="input-with-icon">
+              <i class="bi bi-lock"></i>
+              <input type="password" id="g-pass" class="form-control has-toggle" placeholder="Masukkan password" required />
+              <button type="button" class="pass-toggle" onclick="togglePass('g-pass', this)" aria-label="Tampilkan password"><i class="bi bi-eye"></i></button>
+            </div>
           </div>
-          <button type="submit" id="btn-guru-login" class="btn btn-primary w-100 py-2 fw-bold rounded-3">
+          <button type="submit" id="btn-guru-login" class="btn btn-primary w-100 py-2 mt-2">
             Masuk Dashboard Guru
           </button>
         </form>
-        <div class="text-center mt-4 pt-3 border-top small text-muted">
-          <a href="./" class="text-decoration-none me-2">Halaman Siswa</a> •
-          <a href="admin.html" class="text-decoration-none ms-2">Portal Admin</a>
+        <div class="login-links">
+          <a href="./"><i class="bi bi-display me-1"></i>Halaman Siswa</a>
+          <a href="admin.html">Portal Admin<i class="bi bi-arrow-right ms-1"></i></a>
         </div>
       </div>
     </div>
@@ -279,43 +524,53 @@
       <aside class="sidebar" id="guru-sidebar">
         <div class="sidebar-header">
           <span class="sidebar-brand-icon"><i class="bi bi-mortarboard-fill"></i></span>
-          <span class="brand-text">CBT TKA <span class="text-info">PRO</span></span>
+          <span class="brand-text">CBT TKA <span class="text-primary">PRO</span><small>Portal Guru</small></span>
         </div>
 
         <nav class="sidebar-nav">
+          <div class="nav-section">Ujian</div>
           <button type="button" class="sidebar-link active" data-section="sec-sesi" onclick="switchSection('sec-sesi', 'Sesi Ujian & Token', this)">
-            <i class="bi bi-calendar2-check-fill"></i>
-            <span class="nav-label">Sesi Ujian & Token</span>
+            <i class="bi bi-calendar2-check"></i>
+            <span class="nav-label">Sesi Ujian &amp; Token</span>
           </button>
           <button type="button" class="sidebar-link" data-section="sec-soal" onclick="switchSection('sec-soal', 'Bank Soal', this); loadSoalTab();">
             <i class="bi bi-journal-richtext"></i>
             <span class="nav-label">Bank Soal</span>
           </button>
+          <div class="nav-section">Pemantauan</div>
           <button type="button" class="sidebar-link" data-section="sec-monitoring" onclick="switchSection('sec-monitoring', 'Monitoring & Nilai', this); loadMonitoringTab();">
             <i class="bi bi-activity"></i>
-            <span class="nav-label">Monitoring & Nilai</span>
+            <span class="nav-label">Monitoring &amp; Nilai</span>
           </button>
           <button type="button" class="sidebar-link" data-section="sec-online" onclick="switchSection('sec-online', 'Monitoring Online (Live 1 Menit)', this); loadOnlineMonitoringTab();">
             <i class="bi bi-broadcast-pin"></i>
             <span class="nav-label">Monitoring Online</span>
           </button>
+          <div class="nav-section">Data &amp; Tampilan</div>
           <button type="button" class="sidebar-link" data-section="sec-siswa" onclick="switchSection('sec-siswa', 'Data Siswa & Kelas', this); fetchSiswaGuru();">
-            <i class="bi bi-people-fill"></i>
+            <i class="bi bi-people"></i>
             <span class="nav-label">Data Siswa</span>
           </button>
           <button type="button" class="sidebar-link" data-section="sec-login-ui" onclick="switchSection('sec-login-ui', 'Tampilan Login Siswa', this); loadLoginUIConfig();">
-            <i class="bi bi-palette-fill"></i>
+            <i class="bi bi-palette"></i>
             <span class="nav-label">Tampilan Login</span>
           </button>
         </nav>
 
         <div class="sidebar-footer">
-          <a href="./" target="_blank" class="sidebar-link mb-1">
+          <div class="sidebar-user">
+            <span class="avatar" id="guru-avatar">GR</span>
+            <span class="sidebar-user-meta">
+              <span class="sidebar-user-name" id="guru-name-badge">Guru</span>
+              <span class="sidebar-user-role" id="guru-role-text">Guru</span>
+            </span>
+          </div>
+          <a href="./" target="_blank" class="sidebar-link">
             <i class="bi bi-box-arrow-up-right"></i>
             <span class="nav-label">Preview Portal Siswa</span>
           </a>
-          <button type="button" class="sidebar-link mb-1" onclick="openGantiPassGuru()">
-            <i class="bi bi-key-fill"></i>
+          <button type="button" class="sidebar-link" onclick="openGantiPassGuru()">
+            <i class="bi bi-key"></i>
             <span class="nav-label">Ganti Password</span>
           </button>
           <button type="button" class="sidebar-link text-danger" onclick="logoutGuru()">
@@ -330,70 +585,73 @@
         <!-- TOPBAR -->
         <header class="topbar">
           <div class="d-flex align-items-center gap-3">
-            <button type="button" class="btn btn-light border rounded-3 px-2 py-1" onclick="toggleSidebar()" title="Buka / Tutup Menu">
-              <i class="bi bi-list fs-4"></i>
+            <button type="button" class="icon-btn" onclick="toggleSidebar()" title="Buka / Tutup Menu">
+              <i class="bi bi-list"></i>
             </button>
-            <h5 class="fw-bold mb-0" id="topbar-title">Sesi Ujian & Token</h5>
+            <div>
+              <h5 class="topbar-title" id="topbar-title">Sesi Ujian &amp; Token</h5>
+              <div class="topbar-sub" id="topbar-sub">Buat &amp; atur jadwal ujian, token, dan aturan pengerjaan</div>
+            </div>
           </div>
 
           <div class="d-flex align-items-center gap-2">
-            <button type="button" id="btn-pwa-install" class="btn btn-sm btn-warning fw-bold rounded-pill px-3 d-none" onclick="triggerPWAInstall()">
-              <i class="bi bi-download me-1"></i> Unduh Aplikasi
+            <button type="button" id="btn-pwa-install" class="pwa-btn d-none" onclick="triggerPWAInstall()">
+              <i class="bi bi-download"></i> Unduh Aplikasi
             </button>
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 fw-semibold" id="guru-name-badge">
-              Guru
-            </span>
           </div>
         </header>
 
         <!-- KONTEN -->
-        <main class="p-3 p-lg-4 flex-grow-1">
+        <main class="page-content">
           <!-- RINGKASAN STATS RINGAN -->
-          <div class="row g-3 mb-4">
+          <div class="row g-2 g-lg-3 mb-3">
             <div class="col-6 col-xl-3">
               <div class="stat-card">
-                <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-collection-fill"></i></div>
                 <div>
-                  <div class="small text-muted">Total Sesi</div>
-                  <div class="fs-4 fw-bold" id="stat-total-sesi">0</div>
+                  <div class="stat-label">Total Sesi</div>
+                  <div class="stat-value" id="stat-total-sesi">0</div>
                 </div>
+                <div class="stat-icon is-accent"><i class="bi bi-collection"></i></div>
               </div>
             </div>
             <div class="col-6 col-xl-3">
               <div class="stat-card">
-                <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-broadcast"></i></div>
                 <div>
-                  <div class="small text-muted">Sesi Aktif</div>
-                  <div class="fs-4 fw-bold" id="stat-aktif-sesi">0</div>
+                  <div class="stat-label">Sesi Aktif</div>
+                  <div class="stat-value" id="stat-aktif-sesi">0</div>
                 </div>
+                <div class="stat-icon"><i class="bi bi-broadcast"></i></div>
               </div>
             </div>
             <div class="col-6 col-xl-3">
               <div class="stat-card">
-                <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-file-earmark-text-fill"></i></div>
                 <div>
-                  <div class="small text-muted">Soal (Sesi Terpilih)</div>
-                  <div class="fs-4 fw-bold" id="stat-total-soal">-</div>
+                  <div class="stat-label">Soal (Sesi Terpilih)</div>
+                  <div class="stat-value" id="stat-total-soal">-</div>
                 </div>
+                <div class="stat-icon"><i class="bi bi-file-earmark-text"></i></div>
               </div>
             </div>
             <div class="col-6 col-xl-3">
               <div class="stat-card">
-                <div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-people-fill"></i></div>
                 <div>
-                  <div class="small text-muted">Peserta Dimonitor</div>
-                  <div class="fs-4 fw-bold" id="stat-total-peserta">-</div>
+                  <div class="stat-label">Peserta Dimonitor</div>
+                  <div class="stat-value" id="stat-total-peserta">-</div>
                 </div>
+                <div class="stat-icon"><i class="bi bi-people"></i></div>
               </div>
             </div>
           </div>
 
           <!-- SECTION 1: SESI UJIAN -->
           <section id="sec-sesi" class="guru-section">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <h6 class="fw-bold text-uppercase text-muted mb-0 small">Manajemen Sesi Ujian</h6>
-              <button class="btn btn-primary fw-semibold rounded-3" onclick="openSesiModal()">
-                <i class="bi bi-plus-lg me-1"></i> Buat Sesi Baru
+            <div class="page-head">
+              <div>
+                <h6 class="page-head-title">Manajemen Sesi Ujian</h6>
+                <p class="page-head-desc">Atur jadwal, token, durasi, dan aturan pengerjaan tiap paket ujian.</p>
+              </div>
+              <button class="btn btn-primary" onclick="openSesiModal()">
+                <i class="bi bi-plus-lg"></i> Buat Sesi Baru
               </button>
             </div>
             <div class="modern-card overflow-hidden">
@@ -419,23 +677,29 @@
 
           <!-- SECTION 2: BANK SOAL -->
           <section id="sec-soal" class="guru-section d-none">
-            <div class="modern-card p-3 mb-3">
+            <div class="page-head">
+              <div>
+                <h6 class="page-head-title">Daftar Soal</h6>
+                <p class="page-head-desc">Kelola soal per sesi: PG, PGK, Benar/Salah, menjodohkan, isian, dan uraian.</p>
+              </div>
+            </div>
+            <div class="toolbar-panel">
               <div class="row g-2 align-items-center">
                 <div class="col-md-5">
                   <select id="soal-sesi-select" class="form-select fw-semibold" onchange="fetchBankSoal()"></select>
                 </div>
                 <div class="col-md-7 text-md-end d-flex flex-wrap gap-2 justify-content-md-end">
-                  <button class="btn btn-danger fw-semibold rounded-3 d-none" id="btn-delete-selected" onclick="deleteSelectedSoal()">
-                    <i class="bi bi-trash-fill me-1"></i> Hapus Terpilih (<span id="cnt-selected-soal">0</span>)
+                  <button class="btn btn-danger btn-sm d-none" id="btn-delete-selected" onclick="deleteSelectedSoal()">
+                    <i class="bi bi-trash3"></i> Hapus Terpilih (<span id="cnt-selected-soal">0</span>)
                   </button>
-                  <button class="btn btn-outline-success fw-semibold rounded-3" onclick="openImportSoalModal()">
-                    <i class="bi bi-file-earmark-excel me-1"></i> Import File JSON / Excel
+                  <button class="btn btn-outline-primary btn-sm" onclick="openImportSoalModal()">
+                    <i class="bi bi-file-earmark-excel"></i> Import JSON / Excel
                   </button>
-                  <button class="btn btn-outline-dark fw-semibold rounded-3" onclick="openAISoalModal()">
-                    <i class="bi bi-stars me-1"></i> Generate Soal AI
+                  <button class="btn btn-outline-primary btn-sm" onclick="openAISoalModal()">
+                    <i class="bi bi-stars"></i> Generate Soal AI
                   </button>
-                  <button class="btn btn-primary fw-semibold rounded-3" onclick="openSoalModal()">
-                    <i class="bi bi-plus-circle me-1"></i> Tambah Soal
+                  <button class="btn btn-primary btn-sm" onclick="openSoalModal()">
+                    <i class="bi bi-plus-circle"></i> Tambah Soal
                   </button>
                 </div>
               </div>
@@ -462,24 +726,33 @@
 
           <!-- SECTION 3: MONITORING & NILAI -->
           <section id="sec-monitoring" class="guru-section d-none">
-            <div class="modern-card p-3 mb-3">
+            <div class="page-head">
+              <div>
+                <h6 class="page-head-title">Rekap &amp; Koreksi Nilai</h6>
+                <p class="page-head-desc">Pantau progres peserta, foto capture, log aktivitas, dan koreksi uraian.</p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-primary" onclick="fetchMonitoringData()">
+                  <i class="bi bi-arrow-clockwise"></i> Refresh Data
+                </button>
+                <button class="btn btn-primary" onclick="exportNilaiCSV()">
+                  <i class="bi bi-file-earmark-spreadsheet"></i> Export Nilai (CSV)
+                </button>
+              </div>
+            </div>
+            <div class="toolbar-panel">
               <div class="row g-2 align-items-center">
-                <div class="col-md-5">
+                <div class="col-md-6">
                   <select id="mon-sesi-select" class="form-select fw-semibold" onchange="fetchMonitoringData()"></select>
-                </div>
-                <div class="col-md-7 text-md-end d-flex flex-wrap gap-2 justify-content-md-end">
-                  <button class="btn btn-outline-primary rounded-3" onclick="fetchMonitoringData()">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Refresh Data
-                  </button>
-                  <button class="btn btn-success fw-semibold rounded-3" onclick="exportNilaiCSV()">
-                    <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Nilai (CSV)
-                  </button>
                 </div>
               </div>
             </div>
 
             <div class="modern-card overflow-hidden mb-4">
-              <div class="card-header bg-white fw-bold py-3 border-bottom">Status Pengerjaan & Nilai Siswa</div>
+              <div class="card-header">
+                <div class="fw-bold">Status Pengerjaan &amp; Nilai Siswa</div>
+                <div class="small text-muted mt-1">Ringkasan progres, pelanggaran pindah tab, dan nilai akhir peserta.</div>
+              </div>
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
@@ -499,9 +772,15 @@
             </div>
 
             <div class="modern-card mb-4">
-              <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                <span class="fw-bold"><i class="bi bi-camera-fill me-1 text-primary"></i> Galeri Foto Capture Siswa (Dikelompokkan per Siswa)</span>
-                <input type="text" id="filter-capture-user" class="form-control form-control-sm w-auto" placeholder="Filter username / nama..." oninput="renderCaptureGallery()" />
+              <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <div>
+                  <div class="fw-bold"><i class="bi bi-camera me-1 text-primary"></i> Galeri Foto Capture Siswa</div>
+                  <div class="small text-muted mt-1">Dikelompokkan per siswa.</div>
+                </div>
+                <div class="input-with-icon">
+                  <i class="bi bi-search"></i>
+                  <input type="text" id="filter-capture-user" class="form-control form-control-sm w-auto" style="min-width:220px;" placeholder="Filter username / nama..." oninput="renderCaptureGallery()" />
+                </div>
               </div>
               <div class="card-body">
                 <div id="capture-gallery" class="row g-3"></div>
@@ -509,8 +788,8 @@
             </div>
 
             <div class="modern-card overflow-hidden">
-              <div class="card-header bg-white py-3 border-bottom fw-bold">
-                <i class="bi bi-journal-text me-1 text-danger"></i> Log Aktivitas & Pelanggaran Siswa
+              <div class="card-header">
+                <div class="fw-bold"><i class="bi bi-journal-text me-1"></i> Log Aktivitas &amp; Pelanggaran Siswa</div>
               </div>
               <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
                 <table class="table table-sm table-hover align-middle mb-0">
@@ -530,53 +809,62 @@
 
           <!-- SECTION: MONITORING ONLINE (AUTO-REFRESH 1 MENIT) -->
           <section id="sec-online" class="guru-section d-none">
-            <div class="modern-card p-3 mb-3">
+            <div class="page-head">
+              <div>
+                <h6 class="page-head-title">Peserta Live</h6>
+                <p class="page-head-desc">Pantau siswa yang sedang mengerjakan secara langsung. Auto-refresh tiap 1 menit.</p>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge-soft" id="online-countdown-badge">
+                  <i class="bi bi-arrow-repeat text-primary"></i> Auto-refresh <strong id="online-countdown">60</strong> dtk
+                </span>
+                <button class="btn btn-sm btn-outline-primary" id="btn-toggle-autorefresh" onclick="toggleOnlineAutoRefresh()">Pause</button>
+                <button class="btn btn-sm btn-primary" onclick="fetchOnlineMonitoring()">
+                  <i class="bi bi-arrow-clockwise"></i> Refresh Sekarang
+                </button>
+              </div>
+            </div>
+            <div class="toolbar-panel">
               <div class="row g-2 align-items-center">
-                <div class="col-md-5">
+                <div class="col-md-6">
                   <select id="online-sesi-select" class="form-select fw-semibold" onchange="fetchOnlineMonitoring()"></select>
-                </div>
-                <div class="col-md-7 text-md-end d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
-                  <span class="badge bg-light text-dark border py-2 px-3" id="online-countdown-badge">
-                    <i class="bi bi-arrow-repeat me-1 text-primary"></i> Auto-refresh: <strong id="online-countdown">60</strong> dtk
-                  </span>
-                  <button class="btn btn-sm btn-outline-secondary rounded-3" id="btn-toggle-autorefresh" onclick="toggleOnlineAutoRefresh()">Pause</button>
-                  <button class="btn btn-sm btn-primary fw-semibold rounded-3" onclick="fetchOnlineMonitoring()">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Refresh Sekarang
-                  </button>
                 </div>
               </div>
             </div>
 
-            <div class="row g-3 mb-3">
+            <div class="row g-2 g-lg-3 mb-3">
               <div class="col-4">
-                <div class="modern-card p-3 text-center border-start border-warning border-4">
-                  <div class="small text-muted fw-semibold">Sedang Online / Mengerjakan</div>
-                  <div class="fs-3 fw-bold text-warning-emphasis" id="cnt-online-mengerjakan">0</div>
+                <div class="online-count-card">
+                  <div class="online-count-label"><span class="dot dot-amber"></span>Sedang Mengerjakan</div>
+                  <div class="online-count-value" id="cnt-online-mengerjakan">0</div>
                 </div>
               </div>
               <div class="col-4">
-                <div class="modern-card p-3 text-center border-start border-success border-4">
-                  <div class="small text-muted fw-semibold">Sudah Mengerjakan (Selesai)</div>
-                  <div class="fs-3 fw-bold text-success" id="cnt-online-selesai">0</div>
+                <div class="online-count-card">
+                  <div class="online-count-label"><span class="dot dot-green"></span>Sudah Mengerjakan</div>
+                  <div class="online-count-value" id="cnt-online-selesai">0</div>
                 </div>
               </div>
               <div class="col-4">
-                <div class="modern-card p-3 text-center border-start border-secondary border-4">
-                  <div class="small text-muted fw-semibold">Belum Mengerjakan</div>
-                  <div class="fs-3 fw-bold text-secondary" id="cnt-online-belum">0</div>
+                <div class="online-count-card">
+                  <div class="online-count-label"><span class="dot"></span>Belum Mengerjakan</div>
+                  <div class="online-count-value" id="cnt-online-belum">0</div>
                 </div>
               </div>
             </div>
 
             <div class="modern-card overflow-hidden">
-              <div class="card-header bg-white py-2 px-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                <div class="btn-group btn-group-sm" role="group">
-                  <button type="button" class="btn btn-outline-primary active" onclick="setOnlineFilter('ALL', this)">Semua</button>
-                  <button type="button" class="btn btn-outline-warning" onclick="setOnlineFilter('Mengerjakan', this)">Sedang Mengerjakan</button>
-                  <button type="button" class="btn btn-outline-success" onclick="setOnlineFilter('Selesai', this)">Sudah Mengerjakan</button>
-                  <button type="button" class="btn btn-outline-secondary" onclick="setOnlineFilter('Belum', this)">Belum Mengerjakan</button>
+              <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <div class="segmented" role="group">
+                  <button type="button" class="active" onclick="setOnlineFilter('ALL', this)">Semua</button>
+                  <button type="button" onclick="setOnlineFilter('Mengerjakan', this)">Sedang Mengerjakan</button>
+                  <button type="button" onclick="setOnlineFilter('Selesai', this)">Sudah Mengerjakan</button>
+                  <button type="button" onclick="setOnlineFilter('Belum', this)">Belum Mengerjakan</button>
                 </div>
-                <input type="text" id="search-online-siswa" class="form-control form-control-sm w-auto" placeholder="Cari siswa / kelas..." oninput="renderOnlineTable()" />
+                <div class="input-with-icon">
+                  <i class="bi bi-search"></i>
+                  <input type="text" id="search-online-siswa" class="form-control form-control-sm w-auto" style="min-width:220px;" placeholder="Cari siswa / kelas..." oninput="renderOnlineTable()" />
+                </div>
               </div>
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -598,18 +886,27 @@
 
           <!-- SECTION 4: DATA SISWA -->
           <section id="sec-siswa" class="guru-section d-none">
-            <div class="modern-card p-3 mb-3">
+            <div class="page-head">
+              <div>
+                <h6 class="page-head-title">Daftar Siswa</h6>
+                <p class="page-head-desc">Tambah, cari, atau impor data siswa dari Excel.</p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-primary" onclick="openImportSiswaModal()">
+                  <i class="bi bi-file-earmark-excel"></i> Paste Siswa dari Excel
+                </button>
+                <button class="btn btn-primary" onclick="openSiswaModal()">
+                  <i class="bi bi-person-plus"></i> Tambah Siswa
+                </button>
+              </div>
+            </div>
+            <div class="toolbar-panel">
               <div class="row g-2 align-items-center">
-                <div class="col-md-5">
-                  <input type="text" id="search-siswa-guru" class="form-control" placeholder="Cari nama / username / kelas..." oninput="renderSiswaGuruTable()" />
-                </div>
-                <div class="col-md-7 text-md-end d-flex flex-wrap gap-2 justify-content-md-end">
-                  <button class="btn btn-outline-success fw-semibold rounded-3" onclick="openImportSiswaModal()">
-                    <i class="bi bi-file-earmark-excel me-1"></i> Paste Siswa dari Excel
-                  </button>
-                  <button class="btn btn-primary fw-semibold rounded-3" onclick="openSiswaModal()">
-                    <i class="bi bi-person-plus-fill me-1"></i> Tambah Siswa
-                  </button>
+                <div class="col-md-6">
+                  <div class="input-with-icon">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="search-siswa-guru" class="form-control" placeholder="Cari nama / username / kelas..." oninput="renderSiswaGuruTable()" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -634,23 +931,30 @@
 
           <!-- SECTION 5: TAMPILAN LOGIN SISWA -->
           <section id="sec-login-ui" class="guru-section d-none">
-            <div class="modern-card p-4" style="max-width: 680px;">
-              <h6 class="fw-bold mb-3 pb-2 border-bottom">Edit Logo Depan & Teks Halaman Login Siswa</h6>
+            <div class="page-head">
+              <div>
+                <h6 class="page-head-title">Logo &amp; Teks Halaman Login</h6>
+                <p class="page-head-desc">Atur logo, nama sekolah, dan teks yang tampil di halaman login siswa.</p>
+              </div>
+            </div>
+            <div class="modern-card p-3 p-lg-4" style="max-width: 720px;">
               <form id="form-login-ui">
+                <div class="form-section-title">Identitas</div>
                 <div class="mb-3">
-                  <label class="form-label small fw-semibold">Nama Sekolah / Institusi</label>
+                  <label class="form-label">Nama Sekolah / Institusi</label>
                   <input type="text" id="ui-nama-sekolah" class="form-control" placeholder="SMA NEGERI UNGGULAN - CBT TKA" />
                 </div>
                 <div class="mb-3">
-                  <label class="form-label small fw-semibold">Judul Halaman Login</label>
+                  <label class="form-label">Judul Halaman Login</label>
                   <input type="text" id="ui-login-title" class="form-control" placeholder="CBT TKA PRO" />
                 </div>
                 <div class="mb-3">
-                  <label class="form-label small fw-semibold">Teks Subjudul Area Login</label>
+                  <label class="form-label">Teks Subjudul Area Login</label>
                   <input type="text" id="ui-login-subtitle" class="form-control" placeholder="Tes Kemampuan Akademik Berbasis Komputer" />
                 </div>
-                <div class="mb-3 p-3 bg-light rounded-3 border">
-                  <label class="form-label small fw-semibold">Logo Depan (Upload ke Drive atau Paste URL)</label>
+                <div class="form-section-title">Logo Depan</div>
+                <div class="upload-box mb-3">
+                  <label class="form-label">Upload ke Drive atau Paste URL</label>
                   <div class="input-group input-group-sm mb-2">
                     <input type="file" id="ui-logo-file" class="form-control" accept="image/*" />
                     <button type="button" class="btn btn-outline-primary" onclick="uploadLogoLogin()">Upload Logo</button>
@@ -658,8 +962,8 @@
                   <input type="text" id="ui-login-logo" class="form-control form-control-sm" placeholder="https://lh3.googleusercontent.com/d/..." />
                   <img id="ui-logo-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:80px;" />
                 </div>
-                <button type="submit" id="btn-save-login-ui" class="btn btn-primary fw-bold rounded-3">
-                  <i class="bi bi-save me-1"></i> Simpan Tampilan Login
+                <button type="submit" id="btn-save-login-ui" class="btn btn-primary">
+                  <i class="bi bi-check2"></i> Simpan Tampilan Login
                 </button>
               </form>
             </div>
@@ -760,64 +1064,81 @@
     </div>
   </div>
 
-  <!-- MODAL BANK SOAL (5 TIPE) -->
-  <div class="modal fade" id="modalSoal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+  <!-- MODAL BANK SOAL (LANDSCAPE, SCROLLABLE, STATIC BACKDROP, PREV/NEXT) -->
+  <div class="modal fade" id="modalSoal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
       <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold" id="modal-soal-title">Tambah / Edit Soal</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold" id="modal-soal-title">Tambah / Edit Soal</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" title="Tutup"></button>
         </div>
         <form id="form-soal">
-          <div class="modal-body">
+          <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
             <input type="hidden" id="soal-id" />
-            <div class="row g-2 mb-3">
-              <div class="col-3">
-                <label class="form-label small fw-semibold">Nomor</label>
-                <input type="number" id="soal-nomor" class="form-control" min="1" required />
-              </div>
-              <div class="col-6">
-                <label class="form-label small fw-semibold">Tipe Soal</label>
-                <select id="soal-tipe" class="form-select" onchange="renderSoalBuilder()">
-                  <option value="PG">Pilihan Ganda (PG)</option>
-                  <option value="PGK">Pilihan Ganda Kompleks (PGK)</option>
-                  <option value="BS">Benar / Salah (Tabel Pernyataan)</option>
-                  <option value="MATCH">Menjodohkan (Matching)</option>
-                  <option value="ISIAN">Isian Singkat (Otomatis)</option>
-                  <option value="URAIAN">Uraian (Koreksi Manual)</option>
-                </select>
-              </div>
-              <div class="col-3">
-                <label class="form-label small fw-semibold">Bobot</label>
-                <input type="number" id="soal-bobot" class="form-control" value="1" min="1" step="0.5" required />
-              </div>
-            </div>
+            <div class="row g-3">
+              <!-- KOLOM KIRI: INFO, PERTANYAAN & GAMBAR -->
+              <div class="col-12 col-lg-6 border-end-lg">
+                <div class="row g-2 mb-2">
+                  <div class="col-3">
+                    <label class="form-label small fw-semibold">Nomor</label>
+                    <input type="number" id="soal-nomor" class="form-control form-control-sm" min="1" required />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Tipe Soal</label>
+                    <select id="soal-tipe" class="form-select form-select-sm" onchange="renderSoalBuilder()">
+                      <option value="PG">Pilihan Ganda (PG)</option>
+                      <option value="PGK">Pilihan Ganda Kompleks (PGK)</option>
+                      <option value="BS">Benar / Salah (Tabel Pernyataan)</option>
+                      <option value="MATCH">Menjodohkan (Matching)</option>
+                      <option value="ISIAN">Isian Singkat (Otomatis)</option>
+                      <option value="URAIAN">Uraian (Otomatis Kata Kunci / Manual)</option>
+                    </select>
+                  </div>
+                  <div class="col-3">
+                    <label class="form-label small fw-semibold">Bobot</label>
+                    <input type="number" id="soal-bobot" class="form-control form-control-sm" value="1" min="1" step="0.5" required />
+                  </div>
+                </div>
 
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">Pertanyaan (Mendukung HTML dasar)</label>
-              <textarea id="soal-pertanyaan" class="form-control" rows="3" required></textarea>
-            </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Pertanyaan (Mendukung HTML dasar)</label>
+                  <textarea id="soal-pertanyaan" class="form-control form-control-sm" rows="5" required></textarea>
+                </div>
 
-            <div class="mb-3 p-3 bg-light rounded border">
-              <label class="form-label small fw-semibold">Gambar Soal (Opsional - Upload ke Google Drive)</label>
-              <div class="input-group input-group-sm mb-2">
-                <input type="file" id="soal-file-img" class="form-control" accept="image/*" />
-                <button type="button" id="btn-upload-img" class="btn btn-outline-primary" onclick="uploadImageSoal()">Upload ke Drive</button>
+                <div class="p-2 bg-light rounded border">
+                  <label class="form-label small fw-semibold mb-1">Gambar Soal (Opsional - Upload ke Google Drive)</label>
+                  <div class="input-group input-group-sm mb-2">
+                    <input type="file" id="soal-file-img" class="form-control" accept="image/*" />
+                    <button type="button" id="btn-upload-img" class="btn btn-outline-primary" onclick="uploadImageSoal()">Upload ke Drive</button>
+                  </div>
+                  <input type="text" id="soal-url-gambar" class="form-control form-control-sm" placeholder="URL Gambar otomatis terisi setelah upload..." />
+                  <img id="soal-img-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:140px;" />
+                </div>
               </div>
-              <input type="text" id="soal-url-gambar" class="form-control form-control-sm" placeholder="URL Gambar otomatis terisi setelah upload..." />
-              <img id="soal-img-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:150px;" />
-            </div>
 
-            <div id="soal-builder-area" class="border-top pt-3 mb-3"></div>
-
-            <div class="border-top pt-3">
-              <label class="form-label small fw-semibold">Pembahasan Soal (Ditampilkan ke siswa setelah ujian selesai)</label>
-              <textarea id="soal-pembahasan" class="form-control" rows="2" placeholder="Tuliskan pembahasan / penjelasan kunci jawaban..."></textarea>
+              <!-- KOLOM KANAN: OPSI, KUNCI & PEMBAHASAN -->
+              <div class="col-12 col-lg-6">
+                <div id="soal-builder-area" class="mb-3"></div>
+                <div class="border-top pt-2">
+                  <label class="form-label small fw-semibold">Pembahasan Soal (Ditampilkan ke siswa setelah ujian selesai)</label>
+                  <textarea id="soal-pembahasan" class="form-control form-control-sm" rows="3" placeholder="Tuliskan pembahasan / penjelasan kunci jawaban..."></textarea>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" id="btn-save-soal" class="btn btn-primary fw-bold">Simpan Soal</button>
+          <div class="modal-footer justify-content-between py-2">
+            <div class="d-flex gap-2" id="soal-nav-group">
+              <button type="button" id="btn-modal-prev-soal" class="btn btn-sm btn-outline-secondary fw-semibold" onclick="navigateModalSoal(-1)">
+                <i class="bi bi-chevron-left"></i> Prev Soal
+              </button>
+              <button type="button" id="btn-modal-next-soal" class="btn btn-sm btn-outline-secondary fw-semibold" onclick="navigateModalSoal(1)">
+                Next Soal <i class="bi bi-chevron-right"></i>
+              </button>
+            </div>
+            <div class="d-flex gap-2 ms-auto">
+              <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Tutup</button>
+              <button type="submit" id="btn-save-soal" class="btn btn-sm btn-primary fw-bold px-3">Simpan Soal</button>
+            </div>
           </div>
         </form>
       </div>
@@ -855,9 +1176,9 @@
   <div class="modal fade" id="modalAISoal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
       <div class="modal-content">
-        <div class="modal-header bg-dark text-white">
-          <h5 class="modal-title fw-bold"><i class="bi bi-stars me-2 text-warning"></i>Generate Soal Otomatis (AI)</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-stars me-2 text-primary"></i>Generate Soal Otomatis (AI)</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="row g-2 mb-3">
@@ -1060,6 +1381,30 @@
     let activeKoreksiLogId = null;
 
     // ==================== SIDEBAR & NAVIGATION ====================
+    function togglePass(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      const icon = btn.querySelector("i");
+      if (icon) icon.className = show ? "bi bi-eye-slash" : "bi bi-eye";
+    }
+
+    function getInitials(name) {
+      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "GR";
+      return (parts[0][0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+    }
+
+    const SECTION_SUBTITLES = {
+      "sec-sesi": "Buat & atur jadwal ujian, token, dan aturan pengerjaan",
+      "sec-soal": "Kelola soal PG, PGK, Benar/Salah, menjodohkan, isian, dan uraian",
+      "sec-monitoring": "Pantau progres peserta, foto capture, log aktivitas, dan koreksi uraian",
+      "sec-online": "Pantau siswa yang sedang mengerjakan secara langsung (auto-refresh 1 menit)",
+      "sec-siswa": "Tambah, cari, atau impor data siswa dari Excel",
+      "sec-login-ui": "Atur logo, nama sekolah, dan teks halaman login siswa"
+    };
+
     function toggleSidebar(forceCloseMobile = false) {
       if (window.innerWidth < 992) {
         if (forceCloseMobile) document.body.classList.remove("sidebar-mobile-open");
@@ -1073,6 +1418,8 @@
       document.querySelectorAll(".guru-section").forEach(el => el.classList.add("d-none"));
       document.getElementById(secId).classList.remove("d-none");
       document.getElementById("topbar-title").textContent = title;
+      const sub = document.getElementById("topbar-sub");
+      if (sub) sub.textContent = SECTION_SUBTITLES[secId] || "";
 
       document.querySelectorAll(".sidebar-link[data-section]").forEach(b => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
@@ -1121,7 +1468,11 @@
     function initDashboard() {
       document.getElementById("login-view").classList.add("d-none");
       document.getElementById("app-view").classList.remove("d-none");
-      document.getElementById("guru-name-badge").textContent = `${guruUser.nama} (${guruUser.role})`;
+      const nama = guruUser.nama || guruUser.username || "Guru";
+      const role = guruUser.role || "guru";
+      document.getElementById("guru-name-badge").textContent = nama;
+      document.getElementById("guru-role-text").textContent = role;
+      document.getElementById("guru-avatar").textContent = getInitials(nama);
       fetchSesiList();
     }
 
@@ -1167,7 +1518,7 @@
           <td>${s.Durasi_Menit} mnt</td>
           <td>${s.Interval_Capture_Detik} dtk</td>
           <td class="small">Soal: ${s.Acak_Soal ? "Ya" : "Tidak"}<br>Opsi: ${s.Acak_Opsi ? "Ya" : "Tidak"}</td>
-          <td><span class="badge ${s.Status === "Aktif" ? "bg-success" : "bg-secondary"}">${escapeHtml(s.Status)}</span></td>
+          <td><span class="status-pill ${s.Status === "Aktif" ? "is-online" : "is-offline"}"><span class="dot"></span>${escapeHtml(s.Status)}</span></td>
           <td class="text-end">
             <button class="btn btn-sm btn-outline-primary me-1" onclick='openSesiModal(${JSON.stringify(s).replace(/'/g, "&#39;")})' title="Edit"><i class="bi bi-pencil"></i></button>
             <button class="btn btn-sm btn-outline-danger" onclick="deleteSesi('${s.ID_Sesi}')" title="Hapus"><i class="bi bi-trash"></i></button>
@@ -1191,8 +1542,8 @@
             const sedang = st.filter(x => x.status_ujian === "Mengerjakan").length;
             const belum = st.filter(x => x.status_ujian === "Belum").length;
             document.getElementById("stat-total-peserta").innerHTML =
-              `<span class="text-success">${selesai}</span> / <span class="text-warning">${sedang}</span> / <span class="text-secondary">${belum}</span>` +
-              `<div class="fw-normal text-muted" style="font-size:11px;">Selesai / Online / Belum</div>`;
+              `${selesai} / ${sedang} / ${belum}` +
+              `<div class="stat-sub">Selesai / Online / Belum</div>`;
           }
         }).catch(() => {});
       }
@@ -1347,9 +1698,13 @@
       try { return JSON.parse(val); } catch (e) { return fallback; }
     }
 
-    function openSoalModal(soal = null) {
+    let activeModalSoalIdx = -1;
+
+    function openSoalModal(soal = null, skipShow = false) {
       if (!document.getElementById("soal-sesi-select").value) return showToast("Pilih Sesi Ujian terlebih dahulu!", "warning");
-      document.getElementById("modal-soal-title").textContent = soal ? "Edit Soal" : "Tambah Soal Baru";
+      activeModalSoalIdx = soal ? currentSoalList.findIndex(s => String(s.ID_Soal) === String(soal.ID_Soal)) : -1;
+
+      document.getElementById("modal-soal-title").textContent = soal ? `Edit Soal #${soal.Nomor}` : "Tambah Soal Baru";
       document.getElementById("soal-id").value = soal ? soal.ID_Soal : "";
       document.getElementById("soal-nomor").value = soal ? soal.Nomor : (currentSoalList.length + 1);
       document.getElementById("soal-tipe").value = soal ? soal.Tipe_Soal : "PG";
@@ -1361,8 +1716,26 @@
       if (soal && soal.URL_Gambar) { prev.src = soal.URL_Gambar; prev.classList.remove("d-none"); }
       else prev.classList.add("d-none");
 
+      const navGroup = document.getElementById("soal-nav-group");
+      if (activeModalSoalIdx >= 0) {
+        navGroup.classList.remove("d-none");
+        document.getElementById("btn-modal-prev-soal").disabled = activeModalSoalIdx <= 0;
+        document.getElementById("btn-modal-next-soal").disabled = activeModalSoalIdx >= currentSoalList.length - 1;
+      } else {
+        navGroup.classList.add("d-none");
+      }
+
       renderSoalBuilder(soal ? safeParse(soal.Opsi_JSON, null) : null, soal ? safeParse(soal.Kunci_Jawaban_JSON, null) : null);
-      new bootstrap.Modal(document.getElementById("modalSoal")).show();
+      if (!skipShow) {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("modalSoal")).show();
+      }
+    }
+
+    function navigateModalSoal(delta) {
+      const nextIdx = activeModalSoalIdx + delta;
+      if (nextIdx >= 0 && nextIdx < currentSoalList.length) {
+        openSoalModal(currentSoalList[nextIdx], true);
+      }
     }
 
     function renderSoalBuilder(existingOpsi = null, existingKunci = null) {
@@ -1546,10 +1919,10 @@
         <tr>
           <td class="fw-semibold">${escapeHtml(p.username)}</td>
           <td>${escapeHtml(p.nama_siswa)}</td>
-          <td><span class="badge ${p.status === "Selesai" ? "bg-success" : "bg-warning text-dark"}">${escapeHtml(p.status)}</span></td>
+          <td><span class="status-pill ${p.status === "Selesai" ? "is-online" : "is-warning"}"><span class="dot"></span>${escapeHtml(p.status)}</span></td>
           <td><span class="badge ${(p.jawaban.tab_switches || 0) > 0 ? "bg-danger" : "bg-light text-dark border"}">${p.jawaban.tab_switches || 0}x</span></td>
           <td class="font-monospace">${formatTimeHMS(p.sisa_waktu)}</td>
-          <td class="fw-bold text-primary fs-6">${p.nilai}</td>
+          <td class="fw-bold fs-6">${p.nilai}</td>
           <td class="text-end"><button class="btn btn-sm btn-outline-primary" onclick="openKoreksiModal('${p.id_log}')"><i class="bi bi-check2-square me-1"></i>Koreksi Uraian</button></td>
         </tr>`).join("");
     }
@@ -1842,7 +2215,7 @@
           <td class="font-monospace small">${escapeHtml(u.Password)}</td>
           <td>${escapeHtml(u.Nama)}</td>
           <td><span class="badge bg-primary-subtle text-primary">${escapeHtml(u.Kelas)}</span></td>
-          <td><span class="badge ${u.Status_Login === "LOGIN" ? "bg-warning text-dark" : "bg-light text-dark border"}">${escapeHtml(u.Status_Login || "LOGOUT")}</span></td>
+          <td><span class="status-pill ${u.Status_Login === "LOGIN" ? "is-warning" : "is-offline"}"><span class="dot"></span>${escapeHtml(u.Status_Login || "LOGOUT")}</span></td>
           <td class="text-end">
             ${u.Status_Login === "LOGIN" ? `<button class="btn btn-sm btn-warning me-1" onclick="resetLoginSiswaGuru('${escapeHtml(u.Username)}')" title="Reset Login"><i class="bi bi-arrow-counterclockwise"></i></button>` : ""}
             <button class="btn btn-sm btn-outline-primary me-1" onclick='openSiswaModal(${JSON.stringify(u).replace(/'/g, "&#39;")})'><i class="bi bi-pencil"></i></button>
@@ -2032,10 +2405,10 @@
       }
       tbody.innerHTML = filtered.map(s => {
         const badge = s.status_ujian === "Selesai"
-          ? `<span class="badge bg-success">Sudah Mengerjakan</span>`
+          ? `<span class="status-pill is-online"><span class="dot"></span>Sudah Mengerjakan</span>`
           : s.status_ujian === "Mengerjakan"
-            ? `<span class="badge bg-warning text-dark"><i class="bi bi-circle-fill text-success me-1" style="font-size:8px;"></i>Online / Mengerjakan</span>`
-            : `<span class="badge bg-secondary">Belum Mengerjakan</span>`;
+            ? `<span class="status-pill is-warning"><span class="dot"></span>Sedang Mengerjakan</span>`
+            : `<span class="status-pill is-offline"><span class="dot"></span>Belum Mengerjakan</span>`;
         const noSoal = s.status_ujian === "Mengerjakan" && s.current_no > 0 ? `<span class="badge bg-primary">No. ${s.current_no}</span>` : "-";
         const lastSeen = s.last_seen ? new Date(s.last_seen).toLocaleTimeString("id-ID") : "-";
         return `

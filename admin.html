@@ -3,165 +3,720 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#c2410c" />
   <title>Portal Admin - CBT TKA PRO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <style>
-    body { background-color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
-    .navbar-admin { background: linear-gradient(135deg, #0f172a 0%, #334155 100%); }
-  </style>
+/* ============================================================
+   CBT TKA PRO — Modern UI System (shared: Guru & Admin)
+   Palette: neutral slate + single indigo accent
+   ============================================================ */
+:root{
+  --font-sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+  --bg:#f7f6f3;
+  --surface:#ffffff;
+  --surface-2:#faf9f7;
+  --surface-3:#f2f0ec;
+  --border:#e8e4de;
+  --border-strong:#d8d2c8;
+  --text:#1c1917;
+  --text-2:#57534e;
+  --text-3:#8b8378;
+  --accent:#c2410c;
+  --accent-600:#9a3412;
+  --accent-soft:#fdf1e8;
+  --accent-border:#f6dccb;
+  --ok:#047857; --ok-soft:#ecfdf5; --ok-border:#cdeedd;
+  --warn:#a16207; --warn-soft:#fefce8; --warn-border:#f1e2a8;
+  --danger:#b91c1c; --danger-soft:#fef2f2; --danger-border:#f8cfcf;
+  --info:#0f766e; --info-soft:#f0fdfa; --info-border:#b8e8e0;
+  --radius-lg:18px; --radius:14px; --radius-sm:10px;
+  --shadow-xs:0 1px 2px rgba(28,25,23,.05);
+  --shadow-md:0 12px 30px -18px rgba(28,25,23,.28);
+  --shadow-lg:0 28px 70px -32px rgba(28,25,23,.4);
+  --sidebar-w:248px; --sidebar-collapsed-w:74px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:var(--font-sans); font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+h1,h2,h3,h4,h5,h6{letter-spacing:-.015em; color:var(--text); font-weight:700;}
+a{color:var(--accent-600); text-decoration:none;}
+a:hover{color:var(--accent);}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#d8dde4;border-radius:999px;border:3px solid transparent;background-clip:content-box;}
+::-webkit-scrollbar-thumb:hover{background:#bdc5d1;background-clip:content-box;}
+
+/* ---------- Buttons ---------- */
+.btn{
+  --bs-btn-font-size:.83rem; --bs-btn-font-weight:600;
+  --bs-btn-border-radius:10px; --bs-btn-padding-y:.48rem; --bs-btn-padding-x:.9rem;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease;
+  box-shadow:none;
+}
+.btn:focus-visible{box-shadow:0 0 0 3px rgba(194,65,12,.2);}
+.btn-sm{--bs-btn-font-size:.77rem; --bs-btn-padding-y:.34rem; --bs-btn-padding-x:.64rem; --bs-btn-border-radius:9px;}
+.btn-lg{--bs-btn-font-size:.9rem;}
+.btn-primary,.btn-success,.btn-dark{
+  --bs-btn-bg:var(--accent); --bs-btn-border-color:var(--accent);
+  --bs-btn-color:#fff; --bs-btn-hover-bg:var(--accent-600); --bs-btn-hover-border-color:var(--accent-600);
+  --bs-btn-hover-color:#fff; --bs-btn-active-bg:var(--accent-600); --bs-btn-active-border-color:var(--accent-600);
+  --bs-btn-active-color:#fff; --bs-btn-disabled-bg:var(--accent); --bs-btn-disabled-border-color:var(--accent);
+}
+.btn-primary:hover,.btn-success:hover,.btn-dark:hover{box-shadow:0 8px 18px -10px rgba(194,65,12,.7);}
+.btn-outline-primary{
+  --bs-btn-color:var(--accent-600); --bs-btn-border-color:var(--accent-border); --bs-btn-bg:var(--surface);
+  --bs-btn-hover-bg:var(--accent-soft); --bs-btn-hover-color:var(--accent-600);
+  --bs-btn-hover-border-color:var(--accent-border); --bs-btn-active-bg:var(--accent-soft);
+  --bs-btn-active-color:var(--accent-600); --bs-btn-active-border-color:var(--accent-border);
+}
+.btn-outline-secondary,.btn-outline-success,.btn-outline-dark,.btn-outline-info{
+  --bs-btn-color:var(--text-2); --bs-btn-border-color:var(--border-strong); --bs-btn-bg:var(--surface);
+  --bs-btn-hover-bg:var(--surface-2); --bs-btn-hover-color:var(--text);
+  --bs-btn-hover-border-color:var(--border-strong); --bs-btn-active-bg:var(--surface-3);
+  --bs-btn-active-color:var(--text); --bs-btn-active-border-color:var(--border-strong);
+}
+.btn-outline-danger{
+  --bs-btn-color:var(--danger); --bs-btn-border-color:var(--danger-border); --bs-btn-bg:var(--surface);
+  --bs-btn-hover-bg:var(--danger-soft); --bs-btn-hover-color:var(--danger);
+  --bs-btn-hover-border-color:var(--danger-border); --bs-btn-active-bg:var(--danger-soft);
+  --bs-btn-active-color:var(--danger); --bs-btn-active-border-color:var(--danger-border);
+}
+.btn-danger{--bs-btn-bg:var(--danger); --bs-btn-border-color:var(--danger); --bs-btn-hover-bg:#991b1b; --bs-btn-hover-border-color:#991b1b;}
+.btn-warning{
+  --bs-btn-color:var(--warn); --bs-btn-bg:var(--warn-soft); --bs-btn-border-color:var(--warn-border);
+  --bs-btn-hover-bg:#fbf3c4; --bs-btn-hover-color:var(--warn); --bs-btn-hover-border-color:var(--warn-border);
+  --bs-btn-active-bg:#fbf3c4; --bs-btn-active-color:var(--warn); --bs-btn-active-border-color:var(--warn-border);
+}
+.btn-secondary,.btn-light{
+  --bs-btn-color:var(--text-2); --bs-btn-bg:var(--surface); --bs-btn-border-color:var(--border-strong);
+  --bs-btn-hover-bg:var(--surface-2); --bs-btn-hover-color:var(--text); --bs-btn-hover-border-color:var(--border-strong);
+  --bs-btn-active-bg:var(--surface-3); --bs-btn-active-color:var(--text); --bs-btn-active-border-color:var(--border-strong);
+}
+.btn:disabled,.btn.disabled{opacity:.55; box-shadow:none;}
+
+/* ---------- Forms ---------- */
+.form-label{font-size:.78rem; font-weight:600; color:var(--text-2); margin-bottom:.35rem;}
+.form-control,.form-select{
+  border-radius:10px; border-color:var(--border-strong); font-size:.85rem; color:var(--text);
+  padding:.5rem .75rem; background-color:var(--surface); transition:border-color .15s,box-shadow .15s;
+}
+.form-control-sm,.form-select-sm{padding:.36rem .6rem; font-size:.8rem; border-radius:9px;}
+.form-control::placeholder{color:#b3aaa0;}
+.form-control:focus,.form-select:focus{border-color:#e7a780; box-shadow:0 0 0 3px rgba(194,65,12,.14); background-color:var(--surface);}
+.form-control[readonly]{background:var(--surface-2); color:var(--text-2);}
+.input-group-text{background:var(--surface-2); border-color:var(--border-strong); color:var(--text-2); font-size:.8rem;}
+.form-text{font-size:.74rem; color:var(--text-3);}
+.form-check-input{border-color:var(--border-strong);}
+.form-check-input:checked{background-color:var(--accent); border-color:var(--accent);}
+.form-check-input:focus{border-color:#e7a780; box-shadow:0 0 0 3px rgba(194,65,12,.14);}
+.form-switch .form-check-input{width:2.2em; height:1.15em;}
+hr{opacity:.7; border-color:var(--border); margin:1.25rem 0;}
+code{color:var(--accent-600); background:var(--accent-soft); padding:.12em .38em; border-radius:5px; font-size:.86em;}
+
+/* ---------- Badges & utility tints ---------- */
+.badge{font-size:11px; font-weight:600; letter-spacing:.01em; padding:.36em .62em; border-radius:7px; border:1px solid transparent;}
+.badge.bg-success{background:var(--ok-soft)!important; color:var(--ok)!important; border-color:var(--ok-border);}
+.badge.bg-warning{background:var(--warn-soft)!important; color:var(--warn)!important; border-color:var(--warn-border);}
+.badge.bg-danger{background:var(--danger-soft)!important; color:var(--danger)!important; border-color:var(--danger-border);}
+.badge.bg-primary{background:var(--accent-soft)!important; color:var(--accent-600)!important; border-color:var(--accent-border);}
+.badge.bg-info{background:var(--info-soft)!important; color:var(--info)!important; border-color:var(--info-border);}
+.badge.bg-secondary{background:var(--surface-3)!important; color:var(--text-2)!important; border-color:var(--border);}
+.badge.bg-dark{background:#1c1917!important; color:#fff!important; border-color:#1c1917;}
+.badge.bg-light{background:var(--surface-2)!important; color:var(--text-2)!important; border-color:var(--border)!important;}
+.badge.rounded-pill{border-radius:999px;}
+.bg-primary-subtle{background:var(--accent-soft)!important;}
+.bg-success-subtle{background:var(--ok-soft)!important;}
+.bg-warning-subtle{background:var(--warn-soft)!important;}
+.bg-danger-subtle{background:var(--danger-soft)!important;}
+.bg-info-subtle{background:var(--info-soft)!important;}
+.bg-light{background:var(--surface-2)!important;}
+.text-primary{color:var(--accent-600)!important;}
+.text-success{color:var(--ok)!important;}
+.text-warning{color:var(--warn)!important;}
+.text-danger{color:var(--danger)!important;}
+.text-info{color:var(--info)!important;}
+.text-muted{color:var(--text-3)!important;}
+.border-primary-subtle{border-color:var(--accent-border)!important;}
+.border-info-subtle{border-color:var(--info-border)!important;}
+
+/* ---------- Alerts, cards, modals ---------- */
+.alert{border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font-size:.8rem; padding:.7rem .9rem;}
+.alert-info{background:var(--info-soft); border-color:var(--info-border); color:#115e59;}
+.alert-danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger);}
+.alert-warning{background:var(--warn-soft); border-color:var(--warn-border); color:var(--warn);}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-xs);}
+.card-header{background:transparent!important; border-bottom:1px solid var(--border); padding:13px 16px;}
+.card-body{padding:16px;}
+.modern-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-xs);}
+.modal-content{border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); overflow:hidden; background:var(--surface);}
+.modal-header{padding:15px 20px; border-bottom:1px solid var(--border); align-items:center;}
+.modal-title{font-size:.96rem; font-weight:700;}
+.modal-body{padding:20px;}
+.modal-footer{padding:13px 20px; border-top:1px solid var(--border); background:var(--surface-2); gap:8px;}
+.modal-backdrop.show{opacity:.45;}
+.modal-header .btn-close{opacity:.45;}
+.modal-header .btn-close:hover{opacity:.8;}
+
+/* ---------- Tables ---------- */
+.table{
+  --bs-table-bg:transparent; --bs-table-color:var(--text); --bs-table-border-color:var(--border);
+  --bs-table-hover-bg:#fbf9f6; --bs-table-hover-color:var(--text);
+  margin-bottom:0; font-size:.85rem;
+}
+.table>:not(caption)>*>*{padding:.72rem .9rem; border-bottom-color:var(--border);}
+.table thead th{
+  font-size:10.6px; font-weight:650; letter-spacing:.07em; text-transform:uppercase;
+  color:var(--text-3); background:var(--surface-2); white-space:nowrap;
+  border-bottom:1px solid var(--border)!important; padding-top:.68rem; padding-bottom:.68rem;
+}
+.table tbody tr:last-child td{border-bottom:0;}
+.table tbody td{font-size:.84rem; vertical-align:middle; color:var(--text-2);}
+.table tbody td .fw-bold,.table tbody td strong{color:var(--text);}
+.table-responsive{scrollbar-width:thin;}
+
+/* ---------- Login screen ---------- */
+.login-wrap{
+  min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px 16px;
+  background:
+    radial-gradient(900px 480px at 88% -8%, rgba(194,65,12,.10), transparent 62%),
+    radial-gradient(760px 420px at -6% 108%, rgba(28,25,23,.06), transparent 60%),
+    var(--bg);
+}
+.login-card{
+  width:100%; max-width:940px; display:grid; grid-template-columns:1.02fr .98fr;
+  background:var(--surface); border:1px solid var(--border); border-radius:24px; overflow:hidden;
+  box-shadow:var(--shadow-lg);
+}
+.login-aside{
+  position:relative; overflow:hidden; background:#1c1917; color:#e7e5e4;
+  padding:38px 36px; display:flex; flex-direction:column; justify-content:space-between; gap:28px;
+}
+.login-aside::after{
+  content:""; position:absolute; width:420px; height:420px; right:-160px; bottom:-200px; border-radius:50%;
+  background:radial-gradient(closest-side, rgba(234,88,12,.45), transparent 70%); pointer-events:none;
+}
+.login-brand{display:flex; align-items:center; gap:10px; margin-bottom:34px;}
+.login-brand-icon{
+  width:36px; height:36px; border-radius:10px; display:grid; place-items:center; font-size:1.05rem;
+  background:linear-gradient(135deg,#ea580c,#c2410c); color:#fff; box-shadow:0 10px 22px -10px rgba(234,88,12,.85);
+}
+.login-brand-text{font-weight:700; font-size:.95rem; color:#fff; letter-spacing:-.01em;}
+.login-brand-text span{color:#e7a780;}
+.login-headline{font-size:1.55rem; line-height:1.28; font-weight:700; color:#fff; letter-spacing:-.025em; margin:0 0 12px;}
+.login-sub{margin:0; color:#a8a29e; font-size:.85rem; line-height:1.65; max-width:34ch;}
+.login-features{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; position:relative; z-index:1;}
+.login-features li{display:flex; align-items:center; gap:10px; font-size:.8rem; color:#d6d3d1;}
+.login-features i{
+  width:20px; height:20px; border-radius:6px; display:grid; place-items:center; font-size:.7rem;
+  background:rgba(168,162,158,.16); color:#fdba74; flex-shrink:0;
+}
+.login-aside-foot{font-size:.68rem; color:#78716c; letter-spacing:.06em; text-transform:uppercase;}
+.login-form{padding:38px 36px; display:flex; flex-direction:column; justify-content:center;}
+.login-eyebrow{
+  display:inline-block; font-size:.66rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--accent-600); background:var(--accent-soft); border:1px solid var(--accent-border);
+  padding:.32em .62em; border-radius:6px; margin-bottom:12px;
+}
+.login-title{font-size:1.3rem; font-weight:700; letter-spacing:-.025em; margin:0 0 6px;}
+.login-desc{margin:0 0 22px; font-size:.83rem; color:var(--text-3);}
+.login-links{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:22px; padding-top:16px;
+  border-top:1px solid var(--border); font-size:.78rem; font-weight:600;
+}
+.login-links a{color:var(--text-2); display:inline-flex; align-items:center; gap:4px;}
+.login-links a:hover{color:var(--accent-600);}
+.input-with-icon{position:relative;}
+.input-with-icon > i{position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-3); font-size:.95rem; pointer-events:none;}
+.input-with-icon .form-control{height:44px; padding-left:36px;}
+.input-with-icon .form-control.has-toggle{padding-right:42px;}
+.pass-toggle{
+  position:absolute; right:5px; top:50%; transform:translateY(-50%); width:34px; height:34px; border:0;
+  border-radius:8px; background:transparent; color:var(--text-3); display:grid; place-items:center; cursor:pointer; transition:.15s;
+}
+.pass-toggle:hover{background:var(--surface-2); color:var(--text-2);}
+@media (max-width:860px){
+  .login-card{grid-template-columns:1fr; max-width:440px; border-radius:20px;}
+  .login-aside{padding:24px 24px 22px; gap:14px;}
+  .login-headline{font-size:1.15rem; margin-bottom:4px;}
+  .login-features,.login-aside-foot{display:none;}
+  .login-brand{margin-bottom:14px;}
+  .login-form{padding:26px 24px 28px;}
+}
+
+/* ---------- App shell: sidebar ---------- */
+.app-shell{display:flex; min-height:100vh;}
+.sidebar{
+  position:fixed; top:0; bottom:0; left:0; width:var(--sidebar-w); z-index:1040;
+  background:var(--surface); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; transition:width .2s ease, transform .2s ease;
+}
+.sidebar-header{height:64px; display:flex; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid var(--border); overflow:hidden;}
+.sidebar-brand-icon{
+  width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex-shrink:0; font-size:1rem;
+  background:linear-gradient(135deg,#ea580c,#c2410c); color:#fff; box-shadow:0 8px 18px -10px rgba(194,65,12,.8);
+}
+.brand-text{font-weight:700; font-size:.9rem; letter-spacing:-.015em; color:var(--text); white-space:nowrap; line-height:1.15;}
+.brand-text small{display:block; font-size:10px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--text-3);}
+.sidebar-nav{padding:12px; flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:2px;}
+.nav-section{font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--text-3); padding:14px 10px 6px;}
+.nav-section:first-child{padding-top:4px;}
+.sidebar-link{
+  position:relative; display:flex; align-items:center; gap:11px; width:100%; padding:9px 11px;
+  border:0; border-radius:10px; background:transparent; color:var(--text-2);
+  font-family:inherit; font-size:.84rem; font-weight:500; text-align:left; cursor:pointer;
+  text-decoration:none; white-space:nowrap; overflow:hidden; transition:background-color .15s, color .15s;
+}
+.sidebar-link i{font-size:1.05rem; width:20px; text-align:center; flex-shrink:0; color:var(--text-3); transition:color .15s;}
+.sidebar-link:hover{background:var(--surface-2); color:var(--text);}
+.sidebar-link:hover i{color:var(--text-2);}
+.sidebar-link.active{background:var(--accent-soft); color:var(--accent-600); font-weight:600;}
+.sidebar-link.active i{color:var(--accent-600);}
+.sidebar-link.active::before{content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:var(--accent);}
+.sidebar-link.text-danger{color:var(--danger);}
+.sidebar-link.text-danger i{color:var(--danger);}
+.sidebar-link.text-danger:hover{background:var(--danger-soft); color:var(--danger);}
+.sidebar-footer{padding:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:2px;}
+.sidebar-user{
+  display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px;
+  background:var(--surface-2); border:1px solid var(--border); margin-bottom:8px; overflow:hidden;
+}
+.avatar{
+  width:34px; height:34px; border-radius:10px; flex-shrink:0; display:grid; place-items:center;
+  font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.02em;
+  background:var(--accent-soft); color:var(--accent-600); border:1px solid var(--accent-border);
+}
+.sidebar-user-meta{min-width:0; line-height:1.25; display:flex; flex-direction:column;}
+.sidebar-user-name{display:block; font-size:.79rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;}
+.sidebar-user-role{display:block; font-size:.68rem; color:var(--text-3); text-transform:capitalize;}
+
+/* ---------- App shell: topbar & collapse ---------- */
+.main-wrapper{flex:1; min-width:0; margin-left:var(--sidebar-w); display:flex; flex-direction:column; transition:margin-left .2s ease;}
+.topbar{
+  position:sticky; top:0; z-index:1020; height:64px; padding:0 22px;
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  background:rgba(255,255,255,.86); backdrop-filter:saturate(160%) blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.topbar-title{font-size:1rem; font-weight:700; letter-spacing:-.02em; margin:0; line-height:1.2;}
+.topbar-sub{font-size:11px; color:var(--text-3); margin-top:1px;}
+.icon-btn{
+  width:36px; height:36px; border-radius:10px; border:1px solid var(--border); background:var(--surface);
+  color:var(--text-2); display:grid; place-items:center; font-size:1.05rem; cursor:pointer; transition:.15s; flex-shrink:0;
+}
+.icon-btn:hover{background:var(--surface-2); color:var(--text); border-color:var(--border-strong);}
+.topbar-chip{
+  display:inline-flex; align-items:center; gap:8px; padding:4px 10px 4px 5px; border:1px solid var(--border);
+  background:var(--surface); border-radius:999px; font-size:.77rem; font-weight:600; color:var(--text-2);
+}
+.topbar-chip .avatar{width:26px; height:26px; border-radius:50%; font-size:.62rem;}
+.page-content{padding:22px 24px 56px; flex:1;}
+
+body.sidebar-collapsed .sidebar{width:var(--sidebar-collapsed-w);}
+body.sidebar-collapsed .sidebar .nav-label,
+body.sidebar-collapsed .sidebar .brand-text,
+body.sidebar-collapsed .sidebar .sidebar-user-meta{display:none;}
+body.sidebar-collapsed .sidebar .sidebar-header{justify-content:center; padding:0 10px;}
+body.sidebar-collapsed .sidebar .sidebar-link{justify-content:center; padding:10px 0;}
+body.sidebar-collapsed .sidebar .sidebar-user{justify-content:center; padding:6px; background:transparent; border-color:transparent;}
+body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
+
+.sidebar-backdrop{display:none; position:fixed; inset:0; background:rgba(28,25,23,.45); backdrop-filter:blur(2px); z-index:1035;}
+@media (max-width:991.98px){
+  .sidebar{transform:translateX(-100%); width:var(--sidebar-w)!important; box-shadow:var(--shadow-md);}
+  .main-wrapper{margin-left:0!important;}
+  body.sidebar-mobile-open .sidebar{transform:translateX(0);}
+  body.sidebar-mobile-open .sidebar-backdrop{display:block;}
+  body.sidebar-collapsed .sidebar .nav-label,
+  body.sidebar-collapsed .sidebar .brand-text,
+  body.sidebar-collapsed .sidebar .sidebar-user-meta{display:inline;}
+  body.sidebar-collapsed .sidebar .sidebar-link{justify-content:flex-start; padding:9px 11px;}
+  body.sidebar-collapsed .sidebar .sidebar-header{justify-content:flex-start; padding:0 18px;}
+  body.sidebar-collapsed .sidebar .sidebar-user{justify-content:flex-start; padding:9px 10px;}
+}
+
+/* ---------- Page header, stats, toolbar, segmented ---------- */
+.page-head{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:16px;}
+.page-head-title{font-size:1.02rem; font-weight:700; letter-spacing:-.02em; margin:0;}
+.page-head-desc{font-size:.79rem; color:var(--text-3); margin:3px 0 0;}
+.stat-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:15px 17px;
+  display:flex; align-items:center; justify-content:space-between; gap:14px; height:100%;
+  box-shadow:var(--shadow-xs); transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+.stat-card:hover{border-color:var(--border-strong); box-shadow:var(--shadow-md); transform:translateY(-1px);}
+.stat-label{font-size:10.5px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); margin-bottom:7px;}
+.stat-value{font-size:1.5rem; font-weight:700; letter-spacing:-.03em; line-height:1.05; color:var(--text); font-variant-numeric:tabular-nums;}
+.stat-icon{
+  width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:1.05rem; flex-shrink:0;
+  background:var(--surface-2); border:1px solid var(--border); color:var(--text-2);
+}
+.stat-icon.is-accent{background:var(--accent-soft); border-color:var(--accent-border); color:var(--accent-600);}
+.toolbar-panel{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px;
+  box-shadow:var(--shadow-xs); margin-bottom:16px;
+}
+.segmented{display:inline-flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--border); background:var(--surface-2); border-radius:10px; flex-wrap:wrap;}
+.segmented button{
+  border:0; background:transparent; padding:5px 11px; border-radius:8px; font-family:inherit;
+  font-size:.76rem; font-weight:600; color:var(--text-2); cursor:pointer; white-space:nowrap; transition:.15s;
+}
+.segmented button:hover{color:var(--text);}
+.segmented button.active{background:var(--surface); color:var(--accent-600); box-shadow:0 1px 3px rgba(28,25,23,.12);}
+.badge-soft{display:inline-flex; align-items:center; gap:6px; font-size:11.2px; font-weight:600; padding:.34em .62em; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2);}
+
+/* ---------- Pills ---------- */
+.role-badge{
+  display:inline-flex; align-items:center; font-size:10.8px; font-weight:650; text-transform:uppercase;
+  letter-spacing:.05em; padding:.32em .56em; border-radius:6px; border:1px solid var(--border);
+  background:var(--surface-2); color:var(--text-2);
+}
+.role-badge.role-admin{background:#1c1917; border-color:#1c1917; color:#fff;}
+.role-badge.role-guru{background:var(--accent-soft); border-color:var(--accent-border); color:var(--accent-600);}
+.status-pill{
+  display:inline-flex; align-items:center; gap:6px; font-size:11.2px; font-weight:600;
+  padding:.36em .66em; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2);
+}
+.status-pill .dot{width:6px; height:6px; border-radius:50%; background:#a8a29e; flex-shrink:0;}
+.status-pill.is-online{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok);}
+.status-pill.is-online .dot{background:#10b981;}
+.status-pill.is-offline{color:var(--text-3);}
+
+/* ---------- Misc components ---------- */
+.form-section-title{
+  font-size:10.6px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--text-3);
+  margin:22px 0 11px; display:flex; align-items:center; gap:10px;
+}
+.form-section-title:first-child{margin-top:0;}
+.form-section-title::after{content:""; flex:1; height:1px; background:var(--border);}
+.upload-box{padding:14px; background:var(--surface-2); border:1px dashed var(--border-strong); border-radius:12px;}
+.action-item{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:16px 0;}
+.action-item:first-child{padding-top:0;}
+.action-item:last-child{padding-bottom:0;}
+.action-item + .action-item{border-top:1px solid var(--border);}
+.action-title{font-size:.85rem; font-weight:650; color:var(--text); margin:0 0 3px; display:flex; align-items:center; gap:8px;}
+.action-desc{font-size:.77rem; color:var(--text-3); margin:0; line-height:1.55; max-width:56ch;}
+.pwa-btn{
+  display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; color:var(--accent-600);
+  background:var(--accent-soft); border:1px solid var(--accent-border); padding:.42rem .8rem; border-radius:999px; cursor:pointer; transition:.15s;
+}
+.pwa-btn:hover{background:#fbe3d3;}
+.capture-thumb{
+  width:100%; height:120px; object-fit:cover; border-radius:10px; cursor:pointer; display:block;
+  border:1px solid var(--border); transition:transform .15s, box-shadow .15s;
+}
+.capture-thumb:hover{transform:translateY(-2px); box-shadow:var(--shadow-md);}
+.online-count-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:15px 17px; height:100%; box-shadow:var(--shadow-xs);
+}
+.online-count-label{
+  font-size:10.6px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--text-3);
+  display:flex; align-items:center; gap:7px;
+}
+.online-count-label .dot{width:7px; height:7px; border-radius:50%; background:#a8a29e; flex-shrink:0;}
+.online-count-label .dot-amber{background:#f59e0b;}
+.online-count-label .dot-green{background:#10b981;}
+.online-count-value{font-size:1.7rem; font-weight:700; letter-spacing:-.03em; margin-top:9px; line-height:1; color:var(--text); font-variant-numeric:tabular-nums;}
+
+@media (max-width:767.98px){
+  .topbar{padding:0 14px; height:58px;}
+  .page-content{padding:16px 14px 44px;}
+  .toolbar-panel{padding:12px;}
+  .modal-body{padding:16px;}
+  .modal-header{padding:14px 16px;}
+  .modal-footer{padding:12px 16px;}
+  .action-item{flex-direction:column; align-items:flex-start;}
+  .stat-value{font-size:1.3rem;}
+  .stat-icon{width:38px; height:38px; border-radius:11px;}
+}
+
+    /* ---------- Extra refinements ---------- */
+    .stat-sub{font-size:11px; font-weight:500; color:var(--text-3); letter-spacing:0; margin-top:5px; line-height:1.2;}
+    .input-with-icon .form-control.form-control-sm{height:38px; padding-left:32px; font-size:.8rem;}
+    .input-with-icon > .form-control.w-auto{padding-right:.75rem;}
+    .toolbar-panel .input-with-icon .form-control{height:38px;}
+    .toolbar-panel .input-with-icon > i{font-size:.86rem;}
+    .status-pill.is-warning{background:var(--warn-soft); border-color:var(--warn-border); color:var(--warn);}
+    .status-pill.is-warning .dot{background:#f59e0b;}
+    /* ---------- Toasts (calm surface style) ---------- */
+    .toast{border-radius:12px; font-size:.83rem; overflow:hidden; font-family:var(--font-sans);}
+    .toast.bg-success{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--ok);}
+    .toast.bg-danger{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--danger);}
+    .toast.bg-warning{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid #eab308;}
+    .toast.bg-primary{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--accent);}
+    .toast .btn-close-white{filter:none; opacity:.5;}
+    .text-white{color:var(--text)!important;}  </style>
 </head>
 <body>
 
-  <!-- LOGIN ADMIN -->
-  <div id="login-view" class="container d-flex align-items-center justify-content-center min-vh-100">
-    <div class="card shadow border-0" style="max-width: 420px; width: 100%;">
-      <div class="card-header navbar-admin text-white text-center py-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-shield-lock-fill me-2"></i>Portal Admin CBT TKA</h5>
+  <!-- ==================== LOGIN ADMIN ==================== -->
+  <div id="login-view" class="login-wrap">
+    <div class="login-card">
+      <div class="login-aside">
+        <div>
+          <div class="login-brand">
+            <span class="login-brand-icon"><i class="bi bi-shield-lock-fill"></i></span>
+            <span class="login-brand-text">CBT TKA <span>PRO</span></span>
+          </div>
+          <h2 class="login-headline">Kendali penuh atas data, pengguna, dan sistem ujian.</h2>
+          <p class="login-sub">Dashboard admin untuk mengelola akun, konfigurasi Google Drive, API AI, dan pemeliharaan database.</p>
+        </div>
+        <ul class="login-features">
+          <li><i class="bi bi-check2"></i> CRUD user &amp; import massal CSV/Excel</li>
+          <li><i class="bi bi-check2"></i> Reset login siswa &amp; kontrol sesi</li>
+          <li><i class="bi bi-check2"></i> Konfigurasi Drive, AI, cache &amp; database</li>
+        </ul>
+        <div class="login-aside-foot">&copy; CBT TKA PRO &middot; Portal Admin</div>
       </div>
-      <div class="card-body p-4">
+      <div class="login-form">
+        <div class="mb-4">
+          <span class="login-eyebrow">Portal Admin</span>
+          <h3 class="login-title">Masuk ke dashboard admin</h3>
+          <p class="login-desc">Gunakan akun administrator yang terdaftar di sistem.</p>
+        </div>
         <div id="admin-login-alert" class="alert alert-danger d-none small py-2"></div>
         <form id="form-login-admin">
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Username Admin</label>
-            <input type="text" id="a-user" class="form-control" required />
+            <label class="form-label" for="a-user">Username Admin</label>
+            <div class="input-with-icon">
+              <i class="bi bi-person"></i>
+              <input type="text" id="a-user" class="form-control" placeholder="Masukkan username" required />
+            </div>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Password</label>
-            <input type="password" id="a-pass" class="form-control" required />
+            <label class="form-label" for="a-pass">Password</label>
+            <div class="input-with-icon">
+              <i class="bi bi-lock"></i>
+              <input type="password" id="a-pass" class="form-control has-toggle" placeholder="Masukkan password" required />
+              <button type="button" class="pass-toggle" onclick="togglePass('a-pass', this)" aria-label="Tampilkan password"><i class="bi bi-eye"></i></button>
+            </div>
           </div>
-          <button type="submit" id="btn-admin-login" class="btn btn-dark w-100 fw-bold">Masuk Dashboard Admin</button>
+          <button type="submit" id="btn-admin-login" class="btn btn-primary w-100 py-2 mt-2">Masuk Dashboard Admin</button>
         </form>
-        <div class="text-center mt-3 small">
-          <a href="./" class="text-decoration-none me-2">Halaman Siswa</a> |
-          <a href="guru.html" class="text-decoration-none ms-2">Portal Guru</a>
+        <div class="login-links">
+          <a href="./"><i class="bi bi-display me-1"></i>Halaman Siswa</a>
+          <a href="guru.html">Portal Guru<i class="bi bi-arrow-right ms-1"></i></a>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- DASHBOARD ADMIN -->
+  <!-- ==================== DASHBOARD ADMIN ==================== -->
   <div id="app-view" class="d-none">
-    <nav class="navbar navbar-dark navbar-admin px-3 shadow-sm">
-      <div class="container-fluid">
-        <span class="navbar-brand fw-bold"><i class="bi bi-gear-wide-connected me-2"></i>Admin Panel CBT TKA</span>
-        <div class="d-flex align-items-center gap-3 text-white">
-          <span class="small" id="admin-name-badge"></span>
-          <button class="btn btn-sm btn-outline-light" onclick="logoutAdmin()"><i class="bi bi-box-arrow-right"></i> Keluar</button>
+    <div class="sidebar-backdrop" onclick="toggleSidebar(true)"></div>
+    <div class="app-shell">
+      <aside class="sidebar" id="admin-sidebar">
+        <div class="sidebar-header">
+          <span class="sidebar-brand-icon"><i class="bi bi-shield-lock-fill"></i></span>
+          <span class="brand-text">CBT TKA <span class="text-primary">PRO</span><small>Portal Admin</small></span>
         </div>
-      </div>
-    </nav>
 
-    <div class="container-fluid py-4 px-lg-4">
-      <ul class="nav nav-tabs mb-4 fw-semibold">
-        <li class="nav-item">
-          <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-users">
-            <i class="bi bi-people-fill me-1"></i> Manajemen User & Reset Login
+        <nav class="sidebar-nav">
+          <div class="nav-section">Manajemen</div>
+          <button type="button" class="sidebar-link active" data-section="sec-users" onclick="switchAdminSection('sec-users', 'Manajemen User', this)">
+            <i class="bi bi-people"></i>
+            <span class="nav-label">User &amp; Reset Login</span>
           </button>
-        </li>
-        <li class="nav-item">
-          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-system">
-            <i class="bi bi-sliders me-1"></i> Pengaturan Sistem & Cache
+          <div class="nav-section">Sistem</div>
+          <button type="button" class="sidebar-link" data-section="sec-system" onclick="switchAdminSection('sec-system', 'Pengaturan Sistem', this)">
+            <i class="bi bi-sliders"></i>
+            <span class="nav-label">Konfigurasi &amp; Cache</span>
           </button>
-        </li>
-      </ul>
+        </nav>
 
-      <div class="tab-content">
-        <!-- TAB 1: USERS -->
-        <div class="tab-pane fade show active" id="tab-users">
-          <div class="row g-2 align-items-center mb-3">
-            <div class="col-md-4">
-              <input type="text" id="search-user" class="form-control" placeholder="Cari nama / username / kelas..." oninput="renderUsersTable()" />
+        <div class="sidebar-footer">
+          <div class="sidebar-user">
+            <span class="avatar" id="admin-avatar">AD</span>
+            <span class="sidebar-user-meta">
+              <span class="sidebar-user-name" id="admin-name-badge">Admin</span>
+              <span class="sidebar-user-role">Administrator</span>
+            </span>
+          </div>
+          <a href="guru.html" class="sidebar-link" target="_blank"><i class="bi bi-person-workspace"></i><span class="nav-label">Portal Guru</span></a>
+          <a href="./" class="sidebar-link" target="_blank"><i class="bi bi-display"></i><span class="nav-label">Halaman Siswa</span></a>
+          <button type="button" class="sidebar-link text-danger" onclick="logoutAdmin()"><i class="bi bi-box-arrow-right"></i><span class="nav-label">Keluar</span></button>
+        </div>
+      </aside>
+      <div class="main-wrapper">
+        <header class="topbar">
+          <div class="d-flex align-items-center gap-3">
+            <button type="button" class="icon-btn" onclick="toggleSidebar()" title="Buka / Tutup Menu"><i class="bi bi-list"></i></button>
+            <div>
+              <h5 class="topbar-title" id="topbar-title">Manajemen User</h5>
+              <div class="topbar-sub" id="topbar-sub">Kelola akun siswa, guru, dan admin</div>
             </div>
-            <div class="col-md-3">
-              <select id="filter-role" class="form-select" onchange="renderUsersTable()">
-                <option value="">Semua Role</option>
-                <option value="siswa">Siswa</option>
-                <option value="guru">Guru</option>
-                <option value="admin">Admin</option>
-              </select>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="topbar-chip d-none d-sm-inline-flex">
+              <span class="avatar" id="admin-avatar-top">AD</span>
+              <span id="admin-top-name">Admin</span>
+            </span>
+          </div>
+        </header>
+
+        <main class="page-content">
+          <!-- RINGKASAN STATS -->
+          <div class="row g-2 g-lg-3 mb-3">
+            <div class="col-6 col-xl-3">
+              <div class="stat-card">
+                <div>
+                  <div class="stat-label">Total User</div>
+                  <div class="stat-value" id="stat-total-user">0</div>
+                </div>
+                <div class="stat-icon is-accent"><i class="bi bi-people"></i></div>
+              </div>
             </div>
-            <div class="col-md-5 text-md-end d-flex gap-2 justify-content-md-end">
-              <button class="btn btn-outline-primary" onclick="fetchUsers()"><i class="bi bi-arrow-clockwise"></i></button>
-              <button class="btn btn-success fw-semibold" onclick="openImportModal()">
-                <i class="bi bi-file-earmark-arrow-up me-1"></i> Import Massal
-              </button>
-              <button class="btn btn-primary fw-semibold" onclick="openUserModal()">
-                <i class="bi bi-person-plus-fill me-1"></i> Tambah User
-              </button>
+            <div class="col-6 col-xl-3">
+              <div class="stat-card">
+                <div>
+                  <div class="stat-label">Siswa</div>
+                  <div class="stat-value" id="stat-total-siswa">0</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-mortarboard"></i></div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="stat-card">
+                <div>
+                  <div class="stat-label">Guru</div>
+                  <div class="stat-value" id="stat-total-guru">0</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-person-workspace"></i></div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="stat-card">
+                <div>
+                  <div class="stat-label">Admin</div>
+                  <div class="stat-value" id="stat-total-admin">0</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-shield-check"></i></div>
+              </div>
             </div>
           </div>
 
-          <div class="card border-0 shadow-sm">
-            <div class="table-responsive">
-              <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th>Username</th>
-                    <th>Nama Lengkap</th>
-                    <th>Role</th>
-                    <th>Kelas</th>
-                    <th>Status Login</th>
-                    <th class="text-end">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="tbody-users"></tbody>
-              </table>
+          <!-- SECTION 1: USERS -->
+          <section id="sec-users" class="admin-section">
+            <div class="page-head">
+              <div>
+                <h6 class="page-head-title">Daftar Pengguna</h6>
+                <p class="page-head-desc">Cari, filter, tambah, atau impor akun secara massal.</p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-primary" onclick="fetchUsers()" title="Muat ulang"><i class="bi bi-arrow-clockwise"></i></button>
+                <button class="btn btn-outline-primary" onclick="openImportModal()">
+                  <i class="bi bi-file-earmark-arrow-up"></i> Import Massal
+                </button>
+                <button class="btn btn-primary" onclick="openUserModal()">
+                  <i class="bi bi-person-plus"></i> Tambah User
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <!-- TAB 2: SISTEM & CACHE -->
-        <div class="tab-pane fade" id="tab-system">
-          <div class="row g-4">
-            <div class="col-lg-6">
-              <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white fw-bold">Konfigurasi Google Drive & Sekolah</div>
-                <div class="card-body">
+            <div class="toolbar-panel">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-6">
+                  <div class="input-with-icon">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="search-user" class="form-control" placeholder="Cari nama / username / kelas..." oninput="renderUsersTable()" />
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <select id="filter-role" class="form-select" onchange="renderUsersTable()">
+                    <option value="">Semua Role</option>
+                    <option value="siswa">Siswa</option>
+                    <option value="guru">Guru</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                <div class="col-md-3 text-md-end small text-muted" id="user-count-info"></div>
+              </div>
+            </div>
+
+            <div class="modern-card overflow-hidden">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Username</th>
+                      <th>Nama Lengkap</th>
+                      <th>Role</th>
+                      <th>Kelas</th>
+                      <th>Status Login</th>
+                      <th class="text-end">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-users"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 2: SISTEM & CACHE -->
+          <section id="sec-system" class="admin-section d-none">
+            <div class="row g-3 g-lg-4">
+              <div class="col-lg-7">
+                <div class="modern-card p-3 p-lg-4">
+                  <h6 class="page-head-title mb-1">Konfigurasi Sekolah &amp; Google Drive</h6>
+                  <p class="page-head-desc mb-4">Pengaturan identitas, penyimpanan, API AI, dan retensi data.</p>
                   <form id="form-config">
+                    <div class="form-section-title">Identitas &amp; Penyimpanan</div>
                     <div class="mb-3">
-                      <label class="form-label small fw-semibold">Nama Sekolah / Institusi</label>
+                      <label class="form-label">Nama Sekolah / Institusi</label>
                       <input type="text" id="cfg-sekolah" class="form-control" />
                     </div>
                     <div class="mb-3">
-                      <label class="form-label small fw-semibold">Google Drive Folder ID (Gambar Soal)</label>
+                      <label class="form-label">Google Drive Folder ID (Gambar Soal)</label>
                       <input type="text" id="cfg-folder-soal" class="form-control font-monospace" placeholder="Contoh: 1AbCdEfGhIjKlMnOpQrStUvWxYz" />
                       <div class="form-text">Ambil dari URL folder Drive: drive.google.com/drive/folders/<strong>FOLDER_ID</strong></div>
                     </div>
                     <div class="mb-3">
-                      <label class="form-label small fw-semibold">Google Drive Folder ID (Foto Capture Siswa)</label>
+                      <label class="form-label">Google Drive Folder ID (Foto Capture Siswa)</label>
                       <input type="text" id="cfg-folder-capture" class="form-control font-monospace" placeholder="Contoh: 1XyZ..." />
                     </div>
-                    <hr />
-                    <h6 class="fw-bold mb-2"><i class="bi bi-robot me-1"></i> Pengaturan API AI (Generate Soal Guru)</h6>
-                    <div class="mb-2">
-                      <label class="form-label small fw-semibold">Provider AI Default</label>
-                      <select id="cfg-ai-default" class="form-select form-select-sm">
-                        <option value="gemini">Gemini Flash</option>
-                        <option value="groq">Groq</option>
-                        <option value="deepseek">DeepSeek</option>
-                      </select>
+
+                    <div class="form-section-title">Integrasi AI (Generate Soal Guru)</div>
+                    <div class="row g-2">
+                      <div class="col-md-5">
+                        <label class="form-label">Provider AI Default</label>
+                        <select id="cfg-ai-default" class="form-select">
+                          <option value="gemini">Gemini Flash</option>
+                          <option value="groq">Groq</option>
+                          <option value="deepseek">DeepSeek</option>
+                        </select>
+                      </div>
+                      <div class="col-md-7">
+                        <label class="form-label">API Key Gemini Flash</label>
+                        <input type="password" id="cfg-ai-gemini" class="form-control font-monospace" placeholder="AIza..." />
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label">API Key Groq</label>
+                        <input type="password" id="cfg-ai-groq" class="form-control font-monospace" placeholder="gsk_..." />
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label">API Key DeepSeek</label>
+                        <input type="password" id="cfg-ai-deepseek" class="form-control font-monospace" placeholder="sk-..." />
+                      </div>
                     </div>
-                    <div class="mb-2">
-                      <label class="form-label small fw-semibold">API Key Gemini Flash</label>
-                      <input type="password" id="cfg-ai-gemini" class="form-control form-control-sm font-monospace" placeholder="AIza..." />
-                    </div>
-                    <div class="mb-2">
-                      <label class="form-label small fw-semibold">API Key Groq</label>
-                      <input type="password" id="cfg-ai-groq" class="form-control form-control-sm font-monospace" placeholder="gsk_..." />
-                    </div>
+
+                    <div class="form-section-title">Pemeliharaan Data</div>
                     <div class="mb-3">
-                      <label class="form-label small fw-semibold">API Key DeepSeek</label>
-                      <input type="password" id="cfg-ai-deepseek" class="form-control form-control-sm font-monospace" placeholder="sk-..." />
-                    </div>
-                    <hr />
-                    <div class="mb-3">
-                      <label class="form-label small fw-semibold">Hapus Otomatis Hasil & Foto Ujian Setelah (Hari)</label>
-                      <input type="number" id="cfg-retention-days" class="form-control form-control-sm" value="60" min="0" />
+                      <label class="form-label">Hapus Otomatis Hasil &amp; Foto Ujian Setelah (Hari)</label>
+                      <input type="number" id="cfg-retention-days" class="form-control" value="60" min="0" style="max-width:180px;" />
                       <div class="form-text">Default: <strong>60 hari</strong>. Isi <code>0</code> jika tidak ingin menghapus otomatis.</div>
                     </div>
-                    <div class="mb-3 p-3 bg-light rounded border">
-                      <label class="form-label small fw-semibold">Ikon Aplikasi PWA (Opsional - Upload PNG/JPG/SVG)</label>
+                    <div class="upload-box mb-3">
+                      <label class="form-label">Ikon Aplikasi PWA (Opsional &mdash; Upload PNG/JPG/SVG)</label>
                       <div class="input-group input-group-sm mb-2">
                         <input type="file" id="cfg-pwa-file" class="form-control" accept="image/*" />
                         <button type="button" class="btn btn-outline-primary" onclick="uploadPwaIcon()">Upload Ikon</button>
@@ -169,82 +724,82 @@
                       <input type="text" id="cfg-pwa-icon" class="form-control form-control-sm" placeholder="Kosongkan untuk pakai ikon default (icon.svg)" />
                       <img id="cfg-pwa-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:56px;" />
                     </div>
-                    <button type="submit" id="btn-save-cfg" class="btn btn-primary fw-bold">
-                      <i class="bi bi-save me-1"></i> Simpan Konfigurasi
+                    <button type="submit" id="btn-save-cfg" class="btn btn-primary">
+                      <i class="bi bi-check2"></i> Simpan Konfigurasi
                     </button>
                   </form>
                 </div>
               </div>
-            </div>
 
-            <div class="col-lg-6">
-              <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white fw-bold">Manajemen Server Cache & Database</div>
-                <div class="card-body">
-                  <div class="mb-4">
-                    <h6 class="fw-bold">Bersihkan Cache Server (CacheService)</h6>
-                    <p class="small text-muted mb-2">
-                      Gunakan tombol ini jika Anda mengubah data langsung di Google Sheets dan ingin 100+ siswa segera membaca data terbaru.
-                    </p>
-                    <button class="btn btn-warning fw-bold" onclick="clearServerCache()">
-                      <i class="bi bi-lightning-charge-fill me-1"></i> Clear Server Cache
+              <div class="col-lg-5">
+                <div class="modern-card p-3 p-lg-4">
+                  <h6 class="page-head-title mb-1">Pemeliharaan Sistem</h6>
+                  <p class="page-head-desc mb-4">Aksi administratif untuk cache server dan database.</p>
+
+                  <div class="action-item">
+                    <div>
+                      <p class="action-title"><i class="bi bi-lightning-charge"></i> Bersihkan Cache Server</p>
+                      <p class="action-desc">Gunakan jika Anda mengubah data langsung di Google Sheets dan ingin 100+ siswa segera membaca data terbaru.</p>
+                    </div>
+                    <button class="btn btn-warning btn-sm flex-shrink-0" onclick="clearServerCache()">
+                      <i class="bi bi-lightning-charge-fill"></i> Clear Cache
                     </button>
                   </div>
-                  <hr />
-                  <div class="mb-4">
-                    <h6 class="fw-bold">Pembersihan Data & Foto Lama</h6>
-                    <p class="small text-muted mb-2">
-                      Hapus hasil ujian, foto capture Google Drive, dan log aktivitas yang lebih lama dari batas hari di konfigurasi (default 60 hari).
-                    </p>
-                    <button class="btn btn-outline-danger fw-bold" id="btn-cleanup-old" onclick="runCleanupOldData()">
-                      <i class="bi bi-trash3-fill me-1"></i> Bersihkan Data & Foto Lama Sekarang
+
+                  <div class="action-item">
+                    <div>
+                      <p class="action-title"><i class="bi bi-trash3"></i> Bersihkan Data &amp; Foto Lama</p>
+                      <p class="action-desc">Hapus hasil ujian, foto capture Google Drive, dan log aktivitas yang lebih lama dari batas hari di konfigurasi (default 60 hari).</p>
+                    </div>
+                    <button class="btn btn-outline-danger btn-sm flex-shrink-0" id="btn-cleanup-old" onclick="runCleanupOldData()">
+                      <i class="bi bi-trash3-fill"></i> Bersihkan
                     </button>
                   </div>
-                  <hr />
-                  <div>
-                    <h6 class="fw-bold">Inisialisasi Database (Google Sheets)</h6>
-                    <p class="small text-muted mb-2">
-                      Otomatis membuat 6 tab Sheet (<code>Users</code>, <code>Bank_Soal</code>, <code>Sesi_Ujian</code>, <code>Jawaban_Siswa</code>, <code>Log_Capture</code>, <code>Config</code>) beserta header jika belum ada.
-                    </p>
-                    <button class="btn btn-outline-dark fw-bold" onclick="initDatabase()">
-                      <i class="bi bi-database-fill-gear me-1"></i> Inisialisasi Database
+
+                  <div class="action-item">
+                    <div>
+                      <p class="action-title"><i class="bi bi-database-gear"></i> Inisialisasi Database</p>
+                      <p class="action-desc">Otomatis membuat 6 tab Sheet (<code>Users</code>, <code>Bank_Soal</code>, <code>Sesi_Ujian</code>, <code>Jawaban_Siswa</code>, <code>Log_Capture</code>, <code>Config</code>) beserta header jika belum ada.</p>
+                    </div>
+                    <button class="btn btn-outline-primary btn-sm flex-shrink-0" onclick="initDatabase()">
+                      <i class="bi bi-database-fill-gear"></i> Inisialisasi
                     </button>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+          </section>
+        </main>
       </div>
     </div>
   </div>
 
   <!-- MODAL USER -->
   <div class="modal fade" id="modalUser" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title fw-bold" id="modal-user-title">Tambah User</h5>
+          <h5 class="modal-title" id="modal-user-title">Tambah User</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <form id="form-user">
           <div class="modal-body">
             <input type="hidden" id="u-id" />
-            <div class="mb-2">
-              <label class="form-label small fw-semibold">Username</label>
+            <div class="mb-3">
+              <label class="form-label">Username</label>
               <input type="text" id="u-username" class="form-control" required />
             </div>
-            <div class="mb-2">
-              <label class="form-label small fw-semibold">Password</label>
+            <div class="mb-3">
+              <label class="form-label">Password</label>
               <input type="text" id="u-password" class="form-control" required />
             </div>
-            <div class="mb-2">
-              <label class="form-label small fw-semibold">Nama Lengkap</label>
+            <div class="mb-3">
+              <label class="form-label">Nama Lengkap</label>
               <input type="text" id="u-nama" class="form-control" required />
             </div>
             <div class="row g-2">
               <div class="col-6">
-                <label class="form-label small fw-semibold">Role</label>
+                <label class="form-label">Role</label>
                 <select id="u-role" class="form-select">
                   <option value="siswa">Siswa</option>
                   <option value="guru">Guru</option>
@@ -252,14 +807,14 @@
                 </select>
               </div>
               <div class="col-6">
-                <label class="form-label small fw-semibold">Kelas</label>
+                <label class="form-label">Kelas</label>
                 <input type="text" id="u-kelas" class="form-control" placeholder="Contoh: XII-IPA-1" value="-" />
               </div>
             </div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" id="btn-save-user" class="btn btn-primary fw-bold">Simpan User</button>
+            <button type="submit" id="btn-save-user" class="btn btn-primary"><i class="bi bi-check2"></i> Simpan User</button>
           </div>
         </form>
       </div>
@@ -268,10 +823,10 @@
 
   <!-- MODAL IMPORT MASSAL -->
   <div class="modal fade" id="modalImport" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title fw-bold">Import Massal User (Paste CSV / Excel)</h5>
+          <h5 class="modal-title">Import Massal User (Paste CSV / Excel)</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
@@ -284,13 +839,13 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-          <button type="button" id="btn-do-import" class="btn btn-success fw-bold" onclick="processImport()">Import Sekarang</button>
+          <button type="button" id="btn-do-import" class="btn btn-primary" onclick="processImport()"><i class="bi bi-upload"></i> Import Sekarang</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="config.js"></script>
   <script>
     let adminUser = JSON.parse(sessionStorage.getItem("CBT_ADMIN_USER") || "null");
@@ -328,10 +883,54 @@
       location.reload();
     }
 
+    function getInitials(name) {
+      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "AD";
+      return (parts[0][0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+    }
+
+    function togglePass(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      const icon = btn.querySelector("i");
+      if (icon) icon.className = show ? "bi bi-eye-slash" : "bi bi-eye";
+    }
+
+    function toggleSidebar(forceCloseMobile = false) {
+      if (window.innerWidth < 992) {
+        if (forceCloseMobile) document.body.classList.remove("sidebar-mobile-open");
+        else document.body.classList.toggle("sidebar-mobile-open");
+      } else {
+        document.body.classList.toggle("sidebar-collapsed");
+      }
+    }
+
+    const ADMIN_SECTIONS = {
+      "sec-users": "Kelola akun siswa, guru, dan admin",
+      "sec-system": "Konfigurasi sekolah, Google Drive, API AI, dan pemeliharaan sistem"
+    };
+
+    function switchAdminSection(secId, title, btnEl) {
+      document.querySelectorAll(".admin-section").forEach(el => el.classList.add("d-none"));
+      document.getElementById(secId).classList.remove("d-none");
+      document.getElementById("topbar-title").textContent = title;
+      document.getElementById("topbar-sub").textContent = ADMIN_SECTIONS[secId] || "";
+      document.querySelectorAll(".sidebar-link[data-section]").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      if (window.innerWidth < 992) toggleSidebar(true);
+    }
+
     function initAdminDashboard() {
       document.getElementById("login-view").classList.add("d-none");
       document.getElementById("app-view").classList.remove("d-none");
-      document.getElementById("admin-name-badge").textContent = adminUser.nama;
+      const displayName = adminUser.nama || adminUser.username || "Admin";
+      const initials = getInitials(displayName);
+      document.getElementById("admin-name-badge").textContent = displayName;
+      document.getElementById("admin-top-name").textContent = displayName;
+      document.getElementById("admin-avatar").textContent = initials;
+      document.getElementById("admin-avatar-top").textContent = initials;
       fetchUsers();
       loadSystemConfig();
     }
@@ -342,11 +941,20 @@
         const res = await callAPI("getUsers");
         if (res.status === "ok") {
           usersList = res.data || [];
+          updateAdminStats();
           renderUsersTable();
         }
       } catch (err) {
         showToast("Gagal memuat user: " + err.message, "danger");
       }
+    }
+
+    function updateAdminStats() {
+      const countRole = r => usersList.filter(u => String(u.Role).toLowerCase() === r).length;
+      document.getElementById("stat-total-user").textContent = usersList.length;
+      document.getElementById("stat-total-siswa").textContent = countRole("siswa");
+      document.getElementById("stat-total-guru").textContent = countRole("guru");
+      document.getElementById("stat-total-admin").textContent = countRole("admin");
     }
 
     function renderUsersTable() {
@@ -363,37 +971,43 @@
         return matchRole && matchQ;
       });
 
+      document.getElementById("user-count-info").textContent = `${filtered.length} dari ${usersList.length} user`;
+
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data user.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(u => `
+      tbody.innerHTML = filtered.map(u => {
+        const roleKey = escapeHtml(String(u.Role).toLowerCase());
+        const isLogin = u.Status_Login === "LOGIN";
+        return `
         <tr>
           <td class="fw-semibold">${escapeHtml(u.Username)}</td>
           <td>${escapeHtml(u.Nama)}</td>
-          <td><span class="badge ${u.Role === "admin" ? "bg-dark" : u.Role === "guru" ? "bg-primary" : "bg-secondary"}">${escapeHtml(u.Role)}</span></td>
+          <td><span class="role-badge role-${roleKey}">${escapeHtml(u.Role)}</span></td>
           <td>${escapeHtml(u.Kelas)}</td>
           <td>
-            <span class="badge ${u.Status_Login === "LOGIN" ? "bg-warning text-dark" : "bg-light text-dark border"}">
-              ${escapeHtml(u.Status_Login || "LOGOUT")}
+            <span class="status-pill ${isLogin ? "is-online" : "is-offline"}">
+              <span class="dot"></span>${escapeHtml(u.Status_Login || "LOGOUT")}
             </span>
           </td>
           <td class="text-end">
-            ${u.Status_Login === "LOGIN" ? `
-              <button class="btn btn-sm btn-warning fw-semibold me-1" onclick="resetLogin('${escapeHtml(u.Username)}')" title="Reset Login">
+            ${isLogin ? `
+              <button class="btn btn-sm btn-warning me-1" onclick="resetLogin('${escapeHtml(u.Username)}')" title="Reset Login">
                 <i class="bi bi-arrow-counterclockwise"></i> Reset Login
               </button>
             ` : ""}
-            <button class="btn btn-sm btn-outline-primary me-1" onclick='openUserModal(${JSON.stringify(u).replace(/'/g, "&#39;")})'>
+            <button class="btn btn-sm btn-outline-primary me-1" onclick='openUserModal(${JSON.stringify(u).replace(/'/g, "&#39;")})' title="Edit">
               <i class="bi bi-pencil"></i>
             </button>
-            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser('${u.ID}')">
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser('${u.ID}')" title="Hapus">
               <i class="bi bi-trash"></i>
             </button>
           </td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function openUserModal(u = null) {
