@@ -1490,13 +1490,45 @@
         const kiri = (s.opsi && s.opsi.kiri) || [];
         const kanan = (s.opsi && s.opsi.kanan) || [];
         const ansObj = (currentAns && typeof currentAns === "object") ? currentAns : {};
-        container.innerHTML = `<div class="table-responsive"><table class="table table-bordered align-middle">
-          <thead class="table-light"><tr><th>Premis</th><th>Pasangan</th></tr></thead>
-          <tbody>${kiri.map(k => `<tr><td class="soal-content">${escapeHtml(k.text)}</td><td>
-            <select class="form-select" onchange="setMatch('${s.id_soal}', '${escapeHtml(k.id)}', this.value)">
-              <option value="">-- Pilih --</option>
-              ${kanan.map(kn => `<option value="${escapeHtml(kn.id)}" ${ansObj[k.id] === kn.id ? "selected" : ""}>${escapeHtml(kn.id)}. ${escapeHtml(kn.text)}</option>`).join("")}
-            </select></td></tr>`).join("")}</tbody></table></div>`;
+        const MATCH_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#d97706", "#9333ea", "#0891b2", "#db2777", "#4f46e5"];
+        container.innerHTML = `
+          <div class="small text-muted mb-2"><i class="bi bi-bezier2 me-1"></i>Klik item di <strong>Kiri</strong> lalu klik pasangannya di <strong>Kanan</strong> untuk menarik garis warna-warni:</div>
+          <div id="match-board" class="position-relative" style="padding: 4px 0;">
+            <svg id="match-svg-lines" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"></svg>
+            <div class="row g-4 position-relative" style="z-index:2;">
+              <div class="col-6 d-flex flex-column gap-2">
+                ${kiri.map((k, idx) => {
+                  const col = MATCH_COLORS[idx % MATCH_COLORS.length];
+                  const paired = ansObj[k.id];
+                  const isAct = activeMatchLeftId === k.id;
+                  return `
+                    <div class="p-2 px-3 rounded-3 border bg-white d-flex align-items-center justify-content-between gap-2 shadow-sm"
+                      style="cursor:pointer; border-width:2px !important; border-color:${isAct ? col : (paired ? col : "#cbd5e1")} !important; background:${isAct ? "#eff6ff" : "#fff"} !important;"
+                      onclick="selectMatchLeft('${s.id_soal}', '${escapeHtml(k.id)}')">
+                      <div class="soal-content small fw-medium flex-grow-1">${escapeHtml(k.text)}</div>
+                      <div class="d-flex align-items-center gap-1">
+                        ${paired ? `<button type="button" class="btn btn-xs btn-link text-danger p-0" title="Hapus garis" onclick="event.stopPropagation(); setMatch('${s.id_soal}', '${escapeHtml(k.id)}', '')"><i class="bi bi-x-circle-fill"></i></button>` : ""}
+                        <span id="match-dot-left-${escapeHtml(k.id)}" style="width:12px;height:12px;border-radius:50%;background:${col};display:inline-block;flex-shrink:0;"></span>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>
+              <div class="col-6 d-flex flex-column gap-2">
+                ${kanan.map(kn => {
+                  const matchedLeftIdx = kiri.findIndex(k => ansObj[k.id] === kn.id);
+                  const col = matchedLeftIdx >= 0 ? MATCH_COLORS[matchedLeftIdx % MATCH_COLORS.length] : "#cbd5e1";
+                  return `
+                    <div class="p-2 px-3 rounded-3 border bg-white d-flex align-items-center gap-2 shadow-sm"
+                      style="cursor:pointer; border-width:2px !important; border-color:${col} !important;"
+                      onclick="selectMatchRight('${s.id_soal}', '${escapeHtml(kn.id)}')">
+                      <span id="match-dot-right-${escapeHtml(kn.id)}" style="width:12px;height:12px;border-radius:50%;background:${col};display:inline-block;flex-shrink:0;"></span>
+                      <div class="soal-content small fw-medium flex-grow-1">${escapeHtml(kn.text)}</div>
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>
+          </div>`;
+        requestAnimationFrame(() => drawMatchLines(s, ansObj));
       } else if (tipe === "ISIAN") {
         container.innerHTML = `<label class="form-label fw-semibold">Jawaban Singkat:</label>
           <input type="text" class="form-control form-control-lg" placeholder="Ketik jawaban..." value="${escapeHtml(currentAns || "")}" oninput="setAnswerText('${s.id_soal}', this.value)" />`;
@@ -1519,11 +1551,56 @@
       const obj = (examState.answers[id] && typeof examState.answers[id] === "object") ? { ...examState.answers[id] } : {};
       obj[rk] = val; examState.answers[id] = obj; markDirtyAndSave();
     }
+    let activeMatchLeftId = null;
+    function selectMatchLeft(idSoal, leftId) {
+      activeMatchLeftId = (activeMatchLeftId === leftId) ? null : leftId;
+      renderJawabanInput(examState.soalList[currentIndex]);
+    }
+    function selectMatchRight(idSoal, rightId) {
+      if (!activeMatchLeftId) return showToast("Pilih pernyataan di kolom kiri terlebih dahulu.", "info");
+      const leftId = activeMatchLeftId;
+      activeMatchLeftId = null;
+      setMatch(idSoal, leftId, rightId);
+    }
+    function drawMatchLines(s, ansObj) {
+      const board = document.getElementById("match-board");
+      const svg = document.getElementById("match-svg-lines");
+      if (!board || !svg) return;
+      const rectBoard = board.getBoundingClientRect();
+      const MATCH_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#d97706", "#9333ea", "#0891b2", "#db2777", "#4f46e5"];
+      const kiri = (s.opsi && s.opsi.kiri) || [];
+      let paths = "";
+      kiri.forEach((k, idx) => {
+        const rid = ansObj[k.id];
+        if (!rid) return;
+        const dL = document.getElementById(`match-dot-left-${k.id}`);
+        const dR = document.getElementById(`match-dot-right-${rid}`);
+        if (!dL || !dR) return;
+        const rL = dL.getBoundingClientRect();
+        const rR = dR.getBoundingClientRect();
+        const x1 = rL.left + rL.width / 2 - rectBoard.left;
+        const y1 = rL.top + rL.height / 2 - rectBoard.top;
+        const x2 = rR.left + rR.width / 2 - rectBoard.left;
+        const y2 = rR.top + rR.height / 2 - rectBoard.top;
+        const cx = (x1 + x2) / 2;
+        const col = MATCH_COLORS[idx % MATCH_COLORS.length];
+        paths += `<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" stroke="${col}" stroke-width="3" fill="none" stroke-linecap="round" />`;
+      });
+      svg.innerHTML = paths;
+    }
+    window.addEventListener("resize", () => {
+      const s = examState.soalList && examState.soalList[currentIndex];
+      if (s && String(s.tipe_soal).toUpperCase() === "MATCH") {
+        drawMatchLines(s, examState.answers[s.id_soal] || {});
+      }
+    });
+
     function setMatch(id, lid, rid) {
       const obj = (examState.answers[id] && typeof examState.answers[id] === "object") ? { ...examState.answers[id] } : {};
       if (rid) obj[lid] = rid; else delete obj[lid];
       if (!Object.keys(obj).length) delete examState.answers[id]; else examState.answers[id] = obj;
       markDirtyAndSave();
+      renderJawabanInput(examState.soalList[currentIndex]);
     }
     function setAnswerText(id, text) {
       if (text.trim() === "") delete examState.answers[id]; else examState.answers[id] = text;
