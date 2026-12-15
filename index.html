@@ -154,7 +154,7 @@
       color: #fff;
     }
 
-    /* Floating Bottom Navigation (3 Tombol Bulat Mirip Screenshot) */
+    /* Floating Bottom Navigation (Bulat di HP, Pill berlabel di PC) */
     .floating-nav {
       position: fixed;
       bottom: 16px;
@@ -181,10 +181,37 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
       font-size: 1.25rem;
+      font-weight: 600;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
       cursor: pointer;
       transition: transform 0.12s;
+    }
+    .nav-btn-text { display: none; font-size: 0.92rem; }
+    @media (min-width: 992px) {
+      .exam-container, .floating-nav-inner {
+        max-width: 1180px;
+      }
+      .soal-box {
+        padding: 24px 28px;
+        min-height: calc(100vh - 170px);
+      }
+      .soal-split-left {
+        border-right: 1px solid #e2e8f0;
+        padding-right: 28px;
+      }
+      .soal-split-right {
+        padding-left: 28px;
+      }
+      .circle-nav-btn {
+        width: auto;
+        height: 42px;
+        border-radius: 999px;
+        padding: 0 22px;
+        font-size: 1rem;
+      }
+      .nav-btn-text { display: inline; }
     }
     .circle-nav-btn:active { transform: scale(0.93); }
     .circle-nav-btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -193,20 +220,21 @@
     .btn-circle-ragu.ragu-active { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.45), 0 4px 12px rgba(0,0,0,0.25); }
     .btn-circle-next { background: #1d4ed8; }
 
-    /* Grid Daftar Soal 7 Kolom (Mirip Screenshot) */
+    /* Grid Daftar Soal 10 Kolom */
     .daftar-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
     }
     .grid-num-btn {
       aspect-ratio: 1 / 1;
-      border-radius: 8px;
+      border-radius: 6px;
       border: 1px solid #cbd5e1;
       background: #fff;
       color: #1e293b;
       font-weight: 600;
-      font-size: 0.9rem;
+      font-size: 0.8rem;
+      padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -364,69 +392,55 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL KONFIRMASI UJIAN (MIRIP SCREENSHOT 4) ==================== -->
+  <!-- ==================== MODAL KONFIRMASI TES (NUANSA ANBK BERSIH) ==================== -->
   <div class="modal fade" id="modalKonfirmasiUjian" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
-        <div class="modal-header text-white py-3" style="background: var(--tka-navy);">
-          <h6 class="modal-title fw-bold mb-0"><i class="bi bi-clipboard-check me-2"></i>KONFIRMASI UJIAN</h6>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body p-3">
-          <div class="border rounded-3 p-2 px-3 mb-3 d-flex align-items-center gap-3 bg-light">
-            <i class="bi bi-mortarboard-fill fs-2 text-dark"></i>
-            <div>
-              <div class="fw-bold" id="konf-nama-siswa">SISWA</div>
-              <div class="small text-muted d-flex align-items-center gap-2">
-                <span id="konf-kelas-siswa">KELAS</span>
-                <span class="signal-bars"><span></span><span></span><span></span><span></span></span>
-              </div>
-            </div>
+      <div class="modal-content border-0 shadow-lg bg-white" style="border-radius: 16px; overflow: hidden;">
+        <div class="modal-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-normal mb-0 text-dark">Konfirmasi Tes</h4>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
           </div>
 
-          <div class="border border-primary rounded-3 p-3 text-center mb-3 bg-white">
-            <div class="small fw-bold text-primary mb-1"><i class="bi bi-book-half me-1"></i> UJIAN YANG AKAN DIKERJAKAN</div>
-            <div class="fs-5 fw-bold text-dark" id="konf-nama-ujian">NAMA UJIAN</div>
+          <div class="border-bottom pb-2 mb-3">
+            <div class="small fw-bold text-dark" style="font-size:12px;">Nama Tes</div>
+            <div class="fs-6 text-dark" id="konf-nama-ujian">-</div>
           </div>
 
-          <div class="row g-2 mb-3">
-            <div class="col-6">
-              <div class="border rounded-3 p-2 text-center bg-white">
-                <div class="small text-muted fw-semibold" style="font-size:11px;">MAPEL</div>
-                <div class="fw-bold text-dark text-truncate" id="konf-mapel">-</div>
-              </div>
-            </div>
-            <div class="col-6">
-              <div class="border rounded-3 p-2 text-center bg-white">
-                <div class="small text-muted fw-semibold" style="font-size:11px;">WAKTU</div>
-                <div class="fw-bold text-dark"><span id="konf-durasi">90</span> <span class="small fw-normal">Menit</span></div>
-              </div>
-            </div>
+          <div class="border-bottom pb-2 mb-3">
+            <div class="small fw-bold text-dark" style="font-size:12px;">Status Tes</div>
+            <div class="fs-6 text-dark" id="konf-status-tes">Tes Baru</div>
           </div>
 
-          <div class="rounded-3 p-3 mb-3" style="background:#fee2e2; border:1px solid #fecaca;">
-            <div class="fw-bold text-danger small mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i> TATA TERTIB & PERINGATAN:</div>
+          <div class="border-bottom pb-2 mb-3">
+            <div class="small fw-bold text-dark" style="font-size:12px;">Waktu Tes</div>
+            <div class="fs-6 text-dark" id="konf-waktu-tes">-</div>
+          </div>
+
+          <div class="border-bottom pb-2 mb-3">
+            <div class="small fw-bold text-dark" style="font-size:12px;">Jumlah Soal</div>
+            <div class="fs-6 text-dark" id="konf-jumlah-soal">- Butir</div>
+          </div>
+
+          <div class="border-bottom pb-2 mb-3">
+            <div class="small fw-bold text-dark" style="font-size:12px;">Alokasi Waktu Tes</div>
+            <div class="fs-6 text-dark"><span id="konf-durasi">90</span> Menit</div>
+          </div>
+
+          <div class="rounded-3 p-3 mb-4" style="background:#fef2f2; border:1px solid #fecaca;">
+            <div class="fw-bold text-danger small mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Info Peringatan:</div>
             <ul class="small text-dark ps-3 mb-2">
-              <li>Kamera Anda (Webcam) akan <strong>AKTIF</strong> selama ujian berlangsung.</li>
-              <li><strong>Dilarang</strong> keluar dari mode layar penuh (Fullscreen).</li>
-              <li><strong>Dilarang</strong> berpindah ke Tab atau Aplikasi lain.</li>
-              <li><strong>Dilarang</strong> mengambil tangkapan layar (Screenshot).</li>
+              <li>Kamera (Webcam) <strong>AKTIF</strong> selama ujian berlangsung.</li>
+              <li><strong>Dilarang</strong> keluar dari mode layar penuh atau berpindah tab/aplikasi lain.</li>
             </ul>
-            <div class="bg-white border border-danger border-dashed rounded-3 p-2 text-center text-danger fw-bold small" id="konf-peringatan-batas">
+            <div class="bg-white border border-danger rounded-3 p-2 text-center text-danger fw-bold small" id="konf-peringatan-batas">
               Melanggar = Ujian Dapat Dihentikan Otomatis!
             </div>
           </div>
 
-          <div class="row g-2">
-            <div class="col-6">
-              <button type="button" class="btn btn-outline-danger w-100 fw-bold py-2" data-bs-dismiss="modal">✕ TUTUP PANEL</button>
-            </div>
-            <div class="col-6">
-              <button type="button" id="btn-mulai-konfirmasi" class="btn btn-success w-100 fw-bold py-2" onclick="confirmStartExamNow()">
-                MULAI ▶
-              </button>
-            </div>
-          </div>
+          <button type="button" id="btn-mulai-konfirmasi" class="btn btn-primary w-100 fw-semibold py-2 rounded-pill fs-6" style="background:#2563eb; border-color:#2563eb;" onclick="confirmStartExamNow()">
+            Mulai
+          </button>
         </div>
       </div>
     </div>
@@ -479,34 +493,42 @@
           </div>
         </div>
 
-        <!-- Gambar Soal -->
-        <div id="soal-gambar-container" class="soal-img-wrap d-none">
-          <img id="soal-gambar" src="" alt="Gambar Soal" class="soal-img img-fluid" onclick="zoomImage(this.src)" />
+        <!-- Konten Soal: 2 Kolom di PC, 1 Kolom di HP -->
+        <div class="row g-3 align-items-start">
+          <div class="col-12 col-lg-6 soal-split-left">
+            <div id="soal-gambar-container" class="soal-img-wrap d-none">
+              <img id="soal-gambar" src="" alt="Gambar Soal" class="soal-img img-fluid" onclick="zoomImage(this.src)" />
+            </div>
+            <div id="soal-pertanyaan" class="soal-content mb-2"></div>
+          </div>
+
+          <div class="col-12 d-lg-none">
+            <hr class="border-secondary-subtle my-1" />
+          </div>
+
+          <div class="col-12 col-lg-6 soal-split-right">
+            <div id="soal-jawaban-area"></div>
+          </div>
         </div>
-
-        <!-- Teks Soal -->
-        <div id="soal-pertanyaan" class="soal-content mb-3"></div>
-
-        <hr class="border-secondary-subtle my-3" />
-
-        <!-- Area Jawaban Dinamis -->
-        <div id="soal-jawaban-area"></div>
       </div>
     </div>
 
-    <!-- Floating Bottom Nav (3 Tombol Bulat: Merah < | Kuning Ragu | Biru >) -->
+    <!-- Floating Bottom Nav -->
     <div class="floating-nav">
       <div class="floating-nav-inner">
         <button type="button" id="btn-prev" class="circle-nav-btn btn-circle-prev" onclick="goSoal(currentIndex - 1)" title="Soal Sebelumnya">
           <i class="bi bi-chevron-left"></i>
+          <span class="nav-btn-text">Soal sebelumnya</span>
         </button>
 
         <button type="button" id="btn-ragu-circle" class="circle-nav-btn btn-circle-ragu" onclick="toggleRaguBtn()" title="Tandai Ragu-Ragu">
-          <i class="bi bi-square-fill" style="font-size:1rem;"></i>
+          <i class="bi bi-square-fill" style="font-size:0.95rem;"></i>
+          <span class="nav-btn-text">Ragu-ragu</span>
         </button>
 
         <button type="button" id="btn-next" class="circle-nav-btn btn-circle-next" onclick="goSoal(currentIndex + 1)" title="Soal Berikutnya">
-          <i class="bi bi-chevron-right"></i>
+          <span class="nav-btn-text" id="btn-next-label">Soal berikutnya</span>
+          <i class="bi bi-chevron-right" id="btn-next-icon"></i>
         </button>
       </div>
     </div>
@@ -613,26 +635,54 @@
     </div>
   </div>
 
-  <!-- Modal Konfirmasi Selesai -->
+  <!-- Modal Konfirmasi Tes (Nuansa ANBK) -->
   <div class="modal fade" id="modalFinish" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header bg-danger text-white">
-          <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i>Konfirmasi Selesai Ujian</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <p>Apakah Anda yakin ingin mengakhiri dan mengumpulkan ujian?</p>
-          <ul class="list-group list-group-flush mb-3 small">
-            <li class="list-group-item d-flex justify-content-between"><span>Total Soal</span> <strong id="fin-total">0</strong></li>
-            <li class="list-group-item d-flex justify-content-between text-success"><span>Sudah Dijawab</span> <strong id="fin-answered">0</strong></li>
-            <li class="list-group-item d-flex justify-content-between text-warning"><span>Ragu-Ragu</span> <strong id="fin-ragu">0</strong></li>
-            <li class="list-group-item d-flex justify-content-between text-danger"><span>Belum Dijawab</span> <strong id="fin-empty">0</strong></li>
-          </ul>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kembali</button>
-          <button type="button" id="btn-confirm-submit" class="btn btn-danger fw-bold" onclick="submitExam()">Ya, Kumpulkan Sekarang</button>
+      <div class="modal-content border-0 shadow-lg bg-white" style="border-radius: 16px;">
+        <div class="modal-body p-4">
+          <h4 class="fw-normal text-dark mb-3">Konfirmasi Tes</h4>
+          <p class="text-dark mb-3" style="line-height:1.65;">
+            Terimakasih telah berpartisipasi dalam tes ini. Silahkan tekan tombol
+            <span class="bg-danger text-white px-1 fw-semibold">SELESAI TES</span>
+            untuk mengakhiri tes. Atau tekan tombol
+            <span class="bg-success text-white px-1 fw-semibold">KEMBALI</span>
+            untuk kembali ke halaman tes.
+          </p>
+
+          <div class="row g-2 mb-4 text-center small">
+            <div class="col-4">
+              <div class="p-2 rounded-3 bg-success-subtle border border-success-subtle">
+                <div class="fs-5 fw-bold text-success" id="fin-answered">0</div>
+                <div class="text-dark fw-semibold" style="font-size:11px;">Sudah Dijawab</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded-3 bg-warning-subtle border border-warning-subtle">
+                <div class="fs-5 fw-bold text-warning-emphasis" id="fin-ragu">0</div>
+                <div class="text-dark fw-semibold" style="font-size:11px;">Ragu-Ragu</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded-3 bg-light border">
+                <div class="fs-5 fw-bold text-secondary" id="fin-empty">0</div>
+                <div class="text-dark fw-semibold" style="font-size:11px;">Belum Dijawab</div>
+              </div>
+            </div>
+            <span id="fin-total" class="d-none">0</span>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6">
+              <button type="button" id="btn-confirm-submit" class="btn btn-danger w-100 fw-semibold py-2 rounded-pill" onclick="submitExam()">
+                SELESAI TES
+              </button>
+            </div>
+            <div class="col-6">
+              <button type="button" class="btn btn-success w-100 fw-semibold py-2 rounded-pill" data-bs-dismiss="modal">
+                KEMBALI
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -788,15 +838,19 @@
       location.reload();
     }
 
-    // ==================== KONFIRMASI UJIAN (SCREENSHOT 4) ====================
+    // ==================== KONFIRMASI TES ====================
     function openKonfirmasiUjian(idSesi) {
       pendingSessionId = idSesi;
       const sesi = (studentAuth.active_sessions || []).find(s => s.id_sesi === idSesi);
       if (!sesi) return;
-      document.getElementById("konf-nama-siswa").textContent = studentAuth.user.nama.toUpperCase();
-      document.getElementById("konf-kelas-siswa").textContent = studentAuth.user.kelas;
-      document.getElementById("konf-nama-ujian").textContent = sesi.nama_ujian.toUpperCase();
-      document.getElementById("konf-mapel").textContent = sesi.mapel;
+      document.getElementById("konf-nama-ujian").textContent = `${sesi.nama_ujian} (${sesi.mapel})`;
+      document.getElementById("konf-status-tes").textContent =
+        sesi.status_pengerjaan === "Mengerjakan" ? "Lanjutkan Tes" : (Number(sesi.attempt_count || 0) > 0 ? "Tes Ulang" : "Tes Baru");
+      const waktuLabel = sesi.waktu_mulai
+        ? new Date(sesi.waktu_mulai).toLocaleString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+        : new Date().toLocaleString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      document.getElementById("konf-waktu-tes").textContent = waktuLabel;
+      document.getElementById("konf-jumlah-soal").textContent = `${sesi.jumlah_soal || "-"} Butir`;
       document.getElementById("konf-durasi").textContent = sesi.durasi_menit;
       const maxPel = Number(sesi.max_pelanggaran || 0);
       document.getElementById("konf-peringatan-batas").textContent = maxPel > 0
@@ -823,7 +877,7 @@
       } catch (err) {
         showToast(err.message, "danger");
       } finally {
-        btn.disabled = false; btn.innerHTML = `MULAI ▶`;
+        btn.disabled = false; btn.innerHTML = `Mulai`;
       }
     }
 
@@ -1057,11 +1111,15 @@
       document.getElementById("btn-prev").disabled = index === 0;
       const isLast = index === examState.soalList.length - 1;
       const nextBtn = document.getElementById("btn-next");
+      const nextLabel = document.getElementById("btn-next-label");
+      const nextIcon = document.getElementById("btn-next-icon");
       if (isLast) {
-        nextBtn.innerHTML = `<i class="bi bi-check-lg"></i>`;
+        nextLabel.textContent = "Selesai";
+        nextIcon.className = "bi bi-check-lg";
         nextBtn.onclick = confirmFinish;
       } else {
-        nextBtn.innerHTML = `<i class="bi bi-chevron-right"></i>`;
+        nextLabel.textContent = "Soal berikutnya";
+        nextIcon.className = "bi bi-chevron-right";
         nextBtn.onclick = () => goSoal(currentIndex + 1);
       }
 
@@ -1231,7 +1289,7 @@
       } catch (err) {
         isSubmitting = false;
         showToast("Gagal mengirim jawaban: " + err.message, "danger");
-        if (btn) { btn.disabled = false; btn.textContent = "Ya, Kumpulkan Sekarang"; }
+        if (btn) { btn.disabled = false; btn.textContent = "SELESAI TES"; }
       }
     }
 

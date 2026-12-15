@@ -449,6 +449,7 @@ function loginSiswa(data) {
         nama_ujian: s.Nama_Ujian,
         mapel: s.Mapel,
         durasi_menit: Number(s.Durasi_Menit || 60),
+        jumlah_soal: getSoalBySesiCached(s.ID_Sesi).length,
         waktu_mulai: s.Waktu_Mulai || '',
         waktu_selesai: s.Waktu_Selesai || '',
         max_percobaan: maxPercobaan,
