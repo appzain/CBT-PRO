@@ -283,6 +283,18 @@ function setupDatabase() {
   };
 }
 
+/**
+ * Jalankan fungsi ini SEKALI di editor Apps Script untuk memberi izin:
+ * Google Sheets, Google Drive, Trigger, dan UrlFetchApp (API AI)
+ */
+function authorizeAllPermissions() {
+  SpreadsheetApp.getActiveSpreadsheet().getName();
+  DriveApp.getRootFolder().getName();
+  UrlFetchApp.getRequest('https://www.google.com');
+  ScriptApp.getProjectTriggers();
+  Logger.log('Semua izin berhasil diberikan!');
+}
+
 function clearAllCache() {
   const cache = CacheService.getScriptCache();
   const keysToRemove = ['CACHE_SESI_ALL', 'CACHE_CONFIG'];

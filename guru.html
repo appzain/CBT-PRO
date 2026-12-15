@@ -498,6 +498,55 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     .student-chip-meta{font-size:10px; color:var(--text-3); white-space:nowrap; flex-shrink:0;}
     .empty-mini{font-size:.77rem; color:var(--text-3); padding:12px 10px; text-align:center; border:1px dashed var(--border-strong); border-radius:10px;}
     @media (max-width:575.98px){ .donut-wrap{width:168px;} .legend-pct{width:40px;} }
+    /* ---------- Daftar Soal: kartu soal expandable ---------- */
+    .soal-list-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; padding:0 2px;}
+    .soal-card-list{display:flex; flex-direction:column; gap:8px;}
+    .soal-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-xs); transition:border-color .15s, box-shadow .15s;}
+    .soal-card:hover{border-color:var(--border-strong); box-shadow:var(--shadow-md);}
+    .soal-card.open{border-color:var(--accent-border); box-shadow:0 0 0 3px rgba(37,99,235,.07), var(--shadow-xs);}
+    .soal-card-main{display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; user-select:none;}
+    .soal-card-main:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:14px;}
+    .soal-card-main .chk-soal-item{width:16px; height:16px; flex-shrink:0; cursor:pointer;}
+    .soal-num{width:34px; height:34px; border-radius:10px; flex-shrink:0; display:grid; place-items:center; font-size:.8rem; font-weight:700; color:var(--accent-600); background:var(--accent-soft); border:1px solid var(--accent-border);}
+    .soal-card-body{flex:1; min-width:0;}
+    .soal-card-meta{display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;}
+    .soal-type{font-size:10.4px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:.28em .55em; border-radius:6px; background:var(--info-soft); color:var(--info); border:1px solid var(--info-border);}
+    .soal-flag{display:inline-flex; align-items:center; gap:4px; font-size:10.8px; color:var(--text-3); font-weight:600;}
+    .soal-flag i{font-size:11px;}
+    .soal-preview{font-size:.84rem; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .soal-card-actions{display:flex; align-items:center; gap:6px; flex-shrink:0;}
+    .soal-card-actions .btn{--bs-btn-padding-y:.3rem; --bs-btn-padding-x:.5rem;}
+    .soal-chevron{width:28px; height:28px; display:grid; place-items:center; color:var(--text-3); transition:transform .2s ease, color .15s; font-size:.85rem;}
+    .soal-card.open .soal-chevron{transform:rotate(180deg); color:var(--accent-600);}
+    .soal-detail{padding:14px 16px 16px 60px; border-top:1px dashed var(--border);}
+    .soal-detail-q{font-size:.86rem; line-height:1.65; color:var(--text); margin-bottom:10px; overflow-wrap:anywhere;}
+    .soal-detail-q p:last-child{margin-bottom:0;}
+    .soal-detail-img{margin:0 0 12px; padding:8px; border:1px dashed var(--border-strong); border-radius:10px; background:var(--surface-2); text-align:center;}
+    .soal-detail-img img{max-height:220px; max-width:100%; border-radius:8px;}
+    .soal-opts{display:flex; flex-direction:column; gap:6px; margin-bottom:12px;}
+    .soal-opt{display:flex; align-items:flex-start; gap:9px; padding:7px 10px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); font-size:.81rem; color:var(--text-2);}
+    .soal-opt .key{width:22px; height:22px; border-radius:50%; flex-shrink:0; display:grid; place-items:center; font-size:11px; font-weight:700; background:#fff; border:1px solid var(--border-strong); color:var(--text-2);}
+    .soal-opt.is-key{border-color:var(--ok-border); background:var(--ok-soft); color:var(--ok);}
+    .soal-opt.is-key .key{background:var(--ok); border-color:var(--ok); color:#fff;}
+    .soal-opt .opt-txt{flex:1; min-width:0; overflow-wrap:anywhere;}
+    .soal-opt .opt-mark{font-size:11px; font-weight:700; flex-shrink:0; display:inline-flex; align-items:center; gap:4px; color:var(--text-3);}
+    .soal-opt .opt-mark.bs-B{color:var(--ok);}
+    .soal-opt .opt-mark.bs-S{color:var(--danger);}
+    .soal-opt .opt-mark.match-pair{color:var(--accent-600); font-weight:600; white-space:normal; text-align:right;}
+    .soal-kunci{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:.8rem; color:var(--text-2); margin-bottom:12px;}
+    .soal-kunci .chip{display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:600; padding:.3em .6em; border-radius:7px; background:var(--ok-soft); border:1px solid var(--ok-border); color:var(--ok);}
+    .soal-detail-block{margin-top:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2);}
+    .soal-detail-block .blk-title{font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-3); margin-bottom:5px; display:flex; align-items:center; gap:5px;}
+    .soal-detail-block .blk-body{font-size:.82rem; color:var(--text-2); line-height:1.6; overflow-wrap:anywhere;}
+    .soal-empty{text-align:center; padding:34px 18px; border:1px dashed var(--border-strong); border-radius:14px; background:var(--surface); color:var(--text-3); font-size:.83rem; line-height:1.6;}
+    .soal-empty i{font-size:1.6rem; display:block; margin-bottom:8px; color:var(--accent);}
+    @media (max-width:575.98px){
+      .soal-card-main{padding:11px 12px; gap:9px;}
+      .soal-card-actions{gap:4px;}
+      .soal-chevron{width:24px;}
+      .soal-detail{padding:12px 12px 14px 12px;}
+      .soal-preview{white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+    }
   </style>
 </head>
 <body>
@@ -819,24 +868,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 </div>
               </div>
             </div>
-            <div class="modern-card overflow-hidden">
-              <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th style="width:42px;"><input type="checkbox" class="form-check-input" id="chk-soal-all" onchange="toggleAllSoal(this.checked)" /></th>
-                      <th style="width:65px;">No</th>
-                      <th style="width:120px;">Tipe</th>
-                      <th>Pertanyaan</th>
-                      <th style="width:90px;">Gambar</th>
-                      <th style="width:80px;">Bobot</th>
-                      <th class="text-end" style="width:130px;">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbody-soal"></tbody>
-                </table>
-              </div>
+            <div class="soal-list-head">
+              <label class="d-inline-flex align-items-center gap-2 mb-0" style="font-size:.8rem; font-weight:600; color:var(--text-2); cursor:pointer;">
+                <input type="checkbox" class="form-check-input m-0" id="chk-soal-all" onchange="toggleAllSoal(this.checked)" />
+                Pilih semua
+              </label>
+              <span class="text-muted" style="font-size:11.5px;"><i class="bi bi-hand-index-thumb me-1"></i>Klik kartu soal untuk membuka isi soal</span>
             </div>
+            <div id="soal-card-list" class="soal-card-list"></div>
           </section>
 
           <!-- SECTION 3: MONITORING & NILAI -->
@@ -2102,27 +2141,121 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     function renderSoalTable() {
-      const tbody = document.getElementById("tbody-soal");
-      document.getElementById("chk-soal-all").checked = false;
+      const container = document.getElementById("soal-card-list");
+      const chkAll = document.getElementById("chk-soal-all");
+      if (chkAll) chkAll.checked = false;
       updateBulkDeleteBtn();
       if (!currentSoalList.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada soal untuk sesi ini.</td></tr>`;
+        container.innerHTML = `<div class="soal-empty">
+          <i class="bi bi-journal-x"></i>
+          Belum ada soal untuk sesi ini.<br>
+          <span style="font-size:11.5px;">Klik "Tambah Soal" atau "Generate Soal AI" untuk membuat soal baru.</span>
+        </div>`;
         return;
       }
-      tbody.innerHTML = currentSoalList.map(s => `
-        <tr>
-          <td><input type="checkbox" class="form-check-input chk-soal-item" value="${escapeHtml(s.ID_Soal)}" onchange="updateBulkDeleteBtn()" /></td>
-          <td class="fw-bold">#${s.Nomor}</td>
-          <td><span class="badge bg-info-subtle text-info border border-info-subtle">${escapeHtml(s.Tipe_Soal)}</span></td>
-          <td class="small">${String(s.Pertanyaan_HTML || "").replace(/<[^>]+>/g, "").slice(0, 110)}...</td>
-          <td>${s.URL_Gambar ? `<a href="${escapeHtml(s.URL_Gambar)}" target="_blank" class="badge bg-success text-decoration-none">Ada</a>` : "-"}</td>
-          <td>${s.Bobot}</td>
-          <td class="text-end">
-            <button class="btn btn-sm btn-outline-primary me-1" onclick='openSoalModal(${JSON.stringify(s).replace(/'/g, "&#39;")})'><i class="bi bi-pencil"></i></button>
-            <button class="btn btn-sm btn-outline-danger" onclick="deleteSoal('${s.ID_Soal}')"><i class="bi bi-trash"></i></button>
-          </td>
-        </tr>
+      container.innerHTML = currentSoalList.map(s => `
+        <div class="soal-card">
+          <div class="soal-card-main" role="button" tabindex="0" aria-expanded="false"
+               onclick="toggleSoalCard(this)"
+               onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();toggleSoalCard(this);}">
+            <input type="checkbox" class="form-check-input chk-soal-item m-0" value="${escapeHtml(s.ID_Soal)}" onclick="event.stopPropagation()" onchange="updateBulkDeleteBtn()" title="Pilih soal" />
+            <span class="soal-num">${escapeHtml(s.Nomor)}</span>
+            <div class="soal-card-body">
+              <div class="soal-card-meta">
+                <span class="soal-type">${escapeHtml(s.Tipe_Soal)}</span>
+                <span class="soal-flag"><i class="bi bi-award"></i>Bobot ${escapeHtml(s.Bobot)}</span>
+                ${s.URL_Gambar ? `<span class="soal-flag"><i class="bi bi-image"></i>Ada gambar</span>` : ""}
+              </div>
+              <div class="soal-preview">${escapeHtml(trimSoalText(s.Pertanyaan_HTML, 140))}</div>
+            </div>
+            <div class="soal-card-actions" onclick="event.stopPropagation()">
+              <button class="btn btn-sm btn-outline-primary" onclick='openSoalModal(${JSON.stringify(s).replace(/'/g, "&#39;")})' title="Edit soal"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteSoal('${escapeHtml(s.ID_Soal)}')" title="Hapus soal"><i class="bi bi-trash"></i></button>
+              <span class="soal-chevron"><i class="bi bi-chevron-down"></i></span>
+            </div>
+          </div>
+          <div class="soal-detail d-none">${buildSoalDetailHTML(s)}</div>
+        </div>
       `).join("");
+    }
+
+    function toggleSoalCard(mainEl) {
+      const card = mainEl.closest(".soal-card");
+      if (!card) return;
+      const detail = card.querySelector(".soal-detail");
+      const isOpen = card.classList.toggle("open");
+      if (detail) detail.classList.toggle("d-none", !isOpen);
+      mainEl.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+
+    function trimSoalText(html, maxLen = 130) {
+      let txt = String(html || "").replace(/<[^>]+>/g, " ");
+      const ta = document.createElement("textarea");
+      ta.innerHTML = txt;
+      txt = String(ta.value || "").replace(/\s+/g, " ").trim();
+      if (!txt) return "(Tanpa teks pertanyaan)";
+      return txt.length > maxLen ? txt.slice(0, maxLen).trimEnd() + "…" : txt;
+    }
+
+    function buildSoalDetailHTML(s) {
+      const tipe = String(s.Tipe_Soal || "").toUpperCase();
+      const opsi = safeParse(s.Opsi_JSON, []);
+      const kunci = safeParse(s.Kunci_Jawaban_JSON, "");
+      let html = `<div class="soal-detail-q">${s.Pertanyaan_HTML || ""}</div>`;
+      if (s.URL_Gambar) {
+        html += `<div class="soal-detail-img"><a href="${escapeHtml(s.URL_Gambar)}" target="_blank" rel="noopener"><img src="${escapeHtml(s.URL_Gambar)}" alt="Gambar soal" loading="lazy" /></a></div>`;
+      }
+      if (tipe === "PG" || tipe === "PGK") {
+        const kunciSet = new Set(Array.isArray(kunci) ? kunci.map(k => String(k).trim().toUpperCase()) : [String(kunci || "").trim().toUpperCase()].filter(Boolean));
+        const list = Array.isArray(opsi) ? opsi : [];
+        if (list.length) {
+          html += `<div class="soal-opts">${list.map(o => {
+            const isKey = kunciSet.has(String(o.key).trim().toUpperCase());
+            return `<div class="soal-opt ${isKey ? "is-key" : ""}">
+              <span class="key">${escapeHtml(o.key)}</span>
+              <span class="opt-txt">${escapeHtml(o.text || "")}</span>
+              ${isKey ? `<span class="opt-mark"><i class="bi bi-check-circle-fill"></i>Kunci</span>` : ""}
+            </div>`;
+          }).join("")}</div>`;
+        } else {
+          html += `<div class="soal-kunci"><span>Kunci jawaban:</span><span class="chip">${escapeHtml(String(kunci || "-"))}</span></div>`;
+        }
+      } else if (tipe === "BS") {
+        const rows = Array.isArray(opsi) ? opsi : [];
+        const kObj = (kunci && typeof kunci === "object") ? kunci : {};
+        html += `<div class="soal-opts">${rows.map((r, i) => {
+          const val = kObj[String(i)] === "B" ? "B" : (kObj[String(i)] === "S" ? "S" : "-");
+          return `<div class="soal-opt">
+            <span class="key">${i + 1}</span>
+            <span class="opt-txt">${escapeHtml(r.text || r)}</span>
+            <span class="opt-mark bs-${val}">${val === "B" ? '<i class="bi bi-check-circle"></i>Benar' : val === "S" ? '<i class="bi bi-x-circle"></i>Salah' : "-"}</span>
+          </div>`;
+        }).join("")}</div>`;
+      } else if (tipe === "MATCH") {
+        const kiri = (opsi && Array.isArray(opsi.kiri)) ? opsi.kiri : [];
+        const kanan = (opsi && Array.isArray(opsi.kanan)) ? opsi.kanan : [];
+        const kObj = (kunci && typeof kunci === "object") ? kunci : {};
+        const kananById = {};
+        kanan.forEach(k => { kananById[String(k.id)] = k.text || ""; });
+        html += `<div class="soal-opts">${kiri.map(k => {
+          const pairId = String(kObj[String(k.id)] || "").trim();
+          return `<div class="soal-opt">
+            <span class="key">${escapeHtml(k.id)}</span>
+            <span class="opt-txt">${escapeHtml(k.text || "")}</span>
+            <span class="opt-mark match-pair"><i class="bi bi-arrow-right"></i>${escapeHtml(pairId)}${kananById[pairId] ? " · " + escapeHtml(kananById[pairId]) : ""}</span>
+          </div>`;
+        }).join("")}</div>`;
+      } else if (tipe === "ISIAN") {
+        const list = Array.isArray(kunci) ? kunci : String(kunci || "").split("|").map(x => x.trim()).filter(Boolean);
+        html += `<div class="soal-kunci"><span>Kunci jawaban:</span>${list.map(k => `<span class="chip">${escapeHtml(k)}</span>`).join("") || `<span class="chip">-</span>`}</div>`;
+      } else if (tipe === "URAIAN") {
+        const list = Array.isArray(kunci) ? kunci : String(kunci || "").split(",").map(x => x.trim()).filter(Boolean);
+        html += `<div class="soal-kunci"><span>Kata kunci penilaian:</span>${list.map(k => `<span class="chip">${escapeHtml(k)}</span>`).join("") || `<span class="chip">Koreksi manual</span>`}</div>`;
+      }
+      if (s.Pembahasan_HTML && String(s.Pembahasan_HTML).trim()) {
+        html += `<div class="soal-detail-block"><div class="blk-title"><i class="bi bi-lightbulb"></i>Pembahasan</div><div class="blk-body">${s.Pembahasan_HTML}</div></div>`;
+      }
+      return html;
     }
 
     function toggleAllSoal(checked) {
