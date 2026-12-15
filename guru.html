@@ -260,7 +260,7 @@
           </button>
         </form>
         <div class="text-center mt-4 pt-3 border-top small text-muted">
-          <a href="index.html" class="text-decoration-none me-2">Halaman Siswa</a> •
+          <a href="./" class="text-decoration-none me-2">Halaman Siswa</a> •
           <a href="admin.html" class="text-decoration-none ms-2">Portal Admin</a>
         </div>
       </div>
@@ -292,6 +292,10 @@
             <i class="bi bi-activity"></i>
             <span class="nav-label">Monitoring & Nilai</span>
           </button>
+          <button type="button" class="sidebar-link" data-section="sec-siswa" onclick="switchSection('sec-siswa', 'Data Siswa & Kelas', this); fetchSiswaGuru();">
+            <i class="bi bi-people-fill"></i>
+            <span class="nav-label">Data Siswa</span>
+          </button>
           <button type="button" class="sidebar-link" data-section="sec-login-ui" onclick="switchSection('sec-login-ui', 'Tampilan Login Siswa', this); loadLoginUIConfig();">
             <i class="bi bi-palette-fill"></i>
             <span class="nav-label">Tampilan Login</span>
@@ -299,7 +303,7 @@
         </nav>
 
         <div class="sidebar-footer">
-          <a href="index.html" target="_blank" class="sidebar-link mb-1">
+          <a href="./" target="_blank" class="sidebar-link mb-1">
             <i class="bi bi-box-arrow-up-right"></i>
             <span class="nav-label">Preview Portal Siswa</span>
           </a>
@@ -385,6 +389,7 @@
                     <tr>
                       <th>Nama Ujian & Mapel</th>
                       <th>Token</th>
+                      <th>Jadwal (Mulai - Selesai)</th>
                       <th>Durasi</th>
                       <th>Capture</th>
                       <th>Acak</th>
@@ -406,8 +411,11 @@
                   <select id="soal-sesi-select" class="form-select fw-semibold" onchange="fetchBankSoal()"></select>
                 </div>
                 <div class="col-md-7 text-md-end d-flex flex-wrap gap-2 justify-content-md-end">
+                  <button class="btn btn-danger fw-semibold rounded-3 d-none" id="btn-delete-selected" onclick="deleteSelectedSoal()">
+                    <i class="bi bi-trash-fill me-1"></i> Hapus Terpilih (<span id="cnt-selected-soal">0</span>)
+                  </button>
                   <button class="btn btn-outline-success fw-semibold rounded-3" onclick="openImportSoalModal()">
-                    <i class="bi bi-file-earmark-excel me-1"></i> Import JSON / Excel
+                    <i class="bi bi-file-earmark-excel me-1"></i> Import File JSON / Excel
                   </button>
                   <button class="btn btn-outline-dark fw-semibold rounded-3" onclick="openAISoalModal()">
                     <i class="bi bi-stars me-1"></i> Generate Soal AI
@@ -423,7 +431,8 @@
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
-                      <th style="width:70px;">No</th>
+                      <th style="width:42px;"><input type="checkbox" class="form-check-input" id="chk-soal-all" onchange="toggleAllSoal(this.checked)" /></th>
+                      <th style="width:65px;">No</th>
                       <th style="width:120px;">Tipe</th>
                       <th>Pertanyaan</th>
                       <th style="width:90px;">Gambar</th>
@@ -475,18 +484,73 @@
               </div>
             </div>
 
-            <div class="modern-card">
+            <div class="modern-card mb-4">
               <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                <span class="fw-bold"><i class="bi bi-camera-fill me-1 text-primary"></i> Galeri Foto Capture Proctoring</span>
-                <input type="text" id="filter-capture-user" class="form-control form-control-sm w-auto" placeholder="Filter username..." oninput="renderCaptureGallery()" />
+                <span class="fw-bold"><i class="bi bi-camera-fill me-1 text-primary"></i> Galeri Foto Capture Siswa (Dikelompokkan per Siswa)</span>
+                <input type="text" id="filter-capture-user" class="form-control form-control-sm w-auto" placeholder="Filter username / nama..." oninput="renderCaptureGallery()" />
               </div>
               <div class="card-body">
                 <div id="capture-gallery" class="row g-3"></div>
               </div>
             </div>
+
+            <div class="modern-card overflow-hidden">
+              <div class="card-header bg-white py-3 border-bottom fw-bold">
+                <i class="bi bi-journal-text me-1 text-danger"></i> Log Aktivitas & Pelanggaran Siswa
+              </div>
+              <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
+                <table class="table table-sm table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Waktu</th>
+                      <th>Siswa</th>
+                      <th>Aktivitas</th>
+                      <th>Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-activity-logs"></tbody>
+                </table>
+              </div>
+            </div>
           </section>
 
-          <!-- SECTION 4: TAMPILAN LOGIN SISWA -->
+          <!-- SECTION 4: DATA SISWA -->
+          <section id="sec-siswa" class="guru-section d-none">
+            <div class="modern-card p-3 mb-3">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-5">
+                  <input type="text" id="search-siswa-guru" class="form-control" placeholder="Cari nama / username / kelas..." oninput="renderSiswaGuruTable()" />
+                </div>
+                <div class="col-md-7 text-md-end d-flex flex-wrap gap-2 justify-content-md-end">
+                  <button class="btn btn-outline-success fw-semibold rounded-3" onclick="openImportSiswaModal()">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Paste Siswa dari Excel
+                  </button>
+                  <button class="btn btn-primary fw-semibold rounded-3" onclick="openSiswaModal()">
+                    <i class="bi bi-person-plus-fill me-1"></i> Tambah Siswa
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="modern-card overflow-hidden">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Username / NISN</th>
+                      <th>Password</th>
+                      <th>Nama Siswa</th>
+                      <th>Kelas</th>
+                      <th>Status Login</th>
+                      <th class="text-end">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-siswa-guru"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 5: TAMPILAN LOGIN SISWA -->
           <section id="sec-login-ui" class="guru-section d-none">
             <div class="modern-card p-4" style="max-width: 680px;">
               <h6 class="fw-bold mb-3 pb-2 border-bottom">Edit Logo Depan & Teks Halaman Login Siswa</h6>
@@ -558,7 +622,21 @@
                 </select>
               </div>
             </div>
-            <div class="row g-2 mb-3">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Target Kelas (Pisahkan koma, atau isi SEMUA)</label>
+              <input type="text" id="sesi-kelas" class="form-control" placeholder="Contoh: XII-IPA-1, XII-IPA-2 atau SEMUA" value="SEMUA" />
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Mulai Pukul (Opsional)</label>
+                <input type="datetime-local" id="sesi-mulai" class="form-control form-control-sm" />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Berhenti Pukul (Opsional)</label>
+                <input type="datetime-local" id="sesi-selesai" class="form-control form-control-sm" />
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
               <div class="col-6">
                 <label class="form-label small fw-semibold">Durasi (Menit)</label>
                 <input type="number" id="sesi-durasi" class="form-control" value="90" min="5" required />
@@ -567,6 +645,20 @@
                 <label class="form-label small fw-semibold">Interval Capture (Detik)</label>
                 <input type="number" id="sesi-capture" class="form-control" value="60" min="15" required />
               </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Batas Pengerjaan (0 = Bebas)</label>
+                <input type="number" id="sesi-max-percobaan" class="form-control" value="1" min="0" title="0 = Bisa dikerjakan terus selama aktif, 1 = 1x, 2 = 2x" />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Maks. Pelanggaran Tab (0 = Bebas)</label>
+                <input type="number" id="sesi-max-pelanggaran" class="form-control" value="3" min="0" title="Jika mencapai batas ini, nilai otomatis terkirim" />
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Password Pembahasan (Opsional)</label>
+              <input type="text" id="sesi-pass-pembahasan" class="form-control form-control-sm" placeholder="Kosongkan jika siswa boleh langsung buka pembahasan" />
             </div>
             <div class="form-check form-switch mb-2">
               <input class="form-check-input" type="checkbox" id="sesi-acak-soal" />
@@ -659,20 +751,6 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <div class="p-3 bg-light rounded-3 border mb-3">
-            <div class="form-check form-switch mb-2">
-              <input class="form-check-input" type="checkbox" id="import-auto-sesi" onchange="toggleImportAutoSesi()" />
-              <label class="form-check-label small fw-bold" for="import-auto-sesi">Buat Sesi Ujian Baru Otomatis (tidak perlu buat sesi dulu)</label>
-            </div>
-            <div id="import-new-sesi-fields" class="row g-2 d-none">
-              <div class="col-md-7">
-                <input type="text" id="import-sesi-nama" class="form-control form-control-sm" placeholder="Nama Ujian Baru (misal: Simulasi MTK)" />
-              </div>
-              <div class="col-md-5">
-                <input type="text" id="import-sesi-mapel" class="form-control form-control-sm" placeholder="Mata Pelajaran (misal: Matematika)" />
-              </div>
-            </div>
-          </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold">Upload File JSON / CSV (misal: <code>simulasi_matematika_50.json</code>)</label>
             <input type="file" id="import-soal-file" class="form-control form-control-sm" accept=".json,.csv,.txt" onchange="handleImportFile(this)" />
@@ -681,7 +759,7 @@
             Atau copy baris dari Excel (Tab-separated) / CSV dengan urutan 11 kolom:<br />
             <code>Nomor | Tipe (PG/PGK/ISIAN/URAIAN) | Pertanyaan | Opsi A | Opsi B | Opsi C | Opsi D | Opsi E | Kunci (A atau A,C) | Bobot | Pembahasan</code>
           </div>
-          <textarea id="import-soal-text" class="form-control font-monospace small" rows="7" placeholder="Paste data Excel/CSV di sini, atau pilih file .json di atas..."></textarea>
+          <textarea id="import-soal-text" class="form-control font-monospace small" rows="8" placeholder="Paste data Excel/CSV di sini, atau pilih file .json di atas..."></textarea>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
@@ -759,6 +837,82 @@
             </div>
             <div id="ai-preview-list" class="small" style="max-height:260px;overflow-y:auto;"></div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT SISWA (GURU) -->
+  <div class="modal fade" id="modalSiswaGuru" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="modal-siswa-title">Tambah Siswa</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="form-siswa-guru">
+          <div class="modal-body">
+            <input type="hidden" id="sg-id" />
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Username / NISN</label>
+              <input type="text" id="sg-username" class="form-control" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Password</label>
+              <input type="text" id="sg-password" class="form-control" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Nama Lengkap Siswa</label>
+              <input type="text" id="sg-nama" class="form-control" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Kelas</label>
+              <input type="text" id="sg-kelas" class="form-control" placeholder="Contoh: XII-IPA-1" required />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btn-save-sg" class="btn btn-primary fw-bold">Simpan Siswa</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PASTE SISWA DARI EXCEL (GURU) -->
+  <div class="modal fade" id="modalImportSiswaGuru" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Paste Data Siswa dari Excel</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info small">
+            Copy-paste langsung dari Excel (4 kolom atau 3 kolom):<br />
+            • <strong>4 Kolom:</strong> <code>Username/NISN | Password | Nama Siswa | Kelas</code><br />
+            • <strong>3 Kolom:</strong> <code>Nama Siswa | Password | Kelas</code> (Username dibuat otomatis dari Nama)
+          </div>
+          <textarea id="import-siswa-guru-text" class="form-control font-monospace small" rows="8" placeholder="Ahmad Fauzi&#9;123456&#9;XII-IPA-1&#10;Siti Aminah&#9;654321&#9;XII-IPA-2"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="button" id="btn-import-sg" class="btn btn-success fw-bold" onclick="processImportSiswaGuru()">Import Data Siswa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ZOOM FOTO CAPTURE -->
+  <div class="modal fade" id="modalZoomCapture" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold" id="zoom-cap-title">Foto Capture Siswa</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center bg-dark p-2">
+          <img id="zoom-cap-img" src="" class="img-fluid rounded" alt="Capture Zoom" />
         </div>
       </div>
     </div>
@@ -870,19 +1024,29 @@
       }
     }
 
+    function formatJadwal(val) {
+      if (!val) return "-";
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? escapeHtml(val) : d.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    }
+
     function renderSesiTable() {
       const tbody = document.getElementById("tbody-sesi");
       if (!sesiList.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada sesi ujian.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada sesi ujian.</td></tr>`;
         return;
       }
       tbody.innerHTML = sesiList.map(s => `
         <tr>
           <td>
             <div class="fw-bold">${escapeHtml(s.Nama_Ujian)}</div>
-            <div class="small text-muted">${escapeHtml(s.Mapel)} • ID: ${escapeHtml(s.ID_Sesi)}</div>
+            <div class="small text-muted">${escapeHtml(s.Mapel)} • Kelas: <span class="badge bg-primary-subtle text-primary">${escapeHtml(s.Target_Kelas || "SEMUA")}</span></div>
           </td>
           <td><span class="badge bg-dark font-monospace">${escapeHtml(s.Token)}</span></td>
+          <td class="small">
+            <div>Mulai: <strong>${formatJadwal(s.Waktu_Mulai)}</strong></div>
+            <div>Selesai: <strong>${formatJadwal(s.Waktu_Selesai)}</strong></div>
+          </td>
           <td>${s.Durasi_Menit} mnt</td>
           <td>${s.Interval_Capture_Detik} dtk</td>
           <td class="small">Soal: ${s.Acak_Soal ? "Ya" : "Tidak"}<br>Opsi: ${s.Acak_Opsi ? "Ya" : "Tidak"}</td>
@@ -916,8 +1080,14 @@
       document.getElementById("sesi-token").value = sesi ? sesi.Token : "";
       if (!sesi) generateRandomToken();
       document.getElementById("sesi-status").value = sesi ? sesi.Status : "Aktif";
+      document.getElementById("sesi-kelas").value = sesi ? (sesi.Target_Kelas || "SEMUA") : "SEMUA";
+      document.getElementById("sesi-mulai").value = sesi && sesi.Waktu_Mulai ? String(sesi.Waktu_Mulai).slice(0, 16) : "";
+      document.getElementById("sesi-selesai").value = sesi && sesi.Waktu_Selesai ? String(sesi.Waktu_Selesai).slice(0, 16) : "";
       document.getElementById("sesi-durasi").value = sesi ? sesi.Durasi_Menit : 90;
       document.getElementById("sesi-capture").value = sesi ? sesi.Interval_Capture_Detik : 60;
+      document.getElementById("sesi-max-percobaan").value = sesi && sesi.Max_Percobaan !== undefined ? sesi.Max_Percobaan : 1;
+      document.getElementById("sesi-max-pelanggaran").value = sesi && sesi.Max_Pelanggaran !== undefined ? sesi.Max_Pelanggaran : 3;
+      document.getElementById("sesi-pass-pembahasan").value = sesi ? (sesi.Password_Pembahasan || "") : "";
       document.getElementById("sesi-acak-soal").checked = sesi ? Boolean(sesi.Acak_Soal) : false;
       document.getElementById("sesi-acak-opsi").checked = sesi ? Boolean(sesi.Acak_Opsi) : false;
       new bootstrap.Modal(document.getElementById("modalSesi")).show();
@@ -934,8 +1104,14 @@
           Mapel: document.getElementById("sesi-mapel").value.trim(),
           Token: document.getElementById("sesi-token").value.trim().toUpperCase(),
           Status: document.getElementById("sesi-status").value,
+          Target_Kelas: document.getElementById("sesi-kelas").value.trim() || "SEMUA",
+          Waktu_Mulai: document.getElementById("sesi-mulai").value || "",
+          Waktu_Selesai: document.getElementById("sesi-selesai").value || "",
           Durasi_Menit: Number(document.getElementById("sesi-durasi").value),
           Interval_Capture_Detik: Number(document.getElementById("sesi-capture").value),
+          Max_Percobaan: Number(document.getElementById("sesi-max-percobaan").value || 0),
+          Max_Pelanggaran: Number(document.getElementById("sesi-max-pelanggaran").value || 0),
+          Password_Pembahasan: document.getElementById("sesi-pass-pembahasan").value.trim(),
           Acak_Soal: document.getElementById("sesi-acak-soal").checked,
           Acak_Opsi: document.getElementById("sesi-acak-opsi").checked,
           Pembuat_Guru: guruUser.username
@@ -982,12 +1158,15 @@
 
     function renderSoalTable() {
       const tbody = document.getElementById("tbody-soal");
+      document.getElementById("chk-soal-all").checked = false;
+      updateBulkDeleteBtn();
       if (!currentSoalList.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada soal untuk sesi ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada soal untuk sesi ini.</td></tr>`;
         return;
       }
       tbody.innerHTML = currentSoalList.map(s => `
         <tr>
+          <td><input type="checkbox" class="form-check-input chk-soal-item" value="${escapeHtml(s.ID_Soal)}" onchange="updateBulkDeleteBtn()" /></td>
           <td class="fw-bold">#${s.Nomor}</td>
           <td><span class="badge bg-info-subtle text-info border border-info-subtle">${escapeHtml(s.Tipe_Soal)}</span></td>
           <td class="small">${String(s.Pertanyaan_HTML || "").replace(/<[^>]+>/g, "").slice(0, 110)}...</td>
@@ -999,6 +1178,35 @@
           </td>
         </tr>
       `).join("");
+    }
+
+    function toggleAllSoal(checked) {
+      document.querySelectorAll(".chk-soal-item").forEach(cb => { cb.checked = checked; });
+      updateBulkDeleteBtn();
+    }
+
+    function updateBulkDeleteBtn() {
+      const count = document.querySelectorAll(".chk-soal-item:checked").length;
+      const btn = document.getElementById("btn-delete-selected");
+      document.getElementById("cnt-selected-soal").textContent = count;
+      btn.classList.toggle("d-none", count === 0);
+    }
+
+    async function deleteSelectedSoal() {
+      const ids = Array.from(document.querySelectorAll(".chk-soal-item:checked")).map(cb => cb.value);
+      if (!ids.length) return;
+      if (!confirm(`Yakin ingin menghapus ${ids.length} soal yang ditandai?`)) return;
+      const btn = document.getElementById("btn-delete-selected");
+      btn.disabled = true;
+      try {
+        const res = await callAPI("deleteSoalBatch", { id_soal_list: ids });
+        showToast(res.message, res.status === "ok" ? "success" : "danger");
+        fetchBankSoal();
+      } catch (err) {
+        showToast(err.message, "danger");
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function safeParse(val, fallback) {
@@ -1183,6 +1391,7 @@
           monitoringData = monRes.data;
           document.getElementById("stat-total-peserta").textContent = (monitoringData.peserta || []).length;
           renderMonitoringTable();
+          renderActivityLogs();
         }
         if (capRes.status === "ok") { captureList = capRes.data || []; renderCaptureGallery(); }
       } catch (err) { showToast("Gagal memuat monitoring: " + err.message, "danger"); }
@@ -1236,7 +1445,69 @@
       const gallery = document.getElementById("capture-gallery");
       const filtered = captureList.filter(c => !filter || String(c.Username).toLowerCase().includes(filter) || String(c.Nama_Siswa).toLowerCase().includes(filter));
       if (!filtered.length) { gallery.innerHTML = `<div class="col-12 text-center text-muted py-3">Belum ada foto capture.</div>`; return; }
-      gallery.innerHTML = filtered.slice(0, 48).map(c => `<div class="col-6 col-md-3 col-lg-2"><div class="card h-100 border shadow-sm"><a href="${escapeHtml(c.URL_Foto_Drive)}" target="_blank"><img src="${escapeHtml(c.URL_Foto_Drive)}" class="capture-thumb" loading="lazy" alt="Capture" /></a><div class="p-2 small"><div class="fw-bold text-truncate">${escapeHtml(c.Nama_Siswa)}</div><div class="text-muted" style="font-size:11px;">${new Date(c.Timestamp).toLocaleTimeString("id-ID")}</div></div></div></div>`).join("");
+
+      // Peta status pengerjaan siswa
+      const statusMap = {};
+      (monitoringData.peserta || []).forEach(p => { statusMap[String(p.username)] = p.status; });
+
+      // Kelompokkan per siswa
+      const grouped = {};
+      filtered.forEach(c => {
+        const key = String(c.Username);
+        if (!grouped[key]) grouped[key] = { username: key, nama: c.Nama_Siswa, status: statusMap[key] || "Terdeteksi", photos: [] };
+        grouped[key].photos.push(c);
+      });
+
+      gallery.innerHTML = Object.values(grouped).map(g => {
+        const badgeCls = g.status === "Selesai" ? "bg-success" : g.status === "Mengerjakan" ? "bg-warning text-dark" : "bg-secondary";
+        return `
+          <div class="col-12">
+            <div class="card border shadow-sm">
+              <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                <div><strong>${escapeHtml(g.nama)}</strong> <span class="text-muted small">(${escapeHtml(g.username)})</span></div>
+                <span class="badge ${badgeCls}">${escapeHtml(g.status)} • ${g.photos.length} Foto</span>
+              </div>
+              <div class="card-body">
+                <div class="row g-2">
+                  ${g.photos.slice(0, 12).map(p => `
+                    <div class="col-4 col-md-2">
+                      <img src="${escapeHtml(p.URL_Foto_Drive)}" class="capture-thumb border" loading="lazy" alt="Capture"
+                        onclick="zoomCapture('${escapeHtml(p.URL_Foto_Drive)}', '${escapeHtml(g.nama)} - ${new Date(p.Timestamp).toLocaleTimeString("id-ID")}')" />
+                      <div class="text-muted text-center mt-1" style="font-size:11px;">${new Date(p.Timestamp).toLocaleTimeString("id-ID")}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function zoomCapture(url, title) {
+      document.getElementById("zoom-cap-img").src = url;
+      document.getElementById("zoom-cap-title").textContent = title;
+      new bootstrap.Modal(document.getElementById("modalZoomCapture")).show();
+    }
+
+    function renderActivityLogs() {
+      const tbody = document.getElementById("tbody-activity-logs");
+      const logs = monitoringData.logs || [];
+      if (!logs.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-3">Belum ada log aktivitas siswa.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.map(l => {
+        const isWarn = String(l.Aksi).includes("PINDAH_TAB") || String(l.Aksi).includes("PELANGGARAN");
+        return `
+          <tr>
+            <td class="small font-monospace">${new Date(l.Timestamp).toLocaleString("id-ID")}</td>
+            <td class="small"><strong>${escapeHtml(l.Nama_Siswa)}</strong> (${escapeHtml(l.Username)})</td>
+            <td><span class="badge ${isWarn ? "bg-danger" : "bg-info text-dark"}">${escapeHtml(l.Aksi)}</span></td>
+            <td class="small">${escapeHtml(l.Detail)}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function exportNilaiCSV() {
@@ -1251,38 +1522,25 @@
 
     // ==================== IMPORT SOAL JSON / EXCEL / CSV ====================
     function openImportSoalModal() {
-      const hasSesi = Boolean(document.getElementById("soal-sesi-select").value);
+      if (!document.getElementById("soal-sesi-select").value) {
+        return showToast("Buat dan pilih Sesi Ujian terlebih dahulu di menu Sesi Ujian!", "warning");
+      }
       document.getElementById("import-soal-text").value = "";
       document.getElementById("import-soal-file").value = "";
-      document.getElementById("import-sesi-nama").value = "";
-      document.getElementById("import-sesi-mapel").value = "";
-      document.getElementById("import-auto-sesi").checked = !hasSesi;
-      toggleImportAutoSesi();
       new bootstrap.Modal(document.getElementById("modalImportSoal")).show();
-    }
-
-    function toggleImportAutoSesi() {
-      const checked = document.getElementById("import-auto-sesi").checked;
-      document.getElementById("import-new-sesi-fields").classList.toggle("d-none", !checked);
     }
 
     function handleImportFile(input) {
       if (!input.files || !input.files.length) return;
-      const file = input.files[0];
-      if (!document.getElementById("import-sesi-nama").value) {
-        const cleanName = file.name.replace(/\.(json|csv|txt)$/i, "").replace(/[_-]+/g, " ").trim();
-        document.getElementById("import-sesi-nama").value = cleanName.toUpperCase();
-        document.getElementById("import-sesi-mapel").value = cleanName.includes("matematika") ? "Matematika" : (cleanName.includes("indonesia") ? "Bahasa Indonesia" : "Umum");
-      }
       const reader = new FileReader();
       reader.onload = () => { document.getElementById("import-soal-text").value = reader.result; };
-      reader.readAsText(file);
+      reader.readAsText(input.files[0]);
     }
 
     async function processImportSoal() {
       const raw = document.getElementById("import-soal-text").value.trim();
-      let idSesi = document.getElementById("soal-sesi-select").value;
-      const createNewSesi = document.getElementById("import-auto-sesi").checked || !idSesi;
+      const idSesi = document.getElementById("soal-sesi-select").value;
+      if (!idSesi) return showToast("Pilih Sesi Ujian terlebih dahulu!", "warning");
       if (!raw) return showToast("Data import masih kosong.", "warning");
 
       let soalList = [];
@@ -1293,7 +1551,7 @@
         } catch (e) { return showToast("Format JSON tidak valid: " + e.message, "danger"); }
       } else {
         const lines = raw.split(/\r?\n/).filter(l => l.trim() !== "");
-        let autoNo = createNewSesi ? 1 : (currentSoalList.length + 1);
+        let autoNo = currentSoalList.length + 1;
         lines.forEach(line => {
           const sep = line.includes("\t") ? "\t" : (line.includes(";") ? ";" : ",");
           const cols = line.split(sep).map(c => c.trim());
@@ -1316,21 +1574,6 @@
       if (!soalList.length) return showToast("Tidak ada baris soal yang valid.", "warning");
       const btn = document.getElementById("btn-import-soal"); btn.disabled = true;
       try {
-        if (createNewSesi) {
-          const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-          let tok = ""; for (let i = 0; i < 6; i++) tok += chars.charAt(Math.floor(Math.random() * chars.length));
-          const sesiRes = await callAPI("saveSesi", {
-            Nama_Ujian: document.getElementById("import-sesi-nama").value.trim() || "Ujian Import Baru",
-            Mapel: document.getElementById("import-sesi-mapel").value.trim() || "Umum",
-            Token: tok, Status: "Aktif", Durasi_Menit: 90, Interval_Capture_Detik: 60,
-            Acak_Soal: false, Acak_Opsi: false, Pembuat_Guru: guruUser.username
-          });
-          if (sesiRes.status !== "ok") throw new Error(sesiRes.message);
-          idSesi = sesiRes.id_sesi;
-          await fetchSesiList();
-          document.getElementById("soal-sesi-select").value = idSesi;
-        }
-
         const res = await callAPI("importSoalBatch", { id_sesi: idSesi, soal_list: soalList });
         if (res.status !== "ok") throw new Error(res.message);
         bootstrap.Modal.getInstance(document.getElementById("modalImportSoal")).hide();
@@ -1432,6 +1675,118 @@
       } catch (err) { showToast(err.message, "danger"); }
       finally { btn.disabled = false; }
     });
+
+    // ==================== DATA SISWA & PASTE EXCEL (GURU) ====================
+    let siswaGuruList = [];
+    async function fetchSiswaGuru() {
+      try {
+        const res = await callAPI("getUsers");
+        if (res.status === "ok") {
+          siswaGuruList = (res.data || []).filter(u => String(u.Role).toLowerCase() === "siswa");
+          renderSiswaGuruTable();
+        }
+      } catch (err) { showToast("Gagal memuat data siswa: " + err.message, "danger"); }
+    }
+
+    function renderSiswaGuruTable() {
+      const q = document.getElementById("search-siswa-guru").value.trim().toLowerCase();
+      const tbody = document.getElementById("tbody-siswa-guru");
+      const filtered = siswaGuruList.filter(u =>
+        !q || String(u.Username).toLowerCase().includes(q) || String(u.Nama).toLowerCase().includes(q) || String(u.Kelas).toLowerCase().includes(q)
+      );
+      if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data siswa.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map(u => `
+        <tr>
+          <td class="fw-semibold">${escapeHtml(u.Username)}</td>
+          <td class="font-monospace small">${escapeHtml(u.Password)}</td>
+          <td>${escapeHtml(u.Nama)}</td>
+          <td><span class="badge bg-primary-subtle text-primary">${escapeHtml(u.Kelas)}</span></td>
+          <td><span class="badge ${u.Status_Login === "LOGIN" ? "bg-warning text-dark" : "bg-light text-dark border"}">${escapeHtml(u.Status_Login || "LOGOUT")}</span></td>
+          <td class="text-end">
+            ${u.Status_Login === "LOGIN" ? `<button class="btn btn-sm btn-warning me-1" onclick="resetLoginSiswaGuru('${escapeHtml(u.Username)}')" title="Reset Login"><i class="bi bi-arrow-counterclockwise"></i></button>` : ""}
+            <button class="btn btn-sm btn-outline-primary me-1" onclick='openSiswaModal(${JSON.stringify(u).replace(/'/g, "&#39;")})'><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteSiswaGuru('${u.ID}')"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>`).join("");
+    }
+
+    function openSiswaModal(u = null) {
+      document.getElementById("modal-siswa-title").textContent = u ? "Edit Siswa" : "Tambah Siswa Baru";
+      document.getElementById("sg-id").value = u ? u.ID : "";
+      document.getElementById("sg-username").value = u ? u.Username : "";
+      document.getElementById("sg-username").readOnly = Boolean(u);
+      document.getElementById("sg-password").value = u ? u.Password : "";
+      document.getElementById("sg-nama").value = u ? u.Nama : "";
+      document.getElementById("sg-kelas").value = u ? u.Kelas : "";
+      new bootstrap.Modal(document.getElementById("modalSiswaGuru")).show();
+    }
+
+    document.getElementById("form-siswa-guru").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-save-sg"); btn.disabled = true;
+      try {
+        const res = await callAPI("saveUser", {
+          ID: document.getElementById("sg-id").value || undefined,
+          Username: document.getElementById("sg-username").value.trim(),
+          Password: document.getElementById("sg-password").value.trim(),
+          Nama: document.getElementById("sg-nama").value.trim(),
+          Role: "siswa",
+          Kelas: document.getElementById("sg-kelas").value.trim()
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        bootstrap.Modal.getInstance(document.getElementById("modalSiswaGuru")).hide();
+        showToast(res.message, "success"); fetchSiswaGuru();
+      } catch (err) { showToast(err.message, "danger"); }
+      finally { btn.disabled = false; }
+    });
+
+    async function deleteSiswaGuru(id) {
+      if (!confirm("Hapus siswa ini?")) return;
+      try {
+        const res = await callAPI("deleteUser", { id });
+        showToast(res.message, res.status === "ok" ? "success" : "danger"); fetchSiswaGuru();
+      } catch (err) { showToast(err.message, "danger"); }
+    }
+
+    async function resetLoginSiswaGuru(username) {
+      try {
+        const res = await callAPI("resetLoginSiswa", { username });
+        showToast(res.message, res.status === "ok" ? "success" : "danger"); fetchSiswaGuru();
+      } catch (err) { showToast(err.message, "danger"); }
+    }
+
+    function openImportSiswaModal() {
+      document.getElementById("import-siswa-guru-text").value = "";
+      new bootstrap.Modal(document.getElementById("modalImportSiswaGuru")).show();
+    }
+
+    async function processImportSiswaGuru() {
+      const raw = document.getElementById("import-siswa-guru-text").value.trim();
+      if (!raw) return showToast("Data masih kosong.", "warning");
+      const lines = raw.split(/\r?\n/).filter(l => l.trim() !== "");
+      const users = [];
+      lines.forEach(line => {
+        const sep = line.includes("\t") ? "\t" : (line.includes(";") ? ";" : ",");
+        const cols = line.split(sep).map(c => c.trim());
+        if (!cols[0] || cols[0].toLowerCase() === "username" || cols[0].toLowerCase() === "nama") return;
+        if (cols.length >= 4) {
+          users.push({ Username: cols[0], Password: cols[1] || "123456", Nama: cols[2] || cols[0], Role: "siswa", Kelas: cols[3] || "-" });
+        } else {
+          const nama = cols[0];
+          const autoUname = nama.toLowerCase().replace(/[^a-z0-9]/g, "") + Math.floor(10 + Math.random() * 89);
+          users.push({ Username: autoUname, Password: cols[1] || "123456", Nama: nama, Role: "siswa", Kelas: cols[2] || "-" });
+        }
+      });
+      if (!users.length) return showToast("Format data tidak valid.", "warning");
+      const btn = document.getElementById("btn-import-sg"); btn.disabled = true;
+      try {
+        const res = await callAPI("importUsers", { users });
+        if (res.status !== "ok") throw new Error(res.message);
+        bootstrap.Modal.getInstance(document.getElementById("modalImportSiswaGuru")).hide();
+        showToast(res.message, "success"); fetchSiswaGuru();
+      } catch (err) { showToast(err.message, "danger"); }
+      finally { btn.disabled = false; }
+    }
   </script>
 </body>
 </html>

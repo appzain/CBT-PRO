@@ -16,15 +16,17 @@ const SHEETS = {
   SESI_UJIAN: 'Sesi_Ujian',
   JAWABAN_SISWA: 'Jawaban_Siswa',
   LOG_CAPTURE: 'Log_Capture',
+  LOG_AKTIVITAS: 'Log_Aktivitas',
   CONFIG: 'Config'
 };
 
 const HEADERS = {
   Users: ['ID', 'Username', 'Password', 'Nama', 'Role', 'Kelas', 'Status_Login', 'Session_Token'],
   Bank_Soal: ['ID_Soal', 'ID_Sesi', 'Nomor', 'Tipe_Soal', 'Pertanyaan_HTML', 'URL_Gambar', 'Opsi_JSON', 'Kunci_Jawaban_JSON', 'Bobot', 'Pembahasan_HTML'],
-  Sesi_Ujian: ['ID_Sesi', 'Nama_Ujian', 'Mapel', 'Token', 'Durasi_Menit', 'Waktu_Mulai', 'Waktu_Selesai', 'Status', 'Interval_Capture_Detik', 'Acak_Soal', 'Acak_Opsi', 'Pembuat_Guru'],
+  Sesi_Ujian: ['ID_Sesi', 'Nama_Ujian', 'Mapel', 'Token', 'Durasi_Menit', 'Waktu_Mulai', 'Waktu_Selesai', 'Status', 'Interval_Capture_Detik', 'Acak_Soal', 'Acak_Opsi', 'Pembuat_Guru', 'Target_Kelas', 'Max_Percobaan', 'Password_Pembahasan', 'Max_Pelanggaran'],
   Jawaban_Siswa: ['ID_Log', 'ID_Sesi', 'Username', 'Nama_Siswa', 'Jawaban_JSON', 'Nilai_Otomatis', 'Status_Ujian', 'Waktu_Mulai', 'Waktu_Selesai', 'Sisa_Waktu'],
   Log_Capture: ['Timestamp', 'ID_Sesi', 'Username', 'Nama_Siswa', 'URL_Foto_Drive'],
+  Log_Aktivitas: ['Timestamp', 'ID_Sesi', 'Username', 'Nama_Siswa', 'Aksi', 'Detail'],
   Config: ['Key', 'Value']
 };
 
@@ -86,6 +88,8 @@ function doPost(e) {
         return jsonResponse(withLock(() => syncJawaban(data, true)));
       case 'uploadCapture':
         return jsonResponse(withLock(() => uploadCapture(data)));
+      case 'logAktivitas':
+        return jsonResponse(withLock(() => logAktivitas(data)));
 
       // --- GURU: SESI UJIAN ---
       case 'getSesiList':
@@ -102,6 +106,8 @@ function doPost(e) {
         return jsonResponse(withLock(() => saveSoal(data)));
       case 'deleteSoal':
         return jsonResponse(withLock(() => deleteSoal(data)));
+      case 'deleteSoalBatch':
+        return jsonResponse(withLock(() => deleteSoalBatch(data)));
       case 'uploadGambarSoal':
         return jsonResponse(uploadGambarSoal(data));
       case 'importSoalBatch':
@@ -232,10 +238,21 @@ function setupDatabase() {
     usersSheet.appendRow(['USR_SISWA1', 'siswa1', 'siswa123', 'Ahmad Fauzi', 'siswa', 'XII-IPA-1', 'LOGOUT', '']);
   }
 
-  // Pastikan Bank_Soal punya kolom Pembahasan_HTML jika sheet sudah ada
+  // Pastikan Bank_Soal punya kolom Pembahasan_HTML & Sesi_Ujian punya Target_Kelas
   const bankSheet = ss.getSheetByName(SHEETS.BANK_SOAL);
   if (bankSheet && bankSheet.getLastColumn() < 10) {
     bankSheet.getRange(1, 10).setValue('Pembahasan_HTML').setFontWeight('bold').setBackground('#e2e8f0');
+  }
+  const sesiSheet = ss.getSheetByName(SHEETS.SESI_UJIAN);
+  if (sesiSheet && sesiSheet.getLastColumn() < 16) {
+    const extraCols = [
+      [13, 'Target_Kelas'], [14, 'Max_Percobaan'], [15, 'Password_Pembahasan'], [16, 'Max_Pelanggaran']
+    ];
+    extraCols.forEach(([colIdx, label]) => {
+      if (sesiSheet.getLastColumn() < colIdx) {
+        sesiSheet.getRange(1, colIdx).setValue(label).setFontWeight('bold').setBackground('#e2e8f0');
+      }
+    });
   }
 
   // Seed default Config jika kosong
@@ -417,15 +434,28 @@ function loginSiswa(data) {
   jawRows.forEach(j => { jawMap[String(j.ID_Sesi)] = j; });
 
   const activeSessions = allSesi
-    .filter(s => String(s.Status) === 'Aktif')
+    .filter(s => String(s.Status) === 'Aktif' && isKelasAllowed(s.Target_Kelas, user.Kelas))
     .map(s => {
-      const j = jawMap[String(s.ID_Sesi)];
+      const sesiJaw = jawRows.filter(j => String(j.ID_Sesi) === String(s.ID_Sesi));
+      const ongoing = sesiJaw.find(j => String(j.Status_Ujian) === 'Mengerjakan');
+      const finishedCount = sesiJaw.filter(j => String(j.Status_Ujian) === 'Selesai').length;
+      const maxPercobaan = Number(s.Max_Percobaan || 0); // 0 = tidak terbatas
+      let statusPengerjaan = 'Belum Mulai';
+      if (ongoing) statusPengerjaan = 'Mengerjakan';
+      else if (maxPercobaan > 0 && finishedCount >= maxPercobaan) statusPengerjaan = 'Selesai';
+
       return {
         id_sesi: s.ID_Sesi,
         nama_ujian: s.Nama_Ujian,
         mapel: s.Mapel,
         durasi_menit: Number(s.Durasi_Menit || 60),
-        status_pengerjaan: j ? j.Status_Ujian : 'Belum Mulai'
+        waktu_mulai: s.Waktu_Mulai || '',
+        waktu_selesai: s.Waktu_Selesai || '',
+        max_percobaan: maxPercobaan,
+        attempt_count: finishedCount,
+        max_pelanggaran: Number(s.Max_Pelanggaran || 0),
+        has_pembahasan_password: Boolean(s.Password_Pembahasan && String(s.Password_Pembahasan).trim() !== ''),
+        status_pengerjaan: statusPengerjaan
       };
     });
 
@@ -443,7 +473,8 @@ function loginSiswa(data) {
         mapel: s.Mapel || '-',
         nilai: Number(j.Nilai_Otomatis || 0),
         waktu_mulai: j.Waktu_Mulai,
-        waktu_selesai: j.Waktu_Selesai
+        waktu_selesai: j.Waktu_Selesai,
+        has_pembahasan_password: Boolean(s.Password_Pembahasan && String(s.Password_Pembahasan).trim() !== '')
       };
     })
     .reverse();
@@ -486,16 +517,35 @@ function mulaiUjianSiswa(data) {
     return { status: 'error', message: 'Sesi ujian tidak ditemukan atau sudah tidak aktif.' };
   }
 
+  const nowMs = Date.now();
+  if (sesi.Waktu_Mulai && String(sesi.Waktu_Mulai).trim() !== '') {
+    const startMs = new Date(sesi.Waktu_Mulai).getTime();
+    if (!isNaN(startMs) && nowMs < startMs) {
+      return { status: 'error', message: 'Ujian belum dimulai. Jadwal mulai: ' + new Date(startMs).toLocaleString('id-ID') };
+    }
+  }
+  if (sesi.Waktu_Selesai && String(sesi.Waktu_Selesai).trim() !== '') {
+    const endMs = new Date(sesi.Waktu_Selesai).getTime();
+    if (!isNaN(endMs) && nowMs > endMs) {
+      return { status: 'error', message: 'Waktu pelaksanaan ujian sudah berakhir.' };
+    }
+  }
+
   const users = sheetToObjects(getSheet(SHEETS.USERS));
   const user = users.find(u => String(u.Username) === username);
   if (!user) return { status: 'error', message: 'User tidak ditemukan.' };
+  if (!isKelasAllowed(sesi.Target_Kelas, user.Kelas)) {
+    return { status: 'error', message: 'Ujian ini tidak ditujukan untuk kelas Anda (' + user.Kelas + ').' };
+  }
 
   const jawSheet = getSheet(SHEETS.JAWABAN_SISWA);
-  const jawRows = sheetToObjects(jawSheet);
-  let jaw = jawRows.find(j => String(j.ID_Sesi) === idSesi && String(j.Username) === username);
+  const jawRows = sheetToObjects(jawSheet).filter(j => String(j.ID_Sesi) === idSesi && String(j.Username) === username);
+  let jaw = jawRows.find(j => String(j.Status_Ujian) === 'Mengerjakan');
+  const finishedCount = jawRows.filter(j => String(j.Status_Ujian) === 'Selesai').length;
+  const maxPercobaan = Number(sesi.Max_Percobaan || 0);
 
-  if (jaw && String(jaw.Status_Ujian) === 'Selesai') {
-    return { status: 'error', message: 'Anda sudah menyelesaikan ujian ini.' };
+  if (!jaw && maxPercobaan > 0 && finishedCount >= maxPercobaan) {
+    return { status: 'error', message: 'Batas pengerjaan ujian (' + maxPercobaan + ' kali) sudah tercapai.' };
   }
 
   const nowIso = new Date().toISOString();
@@ -508,6 +558,9 @@ function mulaiUjianSiswa(data) {
       newIdLog, idSesi, username, user.Nama, initJson, 0, 'Mengerjakan', nowIso, '', defaultDurationSec
     ]);
     jaw = { ID_Log: newIdLog, Jawaban_JSON: initJson, Sisa_Waktu: defaultDurationSec };
+    appendActivityLog(idSesi, username, user.Nama, 'MULAI_UJIAN', 'Percobaan ke-' + (finishedCount + 1));
+  } else {
+    appendActivityLog(idSesi, username, user.Nama, 'LANJUT_UJIAN', 'Melanjutkan sesi');
   }
 
   const soalRes = getSoalSiswa({ id_sesi: idSesi });
@@ -522,7 +575,8 @@ function mulaiUjianSiswa(data) {
         durasi_menit: Number(sesi.Durasi_Menit),
         interval_capture: Number(sesi.Interval_Capture_Detik || 60),
         acak_soal: sesi.Acak_Soal === true || String(sesi.Acak_Soal).toUpperCase() === 'TRUE',
-        acak_opsi: sesi.Acak_Opsi === true || String(sesi.Acak_Opsi).toUpperCase() === 'TRUE'
+        acak_opsi: sesi.Acak_Opsi === true || String(sesi.Acak_Opsi).toUpperCase() === 'TRUE',
+        max_pelanggaran: Number(sesi.Max_Pelanggaran || 0)
       },
       progress: {
         id_log: jaw.ID_Log,
@@ -537,11 +591,20 @@ function mulaiUjianSiswa(data) {
 function getPembahasanSiswa(data) {
   const username = String(data.username || '').trim();
   const idSesi = String(data.id_sesi || '').trim();
+  const passInput = String(data.password_pembahasan || '').trim();
 
-  const jawRows = sheetToObjects(getSheet(SHEETS.JAWABAN_SISWA));
-  const jaw = jawRows.find(j => String(j.ID_Sesi) === idSesi && String(j.Username) === username);
+  const allSesi = getAllSesiCached();
+  const sesi = allSesi.find(s => String(s.ID_Sesi) === idSesi);
+  const requiredPass = sesi && sesi.Password_Pembahasan ? String(sesi.Password_Pembahasan).trim() : '';
+  if (requiredPass !== '' && passInput !== requiredPass) {
+    return { status: 'error', require_password: true, message: 'Password pembahasan salah atau wajib diisi.' };
+  }
 
-  if (!jaw || String(jaw.Status_Ujian) !== 'Selesai') {
+  const jawRows = sheetToObjects(getSheet(SHEETS.JAWABAN_SISWA))
+    .filter(j => String(j.ID_Sesi) === idSesi && String(j.Username) === username && String(j.Status_Ujian) === 'Selesai');
+  const jaw = jawRows.length ? jawRows[jawRows.length - 1] : null;
+
+  if (!jaw) {
     return { status: 'error', message: 'Pembahasan hanya dapat dibuka setelah ujian berstatus Selesai.' };
   }
 
@@ -603,7 +666,8 @@ function syncJawaban(data, isFinish) {
 
   const jawSheet = getSheet(SHEETS.JAWABAN_SISWA);
   const jawRows = sheetToObjects(jawSheet);
-  const row = jawRows.find(j => String(j.ID_Sesi) === idSesi && String(j.Username) === username);
+  const row = jawRows.find(j => String(j.ID_Sesi) === idSesi && String(j.Username) === username && String(j.Status_Ujian) === 'Mengerjakan')
+    || jawRows.find(j => String(j.ID_Sesi) === idSesi && String(j.Username) === username);
 
   if (!row) {
     return { status: 'error', message: 'Record ujian siswa tidak ditemukan.' };
@@ -773,6 +837,14 @@ function saveBase64ToDrive(base64Data, filename, mimeType, folderId) {
 // GURU: MANAJEMEN SESI, BANK SOAL, MONITORING & KOREKSI
 // ============================================================================
 
+function isKelasAllowed(targetKelas, userKelas) {
+  const target = String(targetKelas || '').trim().toUpperCase();
+  if (!target || target === 'SEMUA' || target === 'ALL' || target === '-') return true;
+  const uKelas = String(userKelas || '').trim().toUpperCase();
+  const allowedList = target.split(',').map(k => k.trim()).filter(Boolean);
+  return allowedList.includes(uKelas);
+}
+
 function saveSesi(data) {
   const sheet = getSheet(SHEETS.SESI_UJIAN);
   const rows = sheetToObjects(sheet);
@@ -791,7 +863,11 @@ function saveSesi(data) {
     Number(data.Interval_Capture_Detik || 60),
     Boolean(data.Acak_Soal),
     Boolean(data.Acak_Opsi),
-    data.Pembuat_Guru || ''
+    data.Pembuat_Guru || '',
+    String(data.Target_Kelas || 'SEMUA').trim(),
+    Number(data.Max_Percobaan !== undefined ? data.Max_Percobaan : 1),
+    String(data.Password_Pembahasan || '').trim(),
+    Number(data.Max_Pelanggaran !== undefined ? data.Max_Pelanggaran : 0)
   ];
 
   if (isEdit) {
@@ -997,11 +1073,58 @@ function deleteSoal(data) {
   return { status: 'ok', message: 'Soal dihapus.' };
 }
 
+function deleteSoalBatch(data) {
+  const ids = new Set((data.id_soal_list || []).map(String));
+  if (!ids.size) return { status: 'error', message: 'Tidak ada soal yang dipilih.' };
+
+  const sheet = getSheet(SHEETS.BANK_SOAL);
+  const rows = sheetToObjects(sheet);
+  const toDelete = rows.filter(r => ids.has(String(r.ID_Soal))).sort((a, b) => b._rowIndex - a._rowIndex);
+  if (!toDelete.length) return { status: 'error', message: 'Soal tidak ditemukan.' };
+
+  const sesiSet = new Set();
+  toDelete.forEach(r => {
+    sesiSet.add(String(r.ID_Sesi));
+    sheet.deleteRow(r._rowIndex);
+  });
+
+  sesiSet.forEach(idSesi => CacheService.getScriptCache().remove('CACHE_SOAL_' + idSesi));
+  return { status: 'ok', message: toDelete.length + ' soal berhasil dihapus.' };
+}
+
+function appendActivityLog(idSesi, username, nama, aksi, detail) {
+  try {
+    const ss = getSS();
+    let sheet = ss.getSheetByName(SHEETS.LOG_AKTIVITAS);
+    if (!sheet) {
+      sheet = ss.insertSheet(SHEETS.LOG_AKTIVITAS);
+      sheet.appendRow(HEADERS.Log_Aktivitas);
+    }
+    sheet.appendRow([new Date().toISOString(), idSesi || '', username || '', nama || '', aksi || '', detail || '']);
+  } catch (e) { /* ignore */ }
+}
+
+function logAktivitas(data) {
+  appendActivityLog(data.id_sesi, data.username, data.nama, data.aksi, data.detail);
+  return { status: 'ok' };
+}
+
 function getMonitoring(data) {
   const idSesi = String(data.id_sesi || '');
   const jawRows = sheetToObjects(getSheet(SHEETS.JAWABAN_SISWA))
     .filter(j => String(j.ID_Sesi) === idSesi);
   const soalList = getSoalBySesiCached(idSesi);
+
+  let logs = [];
+  try {
+    const logSheet = getSS().getSheetByName(SHEETS.LOG_AKTIVITAS);
+    if (logSheet) {
+      logs = sheetToObjects(logSheet)
+        .filter(l => String(l.ID_Sesi) === idSesi)
+        .reverse()
+        .slice(0, 150);
+    }
+  } catch (e) { /* ignore */ }
 
   return {
     status: 'ok',
@@ -1017,7 +1140,8 @@ function getMonitoring(data) {
         waktu_selesai: j.Waktu_Selesai,
         sisa_waktu: Number(j.Sisa_Waktu || 0)
       })),
-      soal: soalList
+      soal: soalList,
+      logs: logs
     }
   };
 }
@@ -1168,467 +1292,4 @@ function safeJsonParse(str, fallback) {
   } catch (e) {
     return fallback;
   }
-}
-
-
-// ============================================================================
-// SEEDER 100 SOAL SIMULASI (50 MATEMATIKA + 50 BAHASA INDONESIA)
-// Dapat dijalankan dari editor Apps Script atau tombol di Dashboard Guru
-// ============================================================================
-
-function seedSimulasi100Soal() {
-  const sesiSheet = getSheet(SHEETS.SESI_UJIAN);
-  const soalSheet = getSheet(SHEETS.BANK_SOAL);
-
-  const existingSesi = sheetToObjects(sesiSheet);
-  const existingSoal = sheetToObjects(soalSheet);
-
-  const ID_MTK = 'SESI_SIM_MTK';
-  const ID_IND = 'SESI_SIM_IND';
-
-  if (!existingSesi.some(s => String(s.ID_Sesi) === ID_MTK)) {
-    sesiSheet.appendRow([
-      ID_MTK, 'Simulasi TKA Matematika (50 Soal)', 'Matematika', 'MTK500',
-      90, '', '', 'Aktif', 60, false, false, 'guru1'
-    ]);
-  }
-  if (!existingSesi.some(s => String(s.ID_Sesi) === ID_IND)) {
-    sesiSheet.appendRow([
-      ID_IND, 'Simulasi TKA Bahasa Indonesia (50 Soal)', 'Bahasa Indonesia', 'IND500',
-      90, '', '', 'Aktif', 60, false, false, 'guru1'
-    ]);
-  }
-
-  const hasMtk = existingSoal.some(s => String(s.ID_Sesi) === ID_MTK);
-  const hasInd = existingSoal.some(s => String(s.ID_Sesi) === ID_IND);
-
-  const rowsToInsert = [];
-  if (!hasMtk) {
-    buildSimulasiMatematika(ID_MTK).forEach(r => rowsToInsert.push(r));
-  }
-  if (!hasInd) {
-    buildSimulasiBahasaIndonesia(ID_IND).forEach(r => rowsToInsert.push(r));
-  }
-
-  if (rowsToInsert.length > 0) {
-    soalSheet.getRange(soalSheet.getLastRow() + 1, 1, rowsToInsert.length, 9).setValues(rowsToInsert);
-  }
-
-  clearAllCache();
-
-  return {
-    status: 'ok',
-    message: rowsToInsert.length > 0
-      ? `Berhasil menambahkan ${rowsToInsert.length} soal simulasi (Token MTK: MTK500, Token B.Indo: IND500). Semua soal dapat diedit di Dashboard Guru.`
-      : 'Soal simulasi Matematika & Bahasa Indonesia sudah ada di database.'
-  };
-}
-
-function makePG(idSesi, no, tanya, opsArray, kunci, bobot) {
-  const keys = ['A', 'B', 'C', 'D', 'E'];
-  const opsi = opsArray.map((t, i) => ({ key: keys[i], text: t }));
-  return [generateId('SOAL'), idSesi, no, 'PG', tanya, '', JSON.stringify(opsi), JSON.stringify(kunci), bobot || 2, ''];
-}
-
-function makePGK(idSesi, no, tanya, opsArray, kunciArr, bobot) {
-  const keys = ['A', 'B', 'C', 'D', 'E'];
-  const opsi = opsArray.map((t, i) => ({ key: keys[i], text: t }));
-  return [generateId('SOAL'), idSesi, no, 'PGK', tanya, '', JSON.stringify(opsi), JSON.stringify(kunciArr), bobot || 2, ''];
-}
-
-function makeBS(idSesi, no, tanya, statements, kunciObj, bobot) {
-  const opsi = statements.map((t, i) => ({ id: String(i), text: t }));
-  return [generateId('SOAL'), idSesi, no, 'BS', tanya, '', JSON.stringify(opsi), JSON.stringify(kunciObj), bobot || 2, ''];
-}
-
-function makeMatch(idSesi, no, tanya, kiriArr, kananArr, kunciObj, bobot) {
-  const kiri = kiriArr.map((t, i) => ({ id: 'K' + (i + 1), text: t }));
-  const kanan = kananArr.map((t, i) => ({ id: 'P' + (i + 1), text: t }));
-  return [generateId('SOAL'), idSesi, no, 'MATCH', tanya, '', JSON.stringify({ kiri: kiri, kanan: kanan }), JSON.stringify(kunciObj), bobot || 2, ''];
-}
-
-function makeIsian(idSesi, no, tanya, kunciStr, bobot) {
-  return [generateId('SOAL'), idSesi, no, 'ISIAN', tanya, '', '[]', JSON.stringify(kunciStr), bobot || 2, ''];
-}
-
-function makeUraian(idSesi, no, tanya, bobot) {
-  return [generateId('SOAL'), idSesi, no, 'URAIAN', tanya, '', '[]', '""', bobot || 4, ''];
-}
-
-function buildSimulasiMatematika(idSesi) {
-  const list = [
-    makePG(idSesi, 1, 'Diketahui fungsi f(x) = 3x - 5. Nilai dari f(4) adalah...', ['5', '7', '9', '11', '12'], 'B'),
-    makePG(idSesi, 2, 'Akar-akar persamaan kuadrat x² - 7x + 12 = 0 adalah...', ['2 dan 5', '3 dan 4', '-3 dan -4', '2 dan 6', '1 dan 12'], 'B'),
-    makePG(idSesi, 3, 'Nilai dari ²log 16 + ³log 27 adalah...', ['5', '6', '7', '8', '9'], 'C'),
-    makePG(idSesi, 4, 'Jika suku pertama barisan aritmetika adalah 4 dan bedanya 3, maka suku ke-10 adalah...', ['28', '31', '34', '37', '40'], 'B'),
-    makePG(idSesi, 5, 'Nilai dari sin 30° + cos 60° adalah...', ['0', '0,5', '1', '1,5', '2'], 'C'),
-    makePG(idSesi, 6, 'Turunan pertama dari fungsi f(x) = 4x³ - 2x² + 5x - 7 adalah...', ['12x² - 4x + 5', '12x² - 2x + 5', '4x² - 4x + 5', '12x³ - 4x + 5', '12x² - 4x - 7'], 'A'),
-    makePG(idSesi, 7, 'Hasil dari ∫ (6x² + 4x - 1) dx adalah...', ['2x³ + 2x² - x + C', '3x³ + 2x² - x + C', '6x³ + 4x² - x + C', '2x³ + 4x² - x + C', '12x + 4 + C'], 'A'),
-    makePG(idSesi, 8, 'Nilai limit lim (x→2) (x² - 4) / (x - 2) adalah...', ['0', '2', '4', '6', 'Tak hingga'], 'C'),
-    makePG(idSesi, 9, 'Sebuah dadu dilempar sekali. Peluang munculnya mata dadu bilangan prima adalah...', ['1/6', '1/3', '1/2', '2/3', '5/6'], 'C'),
-    makePG(idSesi, 10, 'Rata-rata dari data: 6, 8, 7, 9, 10 adalah...', ['7', '7,5', '8', '8,5', '9'], 'C'),
-    makePG(idSesi, 11, 'Diketahui matriks A = [[2, 3], [1, 4]]. Determinan matriks A adalah...', ['2', '5', '8', '11', '-5'], 'B'),
-    makePG(idSesi, 12, 'Himpunan penyelesaian dari 2x + 3 < 11 untuk x bilangan asli adalah...', ['{1, 2, 3}', '{1, 2, 3, 4}', '{0, 1, 2, 3}', '{1, 2}', '{4, 5}'], 'A'),
-    makePG(idSesi, 13, 'Jika 2^(x+1) = 32, maka nilai x adalah...', ['2', '3', '4', '5', '6'], 'C'),
-    makePG(idSesi, 14, 'Jumlah 5 suku pertama deret geometri 2 + 6 + 18 + ... adalah...', ['162', '242', '244', '484', '121'], 'B'),
-    makePG(idSesi, 15, 'Gradien garis yang melalui titik (2, 3) dan (4, 9) adalah...', ['2', '3', '4', '1/3', '-3'], 'B'),
-    makePG(idSesi, 16, 'Diketahui f(x) = x + 2 dan g(x) = 3x. Nilai (f ∘ g)(2) adalah...', ['6', '8', '10', '12', '4'], 'B'),
-    makePG(idSesi, 17, 'Invers dari fungsi f(x) = 2x - 6 adalah...', ['(x + 6)/2', '(x - 6)/2', '2x + 6', '(x + 3)/2', '(6 - x)/2'], 'A'),
-    makePG(idSesi, 18, 'Panjang sisi miring segitiga siku-siku dengan sisi penyiku 6 cm dan 8 cm adalah...', ['9 cm', '10 cm', '12 cm', '14 cm', '15 cm'], 'B'),
-    makePG(idSesi, 19, 'Banyaknya cara menyusun 4 buku berbeda pada sebuah rak adalah...', ['12', '16', '24', '32', '64'], 'C'),
-    makePG(idSesi, 20, 'Nilai dari tan 45° × cos 0° adalah...', ['0', '1/2', '1', '√2', '√3'], 'C'),
-    makePG(idSesi, 21, 'Diketahui sistem persamaan 2x + y = 7 dan x - y = 2. Nilai x + y adalah...', ['4', '5', '6', '7', '3'], 'A'),
-    makePG(idSesi, 22, 'Persamaan lingkaran yang berpusat di (0,0) dan berjari-jari 5 adalah...', ['x² + y² = 5', 'x² + y² = 10', 'x² + y² = 25', 'x² + y² = 50', 'x² - y² = 25'], 'C'),
-    makePG(idSesi, 23, 'Median dari data: 3, 5, 7, 8, 10, 12, 15 adalah...', ['7', '8', '9', '10', '7,5'], 'B'),
-    makePG(idSesi, 24, 'Nilai dari ⁵log 125 - ⁵log 5 adalah...', ['1', '2', '3', '4', '5'], 'B'),
-    makePG(idSesi, 25, 'Panjang diagonal ruang kubus dengan panjang rusuk 6 cm adalah...', ['6 cm', '6√2 cm', '6√3 cm', '12 cm', '3√6 cm'], 'C'),
-    makePG(idSesi, 26, 'Jika vektor a = (3, 4) dan b = (1, -2), maka a · b adalah...', ['-5', '-1', '5', '11', '0'], 'A'),
-    makePG(idSesi, 27, 'Banyaknya kombinasi 2 orang yang dipilih dari 5 orang adalah...', ['5', '10', '15', '20', '25'], 'B'),
-    makePG(idSesi, 28, 'Nilai maksimum dari f(x, y) = 3x + 2y pada titik pojok (0,0), (4,0), (2,3), (0,4) adalah...', ['8', '10', '12', '14', '16'], 'C'),
-    makePG(idSesi, 29, 'Suku ke-6 dari barisan bilangan 1, 4, 9, 16, 25, ... adalah...', ['30', '35', '36', '42', '49'], 'C'),
-    makePG(idSesi, 30, 'Nilai dari lim (x→∞) (6x² + 3x) / (2x² - 5) adalah...', ['0', '2', '3', '6', '∞'], 'C'),
-    makePG(idSesi, 31, 'Jika sin A = 3/5 (A sudut lancip), maka nilai cos A adalah...', ['3/5', '4/5', '5/4', '3/4', '4/3'], 'B'),
-    makePG(idSesi, 32, 'Volume tabung dengan jari-jari 7 cm dan tinggi 10 cm (π = 22/7) adalah...', ['770 cm³', '1.440 cm³', '1.540 cm³', '1.760 cm³', '440 cm³'], 'C'),
-    makePG(idSesi, 33, 'Bentuk sederhana dari (2³ × 2⁴) / 2⁵ adalah...', ['2', '4', '8', '16', '32'], 'B'),
-    makePG(idSesi, 34, 'Modus dari data: 4, 5, 5, 6, 7, 7, 7, 8, 9 adalah...', ['5', '6', '7', '8', '9'], 'C'),
-    makePG(idSesi, 35, 'Titik puncak grafik fungsi kuadrat f(x) = x² - 4x + 7 adalah...', ['(2, 3)', '(-2, 3)', '(2, 7)', '(4, 7)', '(-2, 19)'], 'A'),
-
-    // PGK (5 Soal)
-    makePGK(idSesi, 36, 'Manakah pernyataan yang BENAR mengenai fungsi kuadrat f(x) = x² - 6x + 8?', [
-      'Grafik terbuka ke atas',
-      'Memotong sumbu X di x = 2 dan x = 4',
-      'Sumbu simetri adalah x = -3',
-      'Memotong sumbu Y di (0, 8)',
-      'Nilai diskriminan kurang dari 0'
-    ], ['A', 'B', 'D']),
-    makePGK(idSesi, 37, 'Bilangan berikut yang merupakan penyelesaian dari pertidaksamaan 3x - 2 ≥ 7 adalah...', [
-      '1', '2', '3', '4', '5'
-    ], ['C', 'D', 'E']),
-    makePGK(idSesi, 38, 'Diketahui dua buah dadu dilempar bersamaan. Kejadian yang memiliki peluang 1/6 adalah...', [
-      'Muncul mata dadu berjumlah 7',
-      'Muncul mata dadu kembar (sama)',
-      'Muncul mata dadu berjumlah 2',
-      'Muncul mata dadu berjumlah 12',
-      'Muncul mata dadu berjumlah 10'
-    ], ['A', 'B']),
-    makePGK(idSesi, 39, 'Sifat-sifat yang berlaku pada operasi matriks persegi ordo 2×2 adalah...', [
-      'A + B = B + A',
-      'A × B selalu sama dengan B × A',
-      '(A + B) + C = A + (B + C)',
-      'det(A × B) = det(A) × det(B)',
-      'Setiap matriks memiliki invers'
-    ], ['A', 'C', 'D']),
-    makePGK(idSesi, 40, 'Nilai sudut yang memiliki nilai sin x = 1/2 untuk 0° ≤ x ≤ 360° adalah...', [
-      '30°', '60°', '120°', '150°', '210°'
-    ], ['A', 'D']),
-
-    // Benar / Salah (4 Soal)
-    makeBS(idSesi, 41, 'Tentukan Benar atau Salah untuk setiap pernyataan sifat logaritma berikut:', [
-      '²log 8 = 3',
-      '³log 1 = 1',
-      '⁵log 25 + ⁵log 5 = 3',
-      '¹⁰log 100 = 2'
-    ], { '0': 'B', '1': 'S', '2': 'B', '3': 'B' }),
-    makeBS(idSesi, 42, 'Diberikan barisan aritmetika: 5, 9, 13, 17, ... Tentukan Benar atau Salah:', [
-      'Suku pertama (a) adalah 5',
-      'Beda (b) adalah 4',
-      'Suku ke-5 adalah 20',
-      'Suku ke-10 adalah 41'
-    ], { '0': 'B', '1': 'B', '2': 'S', '3': 'B' }),
-    makeBS(idSesi, 43, 'Perhatikan data nilai ulangan: 70, 80, 80, 90, 100. Tentukan Benar atau Salah:', [
-      'Modus data tersebut adalah 80',
-      'Median data tersebut adalah 80',
-      'Rata-rata data tersebut adalah 85',
-      'Jangkauan (range) data adalah 30'
-    ], { '0': 'B', '1': 'B', '2': 'S', '3': 'B' }),
-    makeBS(idSesi, 44, 'Tentukan Benar atau Salah mengenai bangun ruang kubus dengan rusuk 4 cm:', [
-      'Banyaknya rusuk kubus adalah 12',
-      'Luas permukaan kubus adalah 96 cm²',
-      'Volume kubus adalah 64 cm³',
-      'Panjang diagonal sisi adalah 4√3 cm'
-    ], { '0': 'B', '1': 'B', '2': 'B', '3': 'S' }),
-
-    // Menjodohkan (3 Soal)
-    makeMatch(idSesi, 45, 'Pasangkan fungsi f(x) di sebelah kiri dengan turunan pertamanya f\'(x) di sebelah kanan:', [
-      'f(x) = x³',
-      'f(x) = 5x²',
-      'f(x) = 7x - 4'
-    ], [
-      '7',
-      '3x²',
-      '10x'
-    ], { K1: 'P2', K2: 'P3', K3: 'P1' }),
-    makeMatch(idSesi, 46, 'Pasangkan ekspresi trigonometri kiri dengan nilainya di kanan:', [
-      'sin 90°',
-      'cos 60°',
-      'tan 45°'
-    ], [
-      '1/2',
-      '1',
-      '0'
-    ], { K1: 'P2', K2: 'P1', K3: 'P2' }),
-    makeMatch(idSesi, 47, 'Pasangkan bangun datar kiri dengan rumus luasnya di kanan:', [
-      'Persegi Panjang',
-      'Segitiga',
-      'Lingkaran'
-    ], [
-      'π × r²',
-      'p × l',
-      '1/2 × a × t'
-    ], { K1: 'P2', K2: 'P3', K3: 'P1' }),
-
-    // Isian Singkat (2 Soal)
-    makeIsian(idSesi, 48, 'Jika f(x) = 2x + 5 dan f(a) = 15, maka nilai a adalah ... (tulis angka saja)', '5'),
-    makeIsian(idSesi, 49, 'Nilai determinan dari matriks [[5, 2], [3, 4]] adalah ... (tulis angka saja)', '14'),
-
-    // Uraian (1 Soal)
-    makeUraian(idSesi, 50, 'Sebuah toko menjual 2 buku dan 3 pensil seharga Rp16.000, sedangkan 1 buku dan 2 pensil seharga Rp9.500. Tentukan harga 1 buku dan 1 pensil beserta langkah penyelesaiannya!', 4)
-  ];
-  return list;
-}
-
-function buildSimulasiBahasaIndonesia(idSesi) {
-  const list = [
-    makePG(idSesi, 1, 'Penulisan kata baku yang tepat di bawah ini adalah...', ['Apotik', 'Praktek', 'Aktifitas', 'Analisis', 'Nasehat'], 'D'),
-    makePG(idSesi, 2, 'Gagasan utama yang menjadi dasar pengembangan sebuah paragraf disebut...', ['Kalimat penjelas', 'Ide pokok', 'Konjungsi', 'Latar belakang', 'Amanat'], 'B'),
-    makePG(idSesi, 3, 'Manakah kalimat berikut yang termasuk kalimat efektif?', [
-      'Para hadirin sekalian dimohon berdiri.',
-      'Demi untuk kemajuan bersama, kita harus bersatu.',
-      'Siswa-siswa kelas XII mengikuti ujian dengan tertib.',
-      'Banyak rumah-rumah warga yang terendam banjir.',
-      'Kepada Bapak Kepala Sekolah waktu dan tempat dipersilakan.'
-    ], 'C'),
-    makePG(idSesi, 4, 'Majas yang melukiskan sesuatu dengan membandingkan benda mati seolah-olah hidup seperti manusia disebut majas...', ['Hiperbola', 'Metafora', 'Personifikasi', 'Simile', 'Litotes'], 'C'),
-    makePG(idSesi, 5, 'Penulisan judul karangan yang sesuai dengan EYD/PUEBI adalah...', [
-      'Peningkatan Minat Baca Di Kalangan Remaja',
-      'Peningkatan Minat Baca di Kalangan Remaja',
-      'Peningkatan minat baca di kalangan remaja',
-      'Peningkatan Minat Baca Di kalangan Remaja',
-      'peningkatan Minat Baca di Kalangan Remaja'
-    ], 'B'),
-    makePG(idSesi, 6, 'Kata penghubung "meskipun" dan "walaupun" termasuk konjungsi...', ['Kausalitas', 'Temporal', 'Konsesif', 'Syarat', 'Tujuan'], 'C'),
-    makePG(idSesi, 7, 'Sinonim dari kata "akselerasi" adalah...', ['Perlambatan', 'Percepatan', 'Perubahan', 'Penghambatan', 'Penyelarasan'], 'B'),
-    makePG(idSesi, 8, 'Antonim dari kata "sporadis" adalah...', ['Jarang', 'Kerap / Teratur', 'Acak', 'Tiba-tiba', 'Sementara'], 'B'),
-    makePG(idSesi, 9, 'Teks yang bertujuan memaparkan informasi atau pengetahuan secara objektif dan jelas disebut teks...', ['Narasi', 'Deskripsi', 'Eksposisi', 'Persuasi', 'Rekon'], 'C'),
-    makePG(idSesi, 10, 'Pesan moral yang ingin disampaikan pengarang kepada pembaca melalui karya sastra disebut...', ['Tema', 'Alur', 'Amanat', 'Sudut pandang', 'Penokohan'], 'C'),
-    makePG(idSesi, 11, 'Kalimat berikut yang merupakan kalimat FAKTA adalah...', [
-      'Indonesia merupakan negara terindah di Asia Tenggara.',
-      'Menurut saya, film itu sangat membosankan.',
-      'Proklamasi kemerdekaan Indonesia dibacakan pada 17 Agustus 1945.',
-      'Sebaiknya pemerintah segera menurunkan harga beras.',
-      'Cuaca hari ini terasa lebih panas dari biasanya.'
-    ], 'C'),
-    makePG(idSesi, 12, 'Penulisan kata serapan yang baku sesuai KBBI adalah...', ['Kualitas', 'Kwalitas', 'Jadual', 'Ijin', 'Resiko'], 'A'),
-    makePG(idSesi, 13, 'Paragraf yang kalimat utamanya terletak di akhir paragraf disebut paragraf...', ['Deduktif', 'Induktif', 'Campuran', 'Naratif', 'Ineratif'], 'B'),
-    makePG(idSesi, 14, '"Suaranya menggelegar membelah angkasa." Kalimat tersebut menggunakan majas...', ['Litotes', 'Ironi', 'Hiperbola', 'Eufemisme', 'Asosiasi'], 'C'),
-    makePG(idSesi, 15, 'Penggunaan tanda koma (,) yang tepat terdapat pada kalimat...', [
-      'Ibu membeli bayam, wortel dan, tomat.',
-      'Meskipun hujan deras, Andi tetap berangkat ke sekolah.',
-      'Saya ingin pergi tetapi, hari sudah malam.',
-      'Dia mengatakan, bahwa ia tidak bersalah.',
-      'Buku itu mahal, namun berkualitas rendah.'
-    ], 'B'),
-    makePG(idSesi, 16, 'Struktur teks negosiasi yang tepat secara berurutan adalah...', [
-      'Orientasi - Pengajuan - Penawaran - Persetujuan',
-      'Pernyataan umum - Deretan penjelas - Interpretasi',
-      'Tesis - Argumentasi - Penegasan ulang',
-      'Abstrak - Orientasi - Krisis - Reaksi - Koda',
-      'Tujuan - Langkah-langkah - Penutup'
-    ], 'A'),
-    makePG(idSesi, 17, 'Makna ungkapan "banting tulang" adalah...', ['Menyerah', 'Bekerja keras', 'Beristirahat', 'Sakit parah', 'Berdiam diri'], 'B'),
-    makePG(idSesi, 18, 'Kalimat yang menggunakan kata berimbuhan meN- dengan makna "menuju ke" adalah...', [
-      'Ibu menggoreng ikan di dapur.',
-      'Pesawat itu mendarat dengan mulus.',
-      'Adik menangis tersedu-sedu.',
-      'Ayah membaca koran pagi.',
-      'Kakak menulis surat lamaran.'
-    ], 'B'),
-    makePG(idSesi, 19, 'Unsur ekstrinsik dalam karya sastra meliputi hal-hal berikut, KECUALI...', [
-      'Latar belakang pengarang',
-      'Nilai budaya masyarakat',
-      'Kondisi sosial ekonomi',
-      'Alur atau plot cerita',
-      'Nilai religius'
-    ], 'D'),
-    makePG(idSesi, 20, 'Penggunaan huruf kapital yang benar terdapat pada...', [
-      'Saya suka makan jeruk Bali.',
-      'Ayah baru saja pulang dari pulau Jawa.',
-      'Presiden Joko Widodo meresmikan jembatan baru.',
-      'Mereka menyeberangi selat Sunda.',
-      'Bulan Agustus ini banyak lomba.'
-    ], 'C'),
-    makePG(idSesi, 21, 'Teks yang berisi langkah-langkah atau tahapan untuk melakukan sesuatu secara berurutan disebut...', ['Teks Eksplanasi', 'Teks Prosedur', 'Teks Laporan', 'Teks Editorial', 'Teks Anekdot'], 'B'),
-    makePG(idSesi, 22, 'Makna kata "fluktuasi" dalam teks ekonomi adalah...', ['Kestabilan harga', 'Ketidakstabilan / naik turun', 'Penurunan drastis', 'Kenaikan terus-menerus', 'Keuntungan bersih'], 'B'),
-    makePG(idSesi, 23, 'Kalimat pasif yang tepat di bawah ini adalah...', [
-      'Ani menyiram bunga setiap sore.',
-      'Bunga disiram oleh Ani setiap sore.',
-      'Mereka bermain bola di lapangan.',
-      'Ayah sedang mencuci mobil.',
-      'Kucing itu mengejar tikus.'
-    ], 'B'),
-    makePG(idSesi, 24, 'Dalam teks eksplanasi, bagian yang menjelaskan proses terjadinya suatu fenomena disebut...', [
-      'Pernyataan umum',
-      'Deretan penjelas',
-      'Interpretasi',
-      'Orientasi',
-      'Koda'
-    ], 'B'),
-    makePG(idSesi, 25, 'Penulisan kata depan "di" yang tepat adalah...', [
-      'Buku itu disimpan didalam laci.',
-      'Mereka berkumpul dihalaman sekolah.',
-      'Surat itu ditulis oleh Dina di ruang tamu.',
-      'Kucing itu tidur diatas meja.',
-      'Ayah pergi kekantor pagi ini.'
-    ], 'C'),
-    makePG(idSesi, 26, 'Sudut pandang pengarang yang menggunakan kata ganti "aku" atau "saya" disebut...', [
-      'Orang pertama pelaku utama/sampingan',
-      'Orang kedua',
-      'Orang ketiga serba tahu',
-      'Orang ketiga pengamat',
-      'Sudut pandang campuran'
-    ], 'A'),
-    makePG(idSesi, 27, 'Ciri utama teks anekdot adalah...', [
-      'Berisi langkah-langkah teknis',
-      'Mengandung humor dan sindiran',
-      'Menjelaskan proses alam secara ilmiah',
-      'Memaparkan data statistik lengkap',
-      'Menceritakan sejarah kerajaan'
-    ], 'B'),
-    makePG(idSesi, 28, 'Perbaikan kata "merubah" agar menjadi bentuk baku sesuai kaidah morfologi adalah...', [
-      'Merobah', 'Mengubah', 'Diubah', 'Terubah', 'Berubah'
-    ], 'B'),
-    makePG(idSesi, 29, 'Hubungan makna antara kata "bunga" (tumbuhan) dan "bunga" (bank) disebut...', [
-      'Sinonim', 'Antonim', 'Homonim', 'Hiponim', 'Hipernim'
-    ], 'C'),
-    makePG(idSesi, 30, 'Kalimat utama pada paragraf deduktif terletak di...', [
-      'Awal paragraf', 'Tengah paragraf', 'Akhir paragraf', 'Awal dan akhir', 'Seluruh kalimat'
-    ], 'A'),
-    makePG(idSesi, 31, 'Penulisan singkatan gelar akademik yang benar adalah...', [
-      'Dr. Budi Santoso, S.Pd.',
-      'Dr Budi Santoso S.Pd',
-      'Dr. Budi Santoso, S,Pd.',
-      'dr. Budi Santoso, Spd.',
-      'DR. Budi Santoso, S.Pd'
-    ], 'A'),
-    makePG(idSesi, 32, 'Tujuan utama teks persuasi adalah...', [
-      'Menggambarkan objek secara rinci',
-      'Memengaruhi atau mengajak pembaca melakukan sesuatu',
-      'Menghibur pembaca dengan kisah lucu',
-      'Melaporkan hasil pengamatan ilmiah',
-      'Menceritakan pengalaman masa lalu'
-    ], 'B'),
-    makePG(idSesi, 33, 'Kata "efisien" memiliki arti...', [
-      'Tepat guna dan tidak membuang waktu/tenaga',
-      'Mewah dan mahal',
-      'Lambat namun pasti',
-      'Berlebihan dalam bekerja',
-      'Sangat sulit dilakukan'
-    ], 'A'),
-    makePG(idSesi, 34, 'Manakah yang merupakan kalimat opini?', [
-      'Air mendidih pada suhu 100 derajat Celcius.',
-      'Jakarta adalah ibu kota negara Indonesia.',
-      'Pendidikan karakter jauh lebih penting daripada nilai ujian semata.',
-      'Matahari terbit dari sebelah timur.',
-      'Satu tahun terdiri atas 12 bulan.'
-    ], 'C'),
-    makePG(idSesi, 35, 'Imbuhan asing "-wan" pada kata "wartawan" bermakna...', [
-      'Tempat', 'Alat', 'Orang yang ahli/bekerja di bidang', 'Sifat', 'Proses'
-    ], 'C'),
-
-    // PGK (5 Soal)
-    makePGK(idSesi, 36, 'Pilihlah kalimat-kalimat yang menggunakan kata BAKU dengan tepat:', [
-      'Penelitian itu menggunakan metode kuantitatif.',
-      'Apotik tersebut buka selama 24 jam.',
-      'Kita harus menjaga ekosistem hutan.',
-      'Jadual ujian telah diumumkan.',
-      'Sertifikat ini adalah dokumen resmi.'
-    ], ['A', 'C', 'E']),
-    makePGK(idSesi, 37, 'Manakah yang termasuk unsur INTRINSIK dalam sebuah cerpen?', [
-      'Tema', 'Alur / Plot', 'Latar belakang pendidikan penulis', 'Penokohan', 'Nilai ekonomi pembaca'
-    ], ['A', 'B', 'D']),
-    makePGK(idSesi, 38, 'Ciri-ciri kalimat efektif antara lain adalah...', [
-      'Hemat kata (tidak bertele-tele)',
-      'Memiliki subjek dan predikat yang jelas',
-      'Menggunakan banyak kata ulang sekaligus',
-      'Logis dan tidak bermakna ganda (ambigu)',
-      'Selalu diakhiri tanda seru'
-    ], ['A', 'B', 'D']),
-    makePGK(idSesi, 39, 'Struktur utama dalam teks eksposisi meliputi...', [
-      'Tesis (Pernyataan pendapat)',
-      'Argumentasi',
-      'Krisis dan Reaksi',
-      'Penegasan ulang',
-      'Orientasi dan Koda'
-    ], ['A', 'B', 'D']),
-    makePGK(idSesi, 40, 'Penulisan huruf kapital yang BENAR terdapat pada kalimat...', [
-      'Kami berlibur ke Danau Toba.',
-      'Dia sedang belajar bahasa Inggris.',
-      'Ayah membeli pisang Ambon di pasar.',
-      'Ibu pergi ke Rumah Sakit.',
-      'Sungai Musi terletak di Sumatra Selatan.'
-    ], ['A', 'B', 'E']),
-
-    // Benar / Salah (4 Soal)
-    makeBS(idSesi, 41, 'Tentukan Benar atau Salah mengenai penggunaan kata baku berikut:', [
-      'Kata "risiko" adalah bentuk baku dari "resiko"',
-      'Kata "ijin" adalah bentuk baku dari "izin"',
-      'Kata "sistem" adalah bentuk baku dari "sistim"',
-      'Kata "antre" adalah bentuk baku dari "antri"'
-    ], { '0': 'B', '1': 'S', '2': 'B', '3': 'B' }),
-    makeBS(idSesi, 42, 'Tentukan Benar atau Salah mengenai jenis majas pada kalimat berikut:', [
-      '"Angin malam berbisik lembut" menggunakan majas personifikasi',
-      '"Air matanya mengalir menganak sungai" menggunakan majas hiperbola',
-      '"Rumahku adalah istanaku" menggunakan majas litotes',
-      '"Wajahnya bersinar bagaikan rembulan" menggunakan majas simile'
-    ], { '0': 'B', '1': 'B', '2': 'S', '3': 'B' }),
-    makeBS(idSesi, 43, 'Tentukan Benar atau Salah tentang kaidah penulisan di/ke:', [
-      'Penulisan "di sekolah" harus dipisah karena menunjukkan tempat',
-      'Penulisan "dibaca" harus digabung karena merupakan imbuhan kata kerja pasif',
-      'Penulisan "dirumah" harus digabung',
-      'Penulisan "ke atas" harus dipisah'
-    ], { '0': 'B', '1': 'B', '2': 'S', '3': 'B' }),
-    makeBS(idSesi, 44, 'Tentukan Benar atau Salah mengenai jenis paragraf berdasarkan letak kalimat utama:', [
-      'Deduktif: kalimat utama di awal paragraf',
-      'Induktif: kalimat utama di akhir paragraf',
-      'Campuran: kalimat utama di awal dan di akhir',
-      'Ineratif: kalimat utama selalu di luar paragraf'
-    ], { '0': 'B', '1': 'B', '2': 'B', '3': 'S' }),
-
-    // Menjodohkan (3 Soal)
-    makeMatch(idSesi, 45, 'Pasangkan istilah sastra di kiri dengan pengertiannya di kanan:', [
-      'Protagonis',
-      'Antagonis',
-      'Tritagonis'
-    ], [
-      'Tokoh penengah / pendamai',
-      'Tokoh utama berwatak baik',
-      'Tokoh penentang / berwatak jahat'
-    ], { K1: 'P2', K2: 'P3', K3: 'P1' }),
-    makeMatch(idSesi, 46, 'Pasangkan konjungsi di kiri dengan jenis hubungannya di kanan:', [
-      'Karena',
-      'Kemudian',
-      'Tetapi'
-    ], [
-      'Pertentangan',
-      'Sebab-akibat (Kausalitas)',
-      'Urutan waktu (Temporal)'
-    ], { K1: 'P2', K2: 'P3', K3: 'P1' }),
-    makeMatch(idSesi, 47, 'Pasangkan kata tidak baku di kiri dengan bentuk bakunya di kanan:', [
-      'Aktifitas',
-      'Praktek',
-      'Nomer'
-    ], [
-      'Nomor',
-      'Aktivitas',
-      'Praktik'
-    ], { K1: 'P2', K2: 'P3', K3: 'P1' }),
-
-    // Isian Singkat (2 Soal)
-    makeIsian(idSesi, 48, 'Bentuk kata baku dari "technologi" atau "tehnologi" sesuai KBBI adalah ...', 'teknologi'),
-    makeIsian(idSesi, 49, 'Sinonim dari kata "valid" adalah ... (tulis 1 kata)', 'sahih|sah|benar|akurat'),
-
-    // Uraian (1 Soal)
-    makeUraian(idSesi, 50, 'Tuliskan sebuah paragraf argumentasi singkat (minimal 3 kalimat) tentang pentingnya literasi digital bagi pelajar di era kecerdasan buatan!', 4)
-  ];
-  return list;
 }
