@@ -149,3 +149,88 @@ function showToast(message, type = "info") {
     setTimeout(() => toastEl.remove(), 3500);
   }
 }
+
+
+// ============================================================================
+// PWA REGISTRATION & INSTALL BUTTON AUTO-HIDE
+// ============================================================================
+let deferredPWAPrompt = null;
+
+function isPWAInstalled() {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true ||
+    localStorage.getItem("CBT_PWA_INSTALLED") === "1"
+  );
+}
+
+function updatePWAInstallButton() {
+  const btn = document.getElementById("btn-pwa-install");
+  if (!btn) return;
+  if (isPWAInstalled() || !deferredPWAPrompt) {
+    btn.classList.add("d-none");
+  } else {
+    btn.classList.remove("d-none");
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPWAPrompt = e;
+  updatePWAInstallButton();
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredPWAPrompt = null;
+  localStorage.setItem("CBT_PWA_INSTALLED", "1");
+  updatePWAInstallButton();
+  showToast("Aplikasi CBT TKA berhasil diinstal!", "success");
+});
+
+async function triggerPWAInstall() {
+  if (!deferredPWAPrompt) return;
+  deferredPWAPrompt.prompt();
+  const { outcome } = await deferredPWAPrompt.userChoice;
+  if (outcome === "accepted") {
+    localStorage.setItem("CBT_PWA_INSTALLED", "1");
+  }
+  deferredPWAPrompt = null;
+  updatePWAInstallButton();
+}
+
+function applyDynamicPWAManifest(iconUrl, appTitle) {
+  if (!iconUrl || String(iconUrl).trim() === "") return;
+  const fav = document.getElementById("pwa-favicon-link");
+  if (fav) fav.href = iconUrl;
+
+  const link = document.getElementById("pwa-manifest-link");
+  if (!link) return;
+  const baseUrl = location.origin + location.pathname.replace(/[^/]*$/, "");
+  const dynamicManifest = {
+    name: appTitle || "CBT TKA PRO",
+    short_name: "CBT TKA",
+    start_url: baseUrl,
+    scope: baseUrl,
+    display: "standalone",
+    theme_color: "#155799",
+    background_color: "#f1f5f9",
+    icons: [
+      { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+      { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(dynamicManifest)], { type: "application/manifest+json" });
+  link.href = URL.createObjectURL(blob);
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    updatePWAInstallButton();
+    callAPI("getPublicConfig", {}, { retries: 0 }).then((res) => {
+      if (res.status === "ok" && res.data && res.data.PWA_ICON_URL) {
+        applyDynamicPWAManifest(res.data.PWA_ICON_URL, res.data.LOGIN_TITLE || res.data.NAMA_SEKOLAH);
+      }
+    }).catch(() => {});
+  });
+}

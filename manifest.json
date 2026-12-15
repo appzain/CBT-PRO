@@ -1,0 +1,19 @@
+{
+  "name": "CBT TKA PRO",
+  "short_name": "CBT TKA",
+  "description": "Aplikasi Ujian TKA Berbasis Komputer",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#155799",
+  "background_color": "#f1f5f9",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

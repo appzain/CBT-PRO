@@ -160,6 +160,15 @@
                       <input type="number" id="cfg-retention-days" class="form-control form-control-sm" value="60" min="0" />
                       <div class="form-text">Default: <strong>60 hari</strong>. Isi <code>0</code> jika tidak ingin menghapus otomatis.</div>
                     </div>
+                    <div class="mb-3 p-3 bg-light rounded border">
+                      <label class="form-label small fw-semibold">Ikon Aplikasi PWA (Opsional - Upload PNG/JPG/SVG)</label>
+                      <div class="input-group input-group-sm mb-2">
+                        <input type="file" id="cfg-pwa-file" class="form-control" accept="image/*" />
+                        <button type="button" class="btn btn-outline-primary" onclick="uploadPwaIcon()">Upload Ikon</button>
+                      </div>
+                      <input type="text" id="cfg-pwa-icon" class="form-control form-control-sm" placeholder="Kosongkan untuk pakai ikon default (icon.svg)" />
+                      <img id="cfg-pwa-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:56px;" />
+                    </div>
                     <button type="submit" id="btn-save-cfg" class="btn btn-primary fw-bold">
                       <i class="bi bi-save me-1"></i> Simpan Konfigurasi
                     </button>
@@ -496,6 +505,12 @@
           document.getElementById("cfg-ai-groq").value = res.data.AI_GROQ_KEY || "";
           document.getElementById("cfg-ai-deepseek").value = res.data.AI_DEEPSEEK_KEY || "";
           document.getElementById("cfg-retention-days").value = res.data.RETENTION_DAYS !== undefined && res.data.RETENTION_DAYS !== "" ? res.data.RETENTION_DAYS : 60;
+          document.getElementById("cfg-pwa-icon").value = res.data.PWA_ICON_URL || "";
+          if (res.data.PWA_ICON_URL) {
+            const p = document.getElementById("cfg-pwa-preview");
+            p.src = res.data.PWA_ICON_URL;
+            p.classList.remove("d-none");
+          }
         }
       } catch (err) {
         // ignore
@@ -516,7 +531,8 @@
             AI_GEMINI_KEY: document.getElementById("cfg-ai-gemini").value.trim(),
             AI_GROQ_KEY: document.getElementById("cfg-ai-groq").value.trim(),
             AI_DEEPSEEK_KEY: document.getElementById("cfg-ai-deepseek").value.trim(),
-            RETENTION_DAYS: document.getElementById("cfg-retention-days").value.trim() || "60"
+            RETENTION_DAYS: document.getElementById("cfg-retention-days").value.trim() || "60",
+            PWA_ICON_URL: document.getElementById("cfg-pwa-icon").value.trim()
           }
         });
         showToast(res.message, res.status === "ok" ? "success" : "danger");
@@ -526,6 +542,27 @@
         btn.disabled = false;
       }
     });
+
+    async function uploadPwaIcon() {
+      const fi = document.getElementById("cfg-pwa-file");
+      if (!fi.files.length) return showToast("Pilih gambar ikon terlebih dahulu.", "warning");
+      const file = fi.files[0];
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await callAPI("uploadGambarSoal", { image_base64: reader.result, mime_type: file.type });
+          if (res.status !== "ok") throw new Error(res.message);
+          document.getElementById("cfg-pwa-icon").value = res.url;
+          const p = document.getElementById("cfg-pwa-preview");
+          p.src = res.url;
+          p.classList.remove("d-none");
+          showToast("Ikon PWA berhasil diupload ke Drive! Klik Simpan Konfigurasi.", "success");
+        } catch (err) {
+          showToast(err.message, "danger");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
 
     async function clearServerCache() {
       try {

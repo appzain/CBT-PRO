@@ -314,6 +314,7 @@ function getPublicConfigMap() {
     LOGIN_LOGO_URL: full.LOGIN_LOGO_URL || '',
     LOGIN_TITLE: full.LOGIN_TITLE || 'CBT TKA PRO',
     LOGIN_SUBTITLE: full.LOGIN_SUBTITLE || 'Tes Kemampuan Akademik Berbasis Komputer',
+    PWA_ICON_URL: full.PWA_ICON_URL || '',
     DRIVE_FOLDER_SOAL_ID: full.DRIVE_FOLDER_SOAL_ID || '',
     DRIVE_FOLDER_CAPTURE_ID: full.DRIVE_FOLDER_CAPTURE_ID || '',
     AI_DEFAULT_PROVIDER: full.AI_DEFAULT_PROVIDER || 'gemini',
@@ -691,6 +692,8 @@ function syncJawaban(data, isFinish) {
     answers: clientPayload.answers || {},
     ragu: clientPayload.ragu || {},
     tab_switches: Number(clientPayload.tab_switches || 0),
+    current_no: Number(clientPayload.current_no || existingJson.current_no || 1),
+    last_seen: clientPayload.last_seen || new Date().toISOString(),
     manual_scores: existingJson.manual_scores || {}
   };
 
@@ -1144,6 +1147,39 @@ function getMonitoring(data) {
     }
   } catch (e) { /* ignore */ }
 
+  const allSesi = getAllSesiCached();
+  const sesi = allSesi.find(s => String(s.ID_Sesi) === idSesi) || {};
+  const allUsers = sheetToObjects(getSheet(SHEETS.USERS)).filter(u =>
+    String(u.Role).toLowerCase() === 'siswa' && isKelasAllowed(sesi.Target_Kelas, u.Kelas)
+  );
+
+  const jawByUser = {};
+  jawRows.forEach(j => {
+    const uname = String(j.Username);
+    // Prioritaskan Mengerjakan, atau ambil yang terbaru
+    if (!jawByUser[uname] || String(j.Status_Ujian) === 'Mengerjakan') {
+      jawByUser[uname] = j;
+    }
+  });
+
+  const siswaStatus = allUsers.map(u => {
+    const uname = String(u.Username);
+    const j = jawByUser[uname];
+    const jData = j ? safeJsonParse(j.Jawaban_JSON, {}) : {};
+    const statusUjian = j ? String(j.Status_Ujian) : 'Belum';
+    return {
+      username: uname,
+      nama: u.Nama,
+      kelas: u.Kelas,
+      is_online: String(u.Status_Login) === 'LOGIN',
+      status_ujian: statusUjian,
+      current_no: Number(jData.current_no || 0),
+      last_seen: jData.last_seen || (j ? j.Waktu_Mulai : ''),
+      nilai: j ? Number(j.Nilai_Otomatis || 0) : 0,
+      sisa_waktu: j ? Number(j.Sisa_Waktu || 0) : 0
+    };
+  });
+
   return {
     status: 'ok',
     data: {
@@ -1158,6 +1194,7 @@ function getMonitoring(data) {
         waktu_selesai: j.Waktu_Selesai,
         sisa_waktu: Number(j.Sisa_Waktu || 0)
       })),
+      siswa_status: siswaStatus,
       soal: soalList,
       logs: logs
     }

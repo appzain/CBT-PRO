@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <link id="pwa-manifest-link" rel="manifest" href="manifest.json" />
+  <link id="pwa-favicon-link" rel="icon" href="icon.svg" type="image/svg+xml" />
   <title>Portal Guru - CBT TKA PRO</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
@@ -292,6 +295,10 @@
             <i class="bi bi-activity"></i>
             <span class="nav-label">Monitoring & Nilai</span>
           </button>
+          <button type="button" class="sidebar-link" data-section="sec-online" onclick="switchSection('sec-online', 'Monitoring Online (Live 1 Menit)', this); loadOnlineMonitoringTab();">
+            <i class="bi bi-broadcast-pin"></i>
+            <span class="nav-label">Monitoring Online</span>
+          </button>
           <button type="button" class="sidebar-link" data-section="sec-siswa" onclick="switchSection('sec-siswa', 'Data Siswa & Kelas', this); fetchSiswaGuru();">
             <i class="bi bi-people-fill"></i>
             <span class="nav-label">Data Siswa</span>
@@ -330,6 +337,9 @@
           </div>
 
           <div class="d-flex align-items-center gap-2">
+            <button type="button" id="btn-pwa-install" class="btn btn-sm btn-warning fw-bold rounded-pill px-3 d-none" onclick="triggerPWAInstall()">
+              <i class="bi bi-download me-1"></i> Unduh Aplikasi
+            </button>
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 fw-semibold" id="guru-name-badge">
               Guru
             </span>
@@ -513,6 +523,74 @@
                     </tr>
                   </thead>
                   <tbody id="tbody-activity-logs"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION: MONITORING ONLINE (AUTO-REFRESH 1 MENIT) -->
+          <section id="sec-online" class="guru-section d-none">
+            <div class="modern-card p-3 mb-3">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-5">
+                  <select id="online-sesi-select" class="form-select fw-semibold" onchange="fetchOnlineMonitoring()"></select>
+                </div>
+                <div class="col-md-7 text-md-end d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
+                  <span class="badge bg-light text-dark border py-2 px-3" id="online-countdown-badge">
+                    <i class="bi bi-arrow-repeat me-1 text-primary"></i> Auto-refresh: <strong id="online-countdown">60</strong> dtk
+                  </span>
+                  <button class="btn btn-sm btn-outline-secondary rounded-3" id="btn-toggle-autorefresh" onclick="toggleOnlineAutoRefresh()">Pause</button>
+                  <button class="btn btn-sm btn-primary fw-semibold rounded-3" onclick="fetchOnlineMonitoring()">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Refresh Sekarang
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-4">
+                <div class="modern-card p-3 text-center border-start border-warning border-4">
+                  <div class="small text-muted fw-semibold">Sedang Online / Mengerjakan</div>
+                  <div class="fs-3 fw-bold text-warning-emphasis" id="cnt-online-mengerjakan">0</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="modern-card p-3 text-center border-start border-success border-4">
+                  <div class="small text-muted fw-semibold">Sudah Mengerjakan (Selesai)</div>
+                  <div class="fs-3 fw-bold text-success" id="cnt-online-selesai">0</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="modern-card p-3 text-center border-start border-secondary border-4">
+                  <div class="small text-muted fw-semibold">Belum Mengerjakan</div>
+                  <div class="fs-3 fw-bold text-secondary" id="cnt-online-belum">0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="modern-card overflow-hidden">
+              <div class="card-header bg-white py-2 px-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <div class="btn-group btn-group-sm" role="group">
+                  <button type="button" class="btn btn-outline-primary active" onclick="setOnlineFilter('ALL', this)">Semua</button>
+                  <button type="button" class="btn btn-outline-warning" onclick="setOnlineFilter('Mengerjakan', this)">Sedang Mengerjakan</button>
+                  <button type="button" class="btn btn-outline-success" onclick="setOnlineFilter('Selesai', this)">Sudah Mengerjakan</button>
+                  <button type="button" class="btn btn-outline-secondary" onclick="setOnlineFilter('Belum', this)">Belum Mengerjakan</button>
+                </div>
+                <input type="text" id="search-online-siswa" class="form-control form-control-sm w-auto" placeholder="Cari siswa / kelas..." oninput="renderOnlineTable()" />
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Nama Siswa</th>
+                      <th>Kelas</th>
+                      <th>Status</th>
+                      <th>Sedang di Soal</th>
+                      <th>Nilai</th>
+                      <th>Terakhir Sinkron</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-online-monitoring"></tbody>
                 </table>
               </div>
             </div>
@@ -999,6 +1077,9 @@
       document.querySelectorAll(".sidebar-link[data-section]").forEach(b => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
 
+      if (secId !== "sec-online" && typeof stopOnlineRefresh === "function") {
+        stopOnlineRefresh();
+      }
       if (window.innerWidth < 992) toggleSidebar(true);
     }
 
@@ -1099,6 +1180,22 @@
       const opts = sesiList.map(s => `<option value="${escapeHtml(s.ID_Sesi)}">${escapeHtml(s.Nama_Ujian)} (${escapeHtml(s.Token)})</option>`).join("");
       document.getElementById("soal-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
       document.getElementById("mon-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
+      document.getElementById("online-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
+      // Muat ringkasan peserta paket aktif pertama di dashboard
+      const activeSesi = sesiList.find(s => s.Status === "Aktif");
+      if (activeSesi && document.getElementById("stat-total-peserta").textContent === "-") {
+        callAPI("getMonitoring", { id_sesi: activeSesi.ID_Sesi }, { retries: 0 }).then(r => {
+          if (r.status === "ok" && r.data && r.data.siswa_status) {
+            const st = r.data.siswa_status;
+            const selesai = st.filter(x => x.status_ujian === "Selesai").length;
+            const sedang = st.filter(x => x.status_ujian === "Mengerjakan").length;
+            const belum = st.filter(x => x.status_ujian === "Belum").length;
+            document.getElementById("stat-total-peserta").innerHTML =
+              `<span class="text-success">${selesai}</span> / <span class="text-warning">${sedang}</span> / <span class="text-secondary">${belum}</span>` +
+              `<div class="fw-normal text-muted" style="font-size:11px;">Selesai / Online / Belum</div>`;
+          }
+        }).catch(() => {});
+      }
     }
 
     function generateRandomToken() {
@@ -1856,6 +1953,102 @@
       } catch (err) { showToast(err.message, "danger"); }
       finally { btn.disabled = false; }
     });
+
+    // ==================== MONITORING ONLINE (AUTO-REFRESH 1 MENIT) ====================
+    let onlineStatusList = [];
+    let onlineFilter = "ALL";
+    let onlineInterval = null;
+    let onlineCountdown = 60;
+    let onlinePaused = false;
+
+    function loadOnlineMonitoringTab() {
+      if (sesiList.length) fetchOnlineMonitoring();
+      startOnlineRefresh();
+    }
+
+    function startOnlineRefresh() {
+      stopOnlineRefresh();
+      onlineCountdown = 60;
+      onlinePaused = false;
+      document.getElementById("btn-toggle-autorefresh").textContent = "Pause";
+      document.getElementById("online-countdown").textContent = onlineCountdown;
+      onlineInterval = setInterval(() => {
+        if (onlinePaused) return;
+        onlineCountdown--;
+        document.getElementById("online-countdown").textContent = onlineCountdown;
+        if (onlineCountdown <= 0) {
+          onlineCountdown = 60;
+          fetchOnlineMonitoring();
+        }
+      }, 1000);
+    }
+
+    function stopOnlineRefresh() {
+      if (onlineInterval) { clearInterval(onlineInterval); onlineInterval = null; }
+    }
+
+    function toggleOnlineAutoRefresh() {
+      onlinePaused = !onlinePaused;
+      document.getElementById("btn-toggle-autorefresh").textContent = onlinePaused ? "Lanjutkan" : "Pause";
+    }
+
+    function setOnlineFilter(status, btnEl) {
+      onlineFilter = status;
+      btnEl.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+      renderOnlineTable();
+    }
+
+    async function fetchOnlineMonitoring() {
+      const idSesi = document.getElementById("online-sesi-select").value;
+      if (!idSesi) return;
+      onlineCountdown = 60;
+      document.getElementById("online-countdown").textContent = onlineCountdown;
+      try {
+        const res = await callAPI("getMonitoring", { id_sesi: idSesi });
+        if (res.status === "ok" && res.data) {
+          onlineStatusList = res.data.siswa_status || [];
+          document.getElementById("cnt-online-mengerjakan").textContent = onlineStatusList.filter(x => x.status_ujian === "Mengerjakan").length;
+          document.getElementById("cnt-online-selesai").textContent = onlineStatusList.filter(x => x.status_ujian === "Selesai").length;
+          document.getElementById("cnt-online-belum").textContent = onlineStatusList.filter(x => x.status_ujian === "Belum").length;
+          renderOnlineTable();
+        }
+      } catch (err) {
+        showToast("Gagal memuat monitoring online: " + err.message, "danger");
+      }
+    }
+
+    function renderOnlineTable() {
+      const q = document.getElementById("search-online-siswa").value.trim().toLowerCase();
+      const tbody = document.getElementById("tbody-online-monitoring");
+      const filtered = onlineStatusList.filter(s => {
+        const matchF = onlineFilter === "ALL" || s.status_ujian === onlineFilter;
+        const matchQ = !q || String(s.nama).toLowerCase().includes(q) || String(s.username).toLowerCase().includes(q) || String(s.kelas).toLowerCase().includes(q);
+        return matchF && matchQ;
+      });
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data siswa untuk filter ini.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(s => {
+        const badge = s.status_ujian === "Selesai"
+          ? `<span class="badge bg-success">Sudah Mengerjakan</span>`
+          : s.status_ujian === "Mengerjakan"
+            ? `<span class="badge bg-warning text-dark"><i class="bi bi-circle-fill text-success me-1" style="font-size:8px;"></i>Online / Mengerjakan</span>`
+            : `<span class="badge bg-secondary">Belum Mengerjakan</span>`;
+        const noSoal = s.status_ujian === "Mengerjakan" && s.current_no > 0 ? `<span class="badge bg-primary">No. ${s.current_no}</span>` : "-";
+        const lastSeen = s.last_seen ? new Date(s.last_seen).toLocaleTimeString("id-ID") : "-";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(s.nama)}</strong> <div class="small text-muted">${escapeHtml(s.username)}</div></td>
+            <td><span class="badge bg-primary-subtle text-primary">${escapeHtml(s.kelas)}</span></td>
+            <td>${badge}</td>
+            <td>${noSoal}</td>
+            <td class="fw-bold text-primary">${s.status_ujian === "Belum" ? "-" : s.nilai}</td>
+            <td class="small font-monospace">${lastSeen}</td>
+          </tr>`;
+      }).join("");
+    }
   </script>
 </body>
 </html>
