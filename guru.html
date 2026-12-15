@@ -643,6 +643,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <i class="bi bi-broadcast-pin"></i>
             <span class="nav-label">Monitoring Online</span>
           </button>
+          <button type="button" class="sidebar-link" data-section="sec-aktivitas" onclick="switchSection('sec-aktivitas', 'Aktivitas Siswa', this); loadAktivitasTab();">
+            <i class="bi bi-clock-history"></i>
+            <span class="nav-label">Aktivitas Siswa</span>
+          </button>
           <div class="nav-section">Data &amp; Tampilan</div>
           <button type="button" class="sidebar-link" data-section="sec-kelas" onclick="switchSection('sec-kelas', 'Manajemen Kelas & Kartu Siswa', this); loadKelasSection();">
             <i class="bi bi-building"></i>
@@ -1027,6 +1031,67 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             </div>
           </section>
 
+          <!-- SECTION: AKTIVITAS SISWA (LOGIN, SUBMIT, PELANGGARAN) -->
+          <section id="sec-aktivitas" class="guru-section d-none">
+            <div class="page-head">
+              <div>
+                <h6 class="page-head-title">Aktivitas Siswa</h6>
+                <p class="page-head-desc">Riwayat Login, Submit Ujian, dan Pelanggaran siswa. <span id="akt-retention-info" class="text-primary fw-semibold">Otomatis dihapus setelah 60 hari.</span></p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-outline-primary" onclick="fetchActivityLogsGlobal()">
+                  <i class="bi bi-arrow-clockwise"></i> Refresh
+                </button>
+                <button id="btn-del-akt-selected" class="btn btn-sm btn-warning fw-semibold d-none" onclick="deleteSelectedGlobalLogs()">
+                  <i class="bi bi-trash"></i> Hapus Terpilih (<span id="cnt-akt-selected">0</span>)
+                </button>
+                <button id="btn-del-akt-all" class="btn btn-sm btn-danger fw-semibold" onclick="deleteAllGlobalLogs()">
+                  <i class="bi bi-trash3"></i> Hapus Semua
+                </button>
+              </div>
+            </div>
+            <div class="toolbar-panel">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                  <select id="akt-filter-jenis" class="form-select form-select-sm fw-semibold" onchange="renderGlobalActivityLogs()">
+                    <option value="ALL">Semua (Login, Submit &amp; Pelanggaran)</option>
+                    <option value="LOGIN">Login Saja</option>
+                    <option value="SUBMIT">Submit Ujian Saja</option>
+                    <option value="PELANGGARAN">Pelanggaran Saja</option>
+                  </select>
+                </div>
+                <div class="col-md-5">
+                  <div class="input-with-icon">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="akt-search" class="form-control form-control-sm" placeholder="Cari nama siswa / username / ujian..." oninput="renderGlobalActivityLogs()" />
+                  </div>
+                </div>
+                <div class="col-md-3 text-md-end small text-muted">
+                  Total tampil: <strong id="akt-total-count">0</strong> log
+                </div>
+              </div>
+            </div>
+            <div class="modern-card overflow-hidden">
+              <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width:36px;"><input type="checkbox" class="form-check-input" id="chk-akt-all" onchange="toggleAllGlobalLogs(this.checked)" /></th>
+                      <th style="width:52px;">No</th>
+                      <th style="width:175px;">Tanggal &amp; Jam</th>
+                      <th>Siswa</th>
+                      <th>Sesi Ujian</th>
+                      <th>Aktivitas</th>
+                      <th>Detail</th>
+                      <th class="text-end" style="width:70px;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-global-aktivitas"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
           <!-- SECTION: MANAJEMEN KELAS & KARTU SISWA -->
           <section id="sec-kelas" class="guru-section d-none">
             <div class="modern-card p-3 mb-3">
@@ -1235,13 +1300,26 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               </div>
             </div>
             <div class="row g-2 mb-2">
-              <div class="col-6">
+              <div class="col-4">
                 <label class="form-label small fw-semibold">Durasi (Menit)</label>
                 <input type="number" id="sesi-durasi" class="form-control" value="90" min="5" required />
               </div>
-              <div class="col-6">
-                <label class="form-label small fw-semibold">Interval Capture (Detik)</label>
-                <input type="number" id="sesi-capture" class="form-control" value="60" min="15" required />
+              <div class="col-4">
+                <label class="form-label small fw-semibold">Akses Foto Kamera</label>
+                <select id="sesi-akses-foto" class="form-select" onchange="toggleIntervalCaptureField()">
+                  <option value="1">Aktif (Foto)</option>
+                  <option value="0">Tidak Aktif</option>
+                </select>
+              </div>
+              <div class="col-4" id="wrap-sesi-capture">
+                <label class="form-label small fw-semibold">Interval Capture</label>
+                <select id="sesi-capture" class="form-select">
+                  <option value="30">30 Detik</option>
+                  <option value="60" selected>60 Detik</option>
+                  <option value="90">90 Detik</option>
+                  <option value="120">120 Detik</option>
+                  <option value="180">180 Detik</option>
+                </select>
               </div>
             </div>
             <div class="row g-2 mb-2">
@@ -1747,6 +1825,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       "sec-soal": "Kelola soal PG, PGK, Benar/Salah, menjodohkan, isian, dan uraian",
       "sec-monitoring": "Pantau progres peserta, foto capture, log aktivitas, dan koreksi uraian",
       "sec-online": "Pantau siswa yang sedang mengerjakan secara langsung (auto-refresh 1 menit)",
+      "sec-aktivitas": "Log Login, Submit Ujian, dan Pelanggaran siswa (hapus otomatis default 60 hari)",
       "sec-siswa": "Tambah, cari, atau impor data siswa dari Excel",
       "sec-login-ui": "Atur logo, nama sekolah, dan teks halaman login siswa"
     };
@@ -2035,7 +2114,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div>Selesai: <strong>${formatJadwal(s.Waktu_Selesai)}</strong></div>
           </td>
           <td>${s.Durasi_Menit} mnt</td>
-          <td>${s.Interval_Capture_Detik} dtk</td>
+          <td>${Number(s.Interval_Capture_Detik) > 0 ? s.Interval_Capture_Detik + " dtk" : '<span class="badge bg-secondary-subtle text-secondary">Nonaktif</span>'}</td>
           <td class="small">Soal: ${s.Acak_Soal ? "Ya" : "Tidak"}<br>Opsi: ${s.Acak_Opsi ? "Ya" : "Tidak"}</td>
           <td><span class="status-pill ${s.Status === "Aktif" ? "is-online" : "is-offline"}"><span class="dot"></span>${escapeHtml(s.Status)}</span></td>
           <td class="text-end">
@@ -2075,6 +2154,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("sesi-token").value = tok;
     }
 
+    function toggleIntervalCaptureField() {
+      const aktif = document.getElementById("sesi-akses-foto").value === "1";
+      const wrap = document.getElementById("wrap-sesi-capture");
+      const sel = document.getElementById("sesi-capture");
+      if (wrap) wrap.style.display = aktif ? "" : "none";
+      if (sel) sel.disabled = !aktif;
+    }
+
     function openSesiModal(sesi = null) {
       document.getElementById("modal-sesi-title").textContent = sesi ? "Edit Sesi Ujian" : "Buat Sesi Ujian Baru";
       document.getElementById("sesi-id").value = sesi ? sesi.ID_Sesi : "";
@@ -2087,7 +2174,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("sesi-mulai").value = sesi && sesi.Waktu_Mulai ? String(sesi.Waktu_Mulai).slice(0, 16) : "";
       document.getElementById("sesi-selesai").value = sesi && sesi.Waktu_Selesai ? String(sesi.Waktu_Selesai).slice(0, 16) : "";
       document.getElementById("sesi-durasi").value = sesi ? sesi.Durasi_Menit : 90;
-      document.getElementById("sesi-capture").value = sesi ? sesi.Interval_Capture_Detik : 60;
+      const capVal = (sesi && sesi.Interval_Capture_Detik !== undefined && sesi.Interval_Capture_Detik !== "") ? Number(sesi.Interval_Capture_Detik) : 60;
+      document.getElementById("sesi-akses-foto").value = capVal > 0 ? "1" : "0";
+      const capSelect = document.getElementById("sesi-capture");
+      const allowedCap = ["30", "60", "90", "120", "180"];
+      capSelect.value = (capVal > 0 && allowedCap.includes(String(capVal))) ? String(capVal) : "60";
+      toggleIntervalCaptureField();
       document.getElementById("sesi-max-percobaan").value = sesi && sesi.Max_Percobaan !== undefined ? sesi.Max_Percobaan : 1;
       document.getElementById("sesi-max-pelanggaran").value = sesi && sesi.Max_Pelanggaran !== undefined ? sesi.Max_Pelanggaran : 3;
       document.getElementById("sesi-pass-pembahasan").value = sesi ? (sesi.Password_Pembahasan || "") : "";
@@ -2111,7 +2203,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           Waktu_Mulai: document.getElementById("sesi-mulai").value || "",
           Waktu_Selesai: document.getElementById("sesi-selesai").value || "",
           Durasi_Menit: Number(document.getElementById("sesi-durasi").value),
-          Interval_Capture_Detik: Number(document.getElementById("sesi-capture").value),
+          Interval_Capture_Detik: document.getElementById("sesi-akses-foto").value === "1" ? Number(document.getElementById("sesi-capture").value || 60) : 0,
           Max_Percobaan: Number(document.getElementById("sesi-max-percobaan").value || 0),
           Max_Pelanggaran: Number(document.getElementById("sesi-max-pelanggaran").value || 0),
           Password_Pembahasan: document.getElementById("sesi-pass-pembahasan").value.trim(),
@@ -2696,26 +2788,57 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       } catch (err) { showToast("Gagal memuat monitoring: " + err.message, "danger"); }
     }
 
+    function getPhotosForAttempt(peserta) {
+      if (!peserta) return [];
+      const idSesi = document.getElementById("mon-sesi-select").value;
+      const targetLog = String(peserta.id_log || "");
+      const startMs = peserta.waktu_mulai ? new Date(peserta.waktu_mulai).getTime() : NaN;
+      const endMs = peserta.waktu_selesai ? new Date(peserta.waktu_selesai).getTime() : NaN;
+      const sameUserAttempts = (monitoringData.peserta || [])
+        .filter(x => String(x.username) === String(peserta.username) && x.waktu_mulai)
+        .map(x => ({ id_log: String(x.id_log), start: new Date(x.waktu_mulai).getTime() }))
+        .sort((a, b) => a.start - b.start);
+      const myIdx = sameUserAttempts.findIndex(x => x.id_log === targetLog);
+      const nextStartMs = (myIdx >= 0 && myIdx + 1 < sameUserAttempts.length) ? sameUserAttempts[myIdx + 1].start : NaN;
+
+      return captureList.filter(c => {
+        if (String(c.ID_Sesi) !== String(idSesi)) return false;
+        if (c.ID_Log && String(c.ID_Log).trim() !== "") {
+          return String(c.ID_Log).trim() === targetLog;
+        }
+        if (String(c.Username) !== String(peserta.username)) return false;
+        const t = new Date(c.Timestamp).getTime();
+        if (!isNaN(t) && !isNaN(startMs)) {
+          if (t < startMs - 5000) return false;
+          if (!isNaN(endMs) && t > endMs + 5000) return false;
+          if (isNaN(endMs) && !isNaN(nextStartMs) && t >= nextStartMs) return false;
+        }
+        return true;
+      });
+    }
+
     function renderMonitoringTable() {
       const tbody = document.getElementById("tbody-monitoring");
       const list = monitoringData.peserta || [];
       if (!list.length) { tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada siswa yang mengerjakan sesi ini.</td></tr>`; return; }
-      const capCountMap = {};
-      captureList.forEach(c => { const u = String(c.Username); capCountMap[u] = (capCountMap[u] || 0) + 1; });
 
       tbody.innerHTML = list.map((p, idx) => {
-        const cCount = capCountMap[String(p.username)] || 0;
+        const cCount = getPhotosForAttempt(p).length;
+        const waktuInfo = p.waktu_mulai ? new Date(p.waktu_mulai).toLocaleString("id-ID", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
         return `
         <tr>
           <td class="text-muted fw-semibold">${idx + 1}</td>
           <td class="fw-semibold">${escapeHtml(p.username)}</td>
-          <td>${escapeHtml(p.nama_siswa)}</td>
+          <td>
+            <div>${escapeHtml(p.nama_siswa)}</div>
+            ${waktuInfo ? `<div class="text-muted" style="font-size:11px;">Mulai: ${waktuInfo}</div>` : ""}
+          </td>
           <td><span class="status-pill ${p.status === "Selesai" ? "is-online" : "is-warning"}"><span class="dot"></span>${escapeHtml(p.status)}</span></td>
           <td><span class="badge ${(p.jawaban.tab_switches || 0) > 0 ? "bg-danger" : "bg-light text-dark border"}">${p.jawaban.tab_switches || 0}x</span></td>
           <td class="font-monospace">${formatTimeHMS(p.sisa_waktu)}</td>
           <td class="fw-bold fs-6">${p.nilai}</td>
           <td class="text-end text-nowrap">
-            <button class="btn btn-sm btn-outline-info me-1" onclick="openGaleriSiswa('${escapeHtml(p.username)}', '${escapeHtml(p.nama_siswa)}')" title="Lihat Galeri Foto Capture">
+            <button class="btn btn-sm btn-outline-info me-1" onclick="openGaleriSiswa('${escapeHtml(p.id_log)}')" title="Lihat Galeri Foto Capture Sesi Ini">
               <i class="bi bi-images"></i> <span class="badge bg-info text-dark">${cCount}</span>
             </button>
             <button class="btn btn-sm btn-outline-primary" onclick="openKoreksiModal('${p.id_log}')"><i class="bi bi-check2-square me-1"></i>Koreksi Uraian</button>
@@ -2751,13 +2874,18 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       } catch (err) { showToast(err.message, "danger"); }
     }
 
+    let activeGaleriAttempt = null;
     let activeGaleriUsername = "";
     let activeGaleriNama = "";
 
-    function openGaleriSiswa(username, nama) {
-      activeGaleriUsername = username;
-      activeGaleriNama = nama;
-      document.getElementById("galeri-siswa-title").textContent = `${nama} (${username})`;
+    function openGaleriSiswa(idLog) {
+      const peserta = (monitoringData.peserta || []).find(p => String(p.id_log) === String(idLog));
+      if (!peserta) return;
+      activeGaleriAttempt = peserta;
+      activeGaleriUsername = peserta.username;
+      activeGaleriNama = peserta.nama_siswa;
+      const wkt = peserta.waktu_mulai ? " • " + new Date(peserta.waktu_mulai).toLocaleString("id-ID") : "";
+      document.getElementById("galeri-siswa-title").textContent = `${peserta.nama_siswa} (${peserta.username})${wkt}`;
       renderGaleriModalGrid();
       bootstrap.Modal.getOrCreateInstance(document.getElementById("modalGaleriSiswa")).show();
     }
@@ -2765,12 +2893,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     function renderGaleriModalGrid() {
       const grid = document.getElementById("galeri-modal-grid");
       document.getElementById("chk-cap-all").checked = false;
-      const photos = captureList.filter(c => String(c.Username) === String(activeGaleriUsername));
+      const photos = getPhotosForAttempt(activeGaleriAttempt);
       document.getElementById("btn-del-cap-all").classList.toggle("d-none", photos.length === 0);
       updateCaptureDeleteBtn();
 
       if (!photos.length) {
-        grid.innerHTML = `<div class="col-12 text-center text-muted py-4">Belum ada foto capture untuk siswa ini.</div>`;
+        grid.innerHTML = `<div class="col-12 text-center text-muted py-4">Belum ada foto capture untuk sesi &amp; waktu ujian ini.</div>`;
         return;
       }
 
@@ -2817,12 +2945,21 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     async function deleteAllCapturesForUser() {
       const idSesi = document.getElementById("mon-sesi-select").value;
-      if (!confirm(`Hapus SEMUA foto capture milik ${activeGaleriNama} dari Google Drive & Log?`)) return;
+      if (!activeGaleriAttempt) return;
+      if (!confirm(`Hapus SEMUA foto capture milik ${activeGaleriNama} pada sesi & waktu ujian ini?`)) return;
       const btn = document.getElementById("btn-del-cap-all"); btn.disabled = true;
       try {
-        const res = await callAPI("deleteCapturesBatch", { delete_all_for_user: true, id_sesi: idSesi, username: activeGaleriUsername });
+        const res = await callAPI("deleteCapturesBatch", {
+          delete_all_for_user: true,
+          id_sesi: idSesi,
+          id_log: activeGaleriAttempt.id_log,
+          username: activeGaleriUsername,
+          waktu_mulai: activeGaleriAttempt.waktu_mulai || "",
+          waktu_selesai: activeGaleriAttempt.waktu_selesai || ""
+        });
         if (res.status !== "ok") throw new Error(res.message);
-        captureList = captureList.filter(c => String(c.Username) !== String(activeGaleriUsername));
+        const delUrls = new Set(getPhotosForAttempt(activeGaleriAttempt).map(p => String(p.URL_Foto_Drive)));
+        captureList = captureList.filter(c => !delUrls.has(String(c.URL_Foto_Drive)));
         showToast(res.message, "success");
         renderGaleriModalGrid();
         renderMonitoringTable();
@@ -2854,6 +2991,137 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           </tr>
         `;
       }).join("");
+    }
+
+    // ==================== AKTIVITAS SISWA (LOGIN, SUBMIT, PELANGGARAN) ====================
+    let globalActivityLogs = [];
+
+    function loadAktivitasTab() { fetchActivityLogsGlobal(); }
+
+    async function fetchActivityLogsGlobal() {
+      try {
+        const res = await callAPI("getActivityLogs", {});
+        if (res.status !== "ok") throw new Error(res.message);
+        globalActivityLogs = res.data || [];
+        const days = res.retention_days !== undefined ? Number(res.retention_days) : 60;
+        const infoEl = document.getElementById("akt-retention-info");
+        if (infoEl) {
+          infoEl.textContent = days > 0 ? `Otomatis dihapus setelah ${days} hari.` : `Hapus otomatis nonaktif.`;
+        }
+        renderGlobalActivityLogs();
+      } catch (err) { showToast("Gagal memuat aktivitas siswa: " + err.message, "danger"); }
+    }
+
+    function getGlobalLogKey(l) {
+      return `${l.Timestamp}||${l.Username}||${l.Aksi}`;
+    }
+
+    function renderGlobalActivityLogs() {
+      const tbody = document.getElementById("tbody-global-aktivitas");
+      const jenis = document.getElementById("akt-filter-jenis").value;
+      const q = (document.getElementById("akt-search").value || "").trim().toLowerCase();
+      document.getElementById("chk-akt-all").checked = false;
+
+      const filtered = globalActivityLogs.filter(l => {
+        const aksi = String(l.Aksi || "").toUpperCase();
+        if (jenis === "LOGIN" && aksi !== "LOGIN") return false;
+        if (jenis === "SUBMIT" && !aksi.includes("SUBMIT") && !aksi.includes("SELESAI")) return false;
+        if (jenis === "PELANGGARAN" && !aksi.includes("PINDAH_TAB") && !aksi.includes("PELANGGARAN")) return false;
+        if (q) {
+          const hay = `${l.Nama_Siswa} ${l.Username} ${l.Nama_Ujian} ${l.Detail}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("akt-total-count").textContent = filtered.length;
+      document.getElementById("btn-del-akt-all").classList.toggle("d-none", globalActivityLogs.length === 0);
+      updateGlobalLogDeleteBtn();
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada data aktivitas Login, Submit, atau Pelanggaran.</td></tr>`;
+        return;
+      }
+
+      const total = filtered.length;
+      tbody.innerHTML = filtered.map((l, idx) => {
+        const noFromBottom = total - idx;
+        const aksi = String(l.Aksi || "").toUpperCase();
+        let badgeCls = "bg-primary";
+        let labelAksi = l.Aksi;
+        if (aksi === "LOGIN") { badgeCls = "bg-primary"; labelAksi = "LOGIN"; }
+        else if (aksi.includes("PELANGGARAN") || aksi.includes("PINDAH_TAB")) { badgeCls = "bg-danger"; }
+        else if (aksi.includes("SUBMIT") || aksi.includes("SELESAI")) { badgeCls = "bg-success"; }
+
+        const dt = l.Timestamp ? new Date(l.Timestamp).toLocaleString("id-ID", {
+          day: "2-digit", month: "2-digit", year: "numeric",
+          hour: "2-digit", minute: "2-digit", second: "2-digit"
+        }) : "-";
+        const keyEnc = encodeURIComponent(getGlobalLogKey(l));
+
+        return `
+          <tr>
+            <td><input type="checkbox" class="form-check-input chk-akt-item" value="${keyEnc}" onchange="updateGlobalLogDeleteBtn()" /></td>
+            <td class="text-muted fw-semibold">${noFromBottom}</td>
+            <td class="small font-monospace text-nowrap">${dt}</td>
+            <td class="small"><strong>${escapeHtml(l.Nama_Siswa)}</strong> <span class="text-muted">(${escapeHtml(l.Username)})</span></td>
+            <td class="small">${escapeHtml(l.Nama_Ujian || "-")}</td>
+            <td><span class="badge ${badgeCls}">${escapeHtml(labelAksi)}</span></td>
+            <td class="small">${escapeHtml(l.Detail)}</td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteSingleGlobalLog('${keyEnc}')" title="Hapus Log"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function toggleAllGlobalLogs(checked) {
+      document.querySelectorAll(".chk-akt-item").forEach(cb => { cb.checked = checked; });
+      updateGlobalLogDeleteBtn();
+    }
+
+    function updateGlobalLogDeleteBtn() {
+      const cnt = document.querySelectorAll(".chk-akt-item:checked").length;
+      document.getElementById("cnt-akt-selected").textContent = cnt;
+      document.getElementById("btn-del-akt-selected").classList.toggle("d-none", cnt === 0);
+    }
+
+    async function deleteSelectedGlobalLogs() {
+      const keys = Array.from(document.querySelectorAll(".chk-akt-item:checked")).map(cb => decodeURIComponent(cb.value));
+      if (!keys.length) return;
+      if (!confirm(`Hapus ${keys.length} log aktivitas terpilih?`)) return;
+      try {
+        const res = await callAPI("deleteActivityLogs", { keys });
+        if (res.status !== "ok") throw new Error(res.message);
+        const keySet = new Set(keys);
+        globalActivityLogs = globalActivityLogs.filter(l => !keySet.has(getGlobalLogKey(l)));
+        showToast(res.message, "success");
+        renderGlobalActivityLogs();
+      } catch (err) { showToast(err.message, "danger"); }
+    }
+
+    async function deleteSingleGlobalLog(keyEnc) {
+      const key = decodeURIComponent(keyEnc);
+      if (!confirm("Hapus log aktivitas ini?")) return;
+      try {
+        const res = await callAPI("deleteActivityLogs", { keys: [key] });
+        if (res.status !== "ok") throw new Error(res.message);
+        globalActivityLogs = globalActivityLogs.filter(l => getGlobalLogKey(l) !== key);
+        showToast(res.message, "success");
+        renderGlobalActivityLogs();
+      } catch (err) { showToast(err.message, "danger"); }
+    }
+
+    async function deleteAllGlobalLogs() {
+      if (!confirm("Hapus SEMUA log aktivitas Login, Submit, dan Pelanggaran siswa?")) return;
+      try {
+        const res = await callAPI("deleteActivityLogs", { delete_all: true });
+        if (res.status !== "ok") throw new Error(res.message);
+        globalActivityLogs = [];
+        showToast(res.message, "success");
+        renderGlobalActivityLogs();
+      } catch (err) { showToast(err.message, "danger"); }
     }
 
     function exportNilaiCSV() {
@@ -2963,7 +3231,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         generatedAIList = res.data || [];
         document.getElementById("ai-preview-count").textContent = `${generatedAIList.length} Soal Berhasil Dibuat AI`;
         document.getElementById("ai-preview-list").innerHTML = generatedAIList.map((s, i) => `
-          <div class="p-2 mb-2 bg-light border rounded"><strong>#${i + 1} [${escapeHtml(s.Tipe_Soal)}]</strong> ${escapeHtml(String(s.Pertanyaan_HTML || "").slice(0, 140))}...<div class="text-success small">Kunci: ${escapeHtml(JSON.stringify(s.Kunci_Jawaban_JSON))}</div></div>`).join("");
+          <div class="p-2 mb-2 bg-light border rounded">
+            <strong>#${i + 1} [${escapeHtml(s.Tipe_Soal)}]</strong> ${escapeHtml(String(s.Pertanyaan_HTML || "").slice(0, 140))}...
+            <div class="text-success small">Kunci: ${escapeHtml(JSON.stringify(s.Kunci_Jawaban_JSON))}</div>
+            <div class="text-muted small mt-1"><strong>Pembahasan:</strong> ${s.Pembahasan_HTML ? escapeHtml(String(s.Pembahasan_HTML).replace(/<[^>]+>/g, " ").slice(0, 180)) : '<span class="text-danger">(kosong)</span>'}</div>
+          </div>`).join("");
         document.getElementById("ai-preview-area").classList.remove("d-none");
       } catch (err) { showToast(err.message, "danger"); }
       finally { btn.disabled = false; btn.innerHTML = `<i class="bi bi-magic me-1"></i> Generate Soal Sekarang`; }

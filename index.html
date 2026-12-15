@@ -7,6 +7,7 @@
   <link id="pwa-manifest-link" rel="manifest" href="manifest.json" />
   <link id="pwa-favicon-link" rel="icon" href="icon.svg" type="image/svg+xml" />
   <title>Ujian TKA - Computer Based Test</title>
+  <script>if(sessionStorage.getItem("CBT_SISWA_AUTH"))document.documentElement.classList.add("has-session");</script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,6 +24,7 @@
       --soal-font-size: 15.5px;
     }
     * { box-sizing: border-box; }
+    .has-session #login-screen { display: none !important; }
     body {
       background-color: var(--tka-bg);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -640,7 +642,7 @@
           <div class="rounded-3 p-3 mb-4" style="background:#fef2f2; border:1px solid #fecaca;">
             <div class="fw-bold text-danger small mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Info Peringatan:</div>
             <ul class="small text-dark ps-3 mb-2">
-              <li>Kamera (Webcam) <strong>AKTIF</strong> selama ujian berlangsung.</li>
+              <li id="konf-info-kamera">Kamera (Webcam) <strong>AKTIF</strong> selama ujian berlangsung.</li>
               <li><strong>Dilarang</strong> keluar dari mode layar penuh atau berpindah tab/aplikasi lain.</li>
             </ul>
             <div class="bg-white border border-danger rounded-3 p-2 text-center text-danger fw-bold small" id="konf-peringatan-batas">
@@ -989,7 +991,7 @@
     if (location.pathname.endsWith("/index.html")) {
       history.replaceState(null, "", location.pathname.slice(0, -10) + location.search + location.hash);
     }
-    let studentAuth = null;
+    let studentAuth = JSON.parse(sessionStorage.getItem("CBT_SISWA_AUTH") || "null");
     let pendingSessionId = null;
     let examState = { user: null, sesi: null, soalList: [], answers: {}, ragu: {}, tabSwitches: 0, sisaWaktu: 0, dirty: false };
     let currentIndex = 0;
@@ -1000,7 +1002,11 @@
     let isSubmitting = false;
     let antiCheatBound = false;
 
-    // ==================== BRANDING LOGIN ====================
+    // ==================== BRANDING LOGIN & RESTORE SESSION ====================
+    if (studentAuth && studentAuth.user) {
+      if (studentAuth.config) applyLoginBranding(studentAuth.config);
+      showDashboard();
+    }
     (async function loadLoginBranding() {
       try {
         const res = await callAPI("getPublicConfig", {}, { retries: 1 });
@@ -1034,6 +1040,7 @@
         const res = await callAPI("loginSiswa", { username, password, session_token: savedSessionToken });
         if (res.status !== "ok") throw new Error(res.message || "Login gagal.");
         studentAuth = res.data;
+        sessionStorage.setItem("CBT_SISWA_AUTH", JSON.stringify(studentAuth));
         localStorage.setItem(`CBT_SESS_TOKEN_${studentAuth.user.username}`, studentAuth.user.session_token);
         if (studentAuth.config) applyLoginBranding(studentAuth.config);
         showDashboard();
@@ -1150,6 +1157,7 @@
     async function logoutSiswa() {
       try { if (studentAuth) await callAPI("logoutSiswa", { username: studentAuth.user.username }, { retries: 1 }); } catch (e) {}
       if (studentAuth) localStorage.removeItem(`CBT_SESS_TOKEN_${studentAuth.user.username}`);
+      sessionStorage.removeItem("CBT_SISWA_AUTH");
       location.reload();
     }
 
@@ -1171,6 +1179,13 @@
       document.getElementById("konf-peringatan-batas").textContent = maxPel > 0
         ? `Maksimal ${maxPel}x Pelanggaran = Ujian Dihentikan & Terkirim Otomatis!`
         : `Melanggar = Aktivitas Dicatat di Log Pengawas!`;
+      const camInfoEl = document.getElementById("konf-info-kamera");
+      if (camInfoEl) {
+        const camOn = sesi.akses_foto !== false && Number(sesi.interval_capture ?? 60) > 0;
+        camInfoEl.innerHTML = camOn
+          ? `Kamera (Webcam) <strong>AKTIF</strong> selama ujian berlangsung.`
+          : `Kamera (Webcam) <strong>TIDAK AKTIF</strong> pada sesi ujian ini.`;
+      }
       new bootstrap.Modal(document.getElementById("modalKonfirmasiUjian")).show();
     }
 
@@ -1178,7 +1193,12 @@
       const btn = document.getElementById("btn-mulai-konfirmasi");
       btn.disabled = true; btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Memuat...`;
       try {
-        await initWebcam();
+        const previewSesi = (studentAuth.active_sessions || []).find(s => s.id_sesi === pendingSessionId);
+        const needCam = !previewSesi || (previewSesi.akses_foto !== false && Number(previewSesi.interval_capture ?? 60) > 0);
+        if (needCam) await initWebcam();
+        else {
+          if (webcamStream) { webcamStream.getTracks().forEach(t => t.stop()); webcamStream = null; }
+        }
         const res = await callAPI("mulaiUjianSiswa", { username: studentAuth.user.username, id_sesi: pendingSessionId });
         if (res.status !== "ok") throw new Error(res.message);
         const { sesi, progress, soal } = res.data;
@@ -1272,6 +1292,7 @@
       const serverTab = (progress.jawaban_json && progress.jawaban_json.tab_switches) || 0;
       examState = {
         user, sesi, config: config || {}, soalList,
+        idLog: progress.id_log || "",
         answers: (localSaved && localSaved.answers) ? { ...serverAnswers, ...localSaved.answers } : serverAnswers,
         ragu: (localSaved && localSaved.ragu) ? { ...serverRagu, ...localSaved.ragu } : serverRagu,
         tabSwitches: Math.max(serverTab, (localSaved && localSaved.tabSwitches) || 0),
@@ -1299,7 +1320,10 @@
       goSoal(0);
       startTimer();
       scheduleNextSync();
-      startCaptureLoop();
+      const camEnabled = Number(examState.sesi.interval_capture) > 0;
+      const camVideo = document.getElementById("webcam-video");
+      if (camVideo) camVideo.classList.toggle("d-none", !camEnabled);
+      if (camEnabled) startCaptureLoop();
       setupAntiCheat();
     }
 
@@ -1359,7 +1383,9 @@
     }
 
     function startCaptureLoop() {
-      const intervalSec = Math.max(15, Number(examState.sesi.interval_capture || 60));
+      const rawCap = Number(examState.sesi.interval_capture);
+      if (!rawCap || rawCap <= 0) return;
+      const intervalSec = Math.max(15, rawCap);
       setTimeout(() => {
         captureAndUpload();
         captureInterval = setInterval(captureAndUpload, intervalSec * 1000);
@@ -1374,7 +1400,7 @@
       canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
       try {
         await callAPI("uploadCapture", {
-          id_sesi: examState.sesi.id_sesi, username: examState.user.username,
+          id_sesi: examState.sesi.id_sesi, id_log: examState.idLog || "", username: examState.user.username,
           nama: examState.user.nama, image_base64: canvas.toDataURL("image/jpeg", 0.5)
         }, { retries: 1 });
       } catch (e) {}
@@ -1707,6 +1733,7 @@
         nilai: nilai, waktu_selesai: new Date().toISOString(),
         has_pembahasan_password: Boolean(sesiMeta.has_pembahasan_password)
       });
+      sessionStorage.setItem("CBT_SISWA_AUTH", JSON.stringify(studentAuth));
       showDashboard();
     }
 

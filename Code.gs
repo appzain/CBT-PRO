@@ -25,7 +25,7 @@ const HEADERS = {
   Bank_Soal: ['ID_Soal', 'ID_Sesi', 'Nomor', 'Tipe_Soal', 'Pertanyaan_HTML', 'URL_Gambar', 'Opsi_JSON', 'Kunci_Jawaban_JSON', 'Bobot', 'Pembahasan_HTML'],
   Sesi_Ujian: ['ID_Sesi', 'Nama_Ujian', 'Mapel', 'Token', 'Durasi_Menit', 'Waktu_Mulai', 'Waktu_Selesai', 'Status', 'Interval_Capture_Detik', 'Acak_Soal', 'Acak_Opsi', 'Pembuat_Guru', 'Target_Kelas', 'Max_Percobaan', 'Password_Pembahasan', 'Max_Pelanggaran'],
   Jawaban_Siswa: ['ID_Log', 'ID_Sesi', 'Username', 'Nama_Siswa', 'Jawaban_JSON', 'Nilai_Otomatis', 'Status_Ujian', 'Waktu_Mulai', 'Waktu_Selesai', 'Sisa_Waktu'],
-  Log_Capture: ['Timestamp', 'ID_Sesi', 'Username', 'Nama_Siswa', 'URL_Foto_Drive'],
+  Log_Capture: ['Timestamp', 'ID_Sesi', 'Username', 'Nama_Siswa', 'URL_Foto_Drive', 'ID_Log'],
   Log_Aktivitas: ['Timestamp', 'ID_Sesi', 'Username', 'Nama_Siswa', 'Aksi', 'Detail'],
   Config: ['Key', 'Value']
 };
@@ -124,6 +124,10 @@ function doPost(e) {
         return jsonResponse(getCaptures(data));
       case 'deleteCapturesBatch':
         return jsonResponse(withLock(() => deleteCapturesBatch(data)));
+      case 'getActivityLogs':
+        return jsonResponse(getActivityLogs(data));
+      case 'deleteActivityLogs':
+        return jsonResponse(withLock(() => deleteActivityLogs(data)));
       case 'saveManualGrade':
         return jsonResponse(withLock(() => saveManualGrade(data)));
 
@@ -260,6 +264,10 @@ function setupDatabase() {
       }
     });
   }
+  const capSheetInit = ss.getSheetByName(SHEETS.LOG_CAPTURE);
+  if (capSheetInit && capSheetInit.getLastColumn() < 6) {
+    capSheetInit.getRange(1, 6).setValue('ID_Log').setFontWeight('bold').setBackground('#e2e8f0');
+  }
 
   // Seed default Config jika kosong
   const configSheet = ss.getSheetByName(SHEETS.CONFIG);
@@ -290,7 +298,7 @@ function setupDatabase() {
 function authorizeAllPermissions() {
   SpreadsheetApp.getActiveSpreadsheet().getName();
   DriveApp.getRootFolder().getName();
-  UrlFetchApp.getRequest('https://www.google.com');
+  UrlFetchApp.fetch('https://www.google.com', { muteHttpExceptions: true });
   ScriptApp.getProjectTriggers();
   Logger.log('Semua izin berhasil diberikan!');
 }
@@ -447,6 +455,7 @@ function loginSiswa(data) {
     usersSheet.getRange(user._rowIndex, 7).setValue('LOGIN');
     usersSheet.getRange(user._rowIndex, 8).setValue(sessionToken);
   }
+  appendActivityLog('', username, user.Nama, 'LOGIN', 'Login siswa (' + (user.Kelas || '-') + ')');
 
   // 3. Ambil Daftar Ujian Aktif & History Nilai Siswa
   const allSesi = getAllSesiCached();
@@ -467,6 +476,9 @@ function loginSiswa(data) {
       if (ongoing) statusPengerjaan = 'Mengerjakan';
       else if (maxPercobaan > 0 && finishedCount >= maxPercobaan) statusPengerjaan = 'Selesai';
 
+      const sesiCapRaw = (s.Interval_Capture_Detik !== '' && s.Interval_Capture_Detik !== undefined)
+        ? Number(s.Interval_Capture_Detik)
+        : 60;
       return {
         id_sesi: s.ID_Sesi,
         nama_ujian: s.Nama_Ujian,
@@ -475,6 +487,8 @@ function loginSiswa(data) {
         jumlah_soal: getSoalBySesiCached(s.ID_Sesi).length,
         waktu_mulai: s.Waktu_Mulai || '',
         waktu_selesai: s.Waktu_Selesai || '',
+        akses_foto: sesiCapRaw > 0,
+        interval_capture: sesiCapRaw,
         max_percobaan: maxPercobaan,
         attempt_count: finishedCount,
         max_pelanggaran: Number(s.Max_Pelanggaran || 0),
@@ -598,7 +612,8 @@ function mulaiUjianSiswa(data) {
         nama_ujian: sesi.Nama_Ujian,
         mapel: sesi.Mapel,
         durasi_menit: Number(sesi.Durasi_Menit),
-        interval_capture: Number(sesi.Interval_Capture_Detik || 60),
+        akses_foto: ((sesi.Interval_Capture_Detik !== '' && sesi.Interval_Capture_Detik !== undefined) ? Number(sesi.Interval_Capture_Detik) : 60) > 0,
+        interval_capture: (sesi.Interval_Capture_Detik !== '' && sesi.Interval_Capture_Detik !== undefined) ? Number(sesi.Interval_Capture_Detik) : 60,
         acak_soal: sesi.Acak_Soal === true || String(sesi.Acak_Soal).toUpperCase() === 'TRUE',
         acak_opsi: sesi.Acak_Opsi === true || String(sesi.Acak_Opsi).toUpperCase() === 'TRUE',
         max_pelanggaran: Number(sesi.Max_Pelanggaran || 0)
@@ -732,6 +747,7 @@ function syncJawaban(data, isFinish) {
       usersSheet.getRange(u._rowIndex, 7).setValue('LOGOUT');
       usersSheet.getRange(u._rowIndex, 8).setValue('');
     }
+    appendActivityLog(idSesi, username, row.Nama_Siswa, 'SUBMIT_UJIAN', 'Submit ujian (Nilai: ' + nilai + ')');
   }
 
   return {
@@ -835,6 +851,7 @@ function uploadCapture(data) {
   const idSesi = data.id_sesi;
   const username = data.username;
   const nama = data.nama || username;
+  const idLog = String(data.id_log || '').trim();
   const base64 = data.image_base64;
 
   if (!base64 || !idSesi || !username) {
@@ -847,7 +864,7 @@ function uploadCapture(data) {
   const fileUrl = saveBase64ToDrive(base64, filename, 'image/jpeg', folderId);
 
   const logSheet = getSheet(SHEETS.LOG_CAPTURE);
-  logSheet.appendRow([new Date().toISOString(), idSesi, username, nama, fileUrl]);
+  logSheet.appendRow([new Date().toISOString(), idSesi, username, nama, fileUrl, idLog]);
 
   return { status: 'ok', url: fileUrl };
 }
@@ -896,7 +913,7 @@ function saveSesi(data) {
     data.Waktu_Mulai || '',
     data.Waktu_Selesai || '',
     data.Status || 'Nonaktif',
-    Number(data.Interval_Capture_Detik || 60),
+    (data.Interval_Capture_Detik !== undefined && data.Interval_Capture_Detik !== '') ? Number(data.Interval_Capture_Detik) : 60,
     Boolean(data.Acak_Soal),
     Boolean(data.Acak_Opsi),
     data.Pembuat_Guru || '',
@@ -1016,13 +1033,14 @@ Setiap elemen array wajib memiliki struktur:
   "Opsi_JSON": array (untuk PG/PGK: [{"key":"A","text":"..."},...]; untuk BS: [{"id":"0","text":"..."},...]; untuk ISIAN/URAIAN: []),
   "Kunci_Jawaban_JSON": string/array/object (untuk PG: "A"; untuk PGK: ["A","C"]; untuk BS: {"0":"B","1":"S"}; untuk ISIAN: "jawaban1|jawaban2"; untuk URAIAN: ""),
   "Bobot": number,
-  "Pembahasan_HTML": string (penjelasan ringkas dan jelas mengapa jawaban tersebut benar)
+  "Pembahasan_HTML": string (WAJIB DIISI untuk SETIAP soal! Jelaskan langkah penyelesaian / alasan mengapa kunci jawaban benar dan mengapa opsi lain kurang tepat secara ringkas namun jelas)
 }`;
 
   const userPrompt = `Buatkan ${jumlah} soal mata pelajaran "${mapel}" tentang topik "${topik}".
 Tipe soal: ${tipe === 'CAMPURAN' ? 'Campuran PG, PGK, BS, dan ISIAN' : tipe}.
 Tingkat kesulitan: ${tingkat}.
 ${instruksi ? 'Materi / Referensi yang harus dijadikan sumber soal:\n' + instruksi : ''}
+PASTIKAN setiap objek soal memiliki field "Pembahasan_HTML" yang terisi lengkap (tidak boleh kosong).
 Kembalikan HANYA JSON Array yang valid.`;
 
   let rawText = '';
@@ -1094,7 +1112,13 @@ Kembalikan HANYA JSON Array yang valid.`;
     return { status: 'error', message: 'Format respons AI bukan array JSON.' };
   }
 
-  return { status: 'ok', data: parsed };
+  const normalized = parsed.map((s, idx) => ({
+    ...s,
+    Nomor: s.Nomor || (idx + 1),
+    Pembahasan_HTML: s.Pembahasan_HTML || s.pembahasan_html || s.Pembahasan || s.pembahasan || s.explanation || ''
+  }));
+
+  return { status: 'ok', data: normalized };
 }
 
 function deleteSoal(data) {
@@ -1230,10 +1254,23 @@ function deleteCapturesBatch(data) {
   let toDelete = [];
 
   if (data.delete_all_for_user && data.id_sesi && data.username) {
-    toDelete = rows.filter(r =>
-      String(r.ID_Sesi) === String(data.id_sesi) &&
-      String(r.Username) === String(data.username)
-    );
+    const targetIdLog = String(data.id_log || '').trim();
+    const startMs = data.waktu_mulai ? new Date(data.waktu_mulai).getTime() : NaN;
+    const endMs = data.waktu_selesai ? new Date(data.waktu_selesai).getTime() : NaN;
+    toDelete = rows.filter(r => {
+      if (String(r.ID_Sesi) !== String(data.id_sesi) || String(r.Username) !== String(data.username)) return false;
+      if (targetIdLog) {
+        if (r.ID_Log && String(r.ID_Log).trim() !== '') {
+          return String(r.ID_Log).trim() === targetIdLog;
+        }
+        const t = new Date(r.Timestamp).getTime();
+        if (!isNaN(t) && !isNaN(startMs)) {
+          if (t < startMs - 5000) return false;
+          if (!isNaN(endMs) && t > endMs + 5000) return false;
+        }
+      }
+      return true;
+    });
   } else {
     const urlSet = new Set((data.urls || []).map(String));
     toDelete = rows.filter(r => urlSet.has(String(r.URL_Foto_Drive)));
@@ -1250,6 +1287,68 @@ function deleteCapturesBatch(data) {
   });
 
   return { status: 'ok', message: toDelete.length + ' foto capture berhasil dihapus dari Drive & Log.' };
+}
+
+function isTrackedActivityAction(aksi) {
+  const a = String(aksi || '').toUpperCase();
+  return a === 'LOGIN' ||
+    a.includes('SUBMIT') ||
+    a.includes('SELESAI') ||
+    a.includes('PINDAH_TAB') ||
+    a.includes('PELANGGARAN');
+}
+
+function getActivityLogs(data) {
+  const config = getConfigMap();
+  const retentionDays = Number(config.RETENTION_DAYS !== undefined && config.RETENTION_DAYS !== '' ? config.RETENTION_DAYS : 60);
+  const logSheet = getSS().getSheetByName(SHEETS.LOG_AKTIVITAS);
+  if (!logSheet) {
+    return { status: 'ok', data: [], retention_days: retentionDays };
+  }
+
+  const sesiMap = {};
+  getAllSesiCached().forEach(s => { sesiMap[String(s.ID_Sesi)] = s.Nama_Ujian || s.ID_Sesi; });
+
+  const rows = sheetToObjects(logSheet)
+    .filter(r => isTrackedActivityAction(r.Aksi))
+    .reverse()
+    .map(r => ({
+      row_index: r._rowIndex,
+      Timestamp: r.Timestamp,
+      ID_Sesi: r.ID_Sesi || '',
+      Nama_Ujian: r.ID_Sesi ? (sesiMap[String(r.ID_Sesi)] || r.ID_Sesi) : '-',
+      Username: r.Username || '',
+      Nama_Siswa: r.Nama_Siswa || '',
+      Aksi: r.Aksi || '',
+      Detail: r.Detail || ''
+    }));
+
+  return { status: 'ok', data: rows, retention_days: retentionDays };
+}
+
+function deleteActivityLogs(data) {
+  const logSheet = getSS().getSheetByName(SHEETS.LOG_AKTIVITAS);
+  if (!logSheet) return { status: 'ok', message: 'Log aktivitas sudah kosong.' };
+  const rows = sheetToObjects(logSheet);
+  let toDelete = [];
+
+  if (data.delete_all) {
+    toDelete = rows.filter(r => isTrackedActivityAction(r.Aksi));
+  } else {
+    const keys = new Set((data.keys || []).map(String));
+    toDelete = rows.filter(r => {
+      const k = String(r.Timestamp) + '||' + String(r.Username) + '||' + String(r.Aksi);
+      return keys.has(k);
+    });
+  }
+
+  if (!toDelete.length) return { status: 'error', message: 'Tidak ada log aktivitas yang dipilih.' };
+
+  toDelete.sort((a, b) => b._rowIndex - a._rowIndex).forEach(r => {
+    logSheet.deleteRow(r._rowIndex);
+  });
+
+  return { status: 'ok', message: toDelete.length + ' log aktivitas berhasil dihapus.' };
 }
 
 function saveManualGrade(data) {
