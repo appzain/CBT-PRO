@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Guru - CBT TKA PRO</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <style>
+    body { background-color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .navbar-guru { background: linear-gradient(135deg, #0f3d7a 0%, #1e40af 100%); }
+    .capture-thumb { width: 100%; height: 150px; object-fit: cover; border-radius: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN GURU -->
+  <div id="login-view" class="container d-flex align-items-center justify-content-center min-vh-100">
+    <div class="card shadow border-0" style="max-width: 420px; width: 100%;">
+      <div class="card-header navbar-guru text-white text-center py-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-person-workspace me-2"></i>Portal Guru CBT TKA</h5>
+      </div>
+      <div class="card-body p-4">
+        <div id="guru-login-alert" class="alert alert-danger d-none small py-2"></div>
+        <form id="form-login-guru">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Username Guru</label>
+            <input type="text" id="g-user" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Password</label>
+            <input type="password" id="g-pass" class="form-control" required />
+          </div>
+          <button type="submit" id="btn-guru-login" class="btn btn-primary w-100 fw-bold">Masuk Dashboard Guru</button>
+        </form>
+        <div class="text-center mt-3 small">
+          <a href="index.html" class="text-decoration-none me-2">Halaman Siswa</a> |
+          <a href="admin.html" class="text-decoration-none ms-2">Portal Admin</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD GURU -->
+  <div id="app-view" class="d-none">
+    <nav class="navbar navbar-dark navbar-guru px-3 shadow-sm">
+      <div class="container-fluid">
+        <span class="navbar-brand fw-bold"><i class="bi bi-mortarboard-fill me-2"></i>Portal Guru CBT TKA</span>
+        <div class="d-flex align-items-center gap-3 text-white">
+          <span class="small" id="guru-name-badge"></span>
+          <button class="btn btn-sm btn-outline-light" onclick="logoutGuru()"><i class="bi bi-box-arrow-right"></i> Keluar</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid py-4 px-lg-4">
+      <ul class="nav nav-tabs mb-4 fw-semibold" id="guruTabs">
+        <li class="nav-item">
+          <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-sesi">
+            <i class="bi bi-calendar-event me-1"></i> Sesi Ujian & Token
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-soal" onclick="loadSoalTab()">
+            <i class="bi bi-journal-text me-1"></i> Bank Soal
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-monitoring" onclick="loadMonitoringTab()">
+            <i class="bi bi-display me-1"></i> Monitoring, Capture & Nilai
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- TAB 1: SESI UJIAN -->
+        <div class="tab-pane fade show active" id="tab-sesi">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Daftar Sesi Ujian</h5>
+            <button class="btn btn-primary fw-semibold" onclick="openSesiModal()">
+              <i class="bi bi-plus-lg me-1"></i> Buat Sesi Baru
+            </button>
+          </div>
+          <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Nama Ujian & Mapel</th>
+                    <th>Token</th>
+                    <th>Durasi</th>
+                    <th>Capture</th>
+                    <th>Acak</th>
+                    <th>Status</th>
+                    <th class="text-end">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-sesi"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: BANK SOAL -->
+        <div class="tab-pane fade" id="tab-soal">
+          <div class="row g-2 align-items-center mb-3">
+            <div class="col-md-5">
+              <select id="soal-sesi-select" class="form-select fw-semibold" onchange="fetchBankSoal()"></select>
+            </div>
+            <div class="col-md-7 text-md-end">
+              <button class="btn btn-primary fw-semibold" onclick="openSoalModal()">
+                <i class="bi bi-plus-circle me-1"></i> Tambah Soal Baru
+              </button>
+            </div>
+          </div>
+          <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width:70px;">No</th>
+                    <th style="width:130px;">Tipe</th>
+                    <th>Pertanyaan</th>
+                    <th style="width:90px;">Gambar</th>
+                    <th style="width:80px;">Bobot</th>
+                    <th class="text-end" style="width:140px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-soal"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: MONITORING & NILAI -->
+        <div class="tab-pane fade" id="tab-monitoring">
+          <div class="row g-2 align-items-center mb-3">
+            <div class="col-md-5">
+              <select id="mon-sesi-select" class="form-select fw-semibold" onchange="fetchMonitoringData()"></select>
+            </div>
+            <div class="col-md-7 text-md-end d-flex gap-2 justify-content-md-end">
+              <button class="btn btn-outline-primary" onclick="fetchMonitoringData()">
+                <i class="bi bi-arrow-clockwise me-1"></i> Refresh Data
+              </button>
+              <button class="btn btn-success fw-semibold" onclick="exportNilaiCSV()">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Nilai (CSV)
+              </button>
+            </div>
+          </div>
+
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white fw-bold">Status Pengerjaan & Nilai Siswa</div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Username</th>
+                    <th>Nama Siswa</th>
+                    <th>Status</th>
+                    <th>Pindah Tab</th>
+                    <th>Sisa Waktu</th>
+                    <th>Nilai Akhir</th>
+                    <th class="text-end">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-monitoring"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+              <span class="fw-bold"><i class="bi bi-camera-fill me-1"></i> Galeri Foto Capture Proctoring</span>
+              <input type="text" id="filter-capture-user" class="form-control form-control-sm w-auto" placeholder="Filter username..." oninput="renderCaptureGallery()" />
+            </div>
+            <div class="card-body">
+              <div id="capture-gallery" class="row g-3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SESI UJIAN -->
+  <div class="modal fade" id="modalSesi" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="modal-sesi-title">Buat Sesi Ujian</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="form-sesi">
+          <div class="modal-body">
+            <input type="hidden" id="sesi-id" />
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Nama Ujian</label>
+              <input type="text" id="sesi-nama" class="form-control" placeholder="Contoh: TKA Saintek Paket 1" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Mata Pelajaran</label>
+              <input type="text" id="sesi-mapel" class="form-control" placeholder="Contoh: Matematika" required />
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-7">
+                <label class="form-label small fw-semibold">Token Ujian</label>
+                <div class="input-group">
+                  <input type="text" id="sesi-token" class="form-control text-uppercase fw-bold" maxlength="10" required />
+                  <button type="button" class="btn btn-outline-secondary" onclick="generateRandomToken()">Acak</button>
+                </div>
+              </div>
+              <div class="col-5">
+                <label class="form-label small fw-semibold">Status</label>
+                <select id="sesi-status" class="form-select">
+                  <option value="Aktif">Aktif</option>
+                  <option value="Nonaktif">Nonaktif</option>
+                </select>
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Durasi (Menit)</label>
+                <input type="number" id="sesi-durasi" class="form-control" value="90" min="5" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Interval Capture (Detik)</label>
+                <input type="number" id="sesi-capture" class="form-control" value="60" min="15" required />
+              </div>
+            </div>
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="sesi-acak-soal" />
+              <label class="form-check-label small" for="sesi-acak-soal">Acak Urutan Soal</label>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="sesi-acak-opsi" />
+              <label class="form-check-label small" for="sesi-acak-opsi">Acak Opsi Jawaban (PG/PGK)</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btn-save-sesi" class="btn btn-primary fw-bold">Simpan Sesi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BANK SOAL (5 TIPE) -->
+  <div class="modal fade" id="modalSoal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="modal-soal-title">Tambah / Edit Soal</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="form-soal">
+          <div class="modal-body">
+            <input type="hidden" id="soal-id" />
+            <div class="row g-2 mb-3">
+              <div class="col-3">
+                <label class="form-label small fw-semibold">Nomor</label>
+                <input type="number" id="soal-nomor" class="form-control" min="1" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Tipe Soal</label>
+                <select id="soal-tipe" class="form-select" onchange="renderSoalBuilder()">
+                  <option value="PG">Pilihan Ganda (PG)</option>
+                  <option value="PGK">Pilihan Ganda Kompleks (PGK)</option>
+                  <option value="BS">Benar / Salah (Tabel Pernyataan)</option>
+                  <option value="MATCH">Menjodohkan (Matching)</option>
+                  <option value="ISIAN">Isian Singkat (Otomatis)</option>
+                  <option value="URAIAN">Uraian (Koreksi Manual)</option>
+                </select>
+              </div>
+              <div class="col-3">
+                <label class="form-label small fw-semibold">Bobot</label>
+                <input type="number" id="soal-bobot" class="form-control" value="1" min="1" step="0.5" required />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Pertanyaan (Mendukung HTML dasar)</label>
+              <textarea id="soal-pertanyaan" class="form-control" rows="3" required></textarea>
+            </div>
+
+            <div class="mb-3 p-3 bg-light rounded border">
+              <label class="form-label small fw-semibold">Gambar Soal (Opsional - Upload ke Google Drive)</label>
+              <div class="input-group input-group-sm mb-2">
+                <input type="file" id="soal-file-img" class="form-control" accept="image/*" />
+                <button type="button" id="btn-upload-img" class="btn btn-outline-primary" onclick="uploadImageSoal()">Upload ke Drive</button>
+              </div>
+              <input type="text" id="soal-url-gambar" class="form-control form-control-sm" placeholder="URL Gambar otomatis terisi setelah upload..." />
+              <img id="soal-img-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:150px;" />
+            </div>
+
+            <!-- BUILDER DINAMIS OPSI & KUNCI -->
+            <div id="soal-builder-area" class="border-top pt-3"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btn-save-soal" class="btn btn-primary fw-bold">Simpan Soal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KOREKSI MANUAL URAIAN -->
+  <div class="modal fade" id="modalKoreksi" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Koreksi Manual Soal Uraian</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="koreksi-body"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+          <button type="button" class="btn btn-primary fw-bold" onclick="submitManualGrade()">Simpan Nilai Koreksi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="config.js"></script>
+  <script>
+    let guruUser = JSON.parse(sessionStorage.getItem("CBT_GURU_USER") || "null");
+    let sesiList = [];
+    let currentSoalList = [];
+    let monitoringData = { peserta: [], soal: [] };
+    let captureList = [];
+    let activeKoreksiLogId = null;
+
+    // ==================== AUTH ====================
+    if (guruUser) initDashboard();
+
+    document.getElementById("form-login-guru").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-guru-login");
+      const alertEl = document.getElementById("guru-login-alert");
+      alertEl.classList.add("d-none");
+      btn.disabled = true;
+      btn.textContent = "Memverifikasi...";
+
+      try {
+        const res = await callAPI("loginStaff", {
+          username: document.getElementById("g-user").value.trim(),
+          password: document.getElementById("g-pass").value.trim(),
+          role: "guru"
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        guruUser = res.data;
+        sessionStorage.setItem("CBT_GURU_USER", JSON.stringify(guruUser));
+        initDashboard();
+      } catch (err) {
+        alertEl.textContent = err.message;
+        alertEl.classList.remove("d-none");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Masuk Dashboard Guru";
+      }
+    });
+
+    function logoutGuru() {
+      sessionStorage.removeItem("CBT_GURU_USER");
+      location.reload();
+    }
+
+    function initDashboard() {
+      document.getElementById("login-view").classList.add("d-none");
+      document.getElementById("app-view").classList.remove("d-none");
+      document.getElementById("guru-name-badge").textContent = `${guruUser.nama} (${guruUser.role})`;
+      fetchSesiList();
+    }
+
+    // ==================== SESI UJIAN ====================
+    async function fetchSesiList() {
+      try {
+        const res = await callAPI("getSesiList");
+        if (res.status === "ok") {
+          sesiList = res.data || [];
+          renderSesiTable();
+          populateSesiDropdowns();
+        }
+      } catch (err) {
+        showToast("Gagal memuat sesi: " + err.message, "danger");
+      }
+    }
+
+    function renderSesiTable() {
+      const tbody = document.getElementById("tbody-sesi");
+      if (!sesiList.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada sesi ujian.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = sesiList.map(s => `
+        <tr>
+          <td>
+            <div class="fw-bold">${escapeHtml(s.Nama_Ujian)}</div>
+            <div class="small text-muted">${escapeHtml(s.Mapel)} • ID: ${escapeHtml(s.ID_Sesi)}</div>
+          </td>
+          <td><span class="badge bg-dark fs-6 font-monospace">${escapeHtml(s.Token)}</span></td>
+          <td>${s.Durasi_Menit} mnt</td>
+          <td>${s.Interval_Capture_Detik} dtk</td>
+          <td class="small">
+            Soal: ${s.Acak_Soal ? "Ya" : "Tidak"}<br>
+            Opsi: ${s.Acak_Opsi ? "Ya" : "Tidak"}
+          </td>
+          <td>
+            <span class="badge ${s.Status === "Aktif" ? "bg-success" : "bg-secondary"}">${escapeHtml(s.Status)}</span>
+          </td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary me-1" onclick='openSesiModal(${JSON.stringify(s).replace(/'/g, "&#39;")})' title="Edit">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteSesi('${s.ID_Sesi}')" title="Hapus">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function populateSesiDropdowns() {
+      const opts = sesiList.map(s => `<option value="${escapeHtml(s.ID_Sesi)}">${escapeHtml(s.Nama_Ujian)} (${escapeHtml(s.Token)})</option>`).join("");
+      document.getElementById("soal-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
+      document.getElementById("mon-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
+    }
+
+    function generateRandomToken() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let tok = "";
+      for (let i = 0; i < 6; i++) tok += chars.charAt(Math.floor(Math.random() * chars.length));
+      document.getElementById("sesi-token").value = tok;
+    }
+
+    function openSesiModal(sesi = null) {
+      document.getElementById("modal-sesi-title").textContent = sesi ? "Edit Sesi Ujian" : "Buat Sesi Ujian Baru";
+      document.getElementById("sesi-id").value = sesi ? sesi.ID_Sesi : "";
+      document.getElementById("sesi-nama").value = sesi ? sesi.Nama_Ujian : "";
+      document.getElementById("sesi-mapel").value = sesi ? sesi.Mapel : "";
+      document.getElementById("sesi-token").value = sesi ? sesi.Token : "";
+      if (!sesi) generateRandomToken();
+      document.getElementById("sesi-status").value = sesi ? sesi.Status : "Aktif";
+      document.getElementById("sesi-durasi").value = sesi ? sesi.Durasi_Menit : 90;
+      document.getElementById("sesi-capture").value = sesi ? sesi.Interval_Capture_Detik : 60;
+      document.getElementById("sesi-acak-soal").checked = sesi ? Boolean(sesi.Acak_Soal) : false;
+      document.getElementById("sesi-acak-opsi").checked = sesi ? Boolean(sesi.Acak_Opsi) : false;
+      new bootstrap.Modal(document.getElementById("modalSesi")).show();
+    }
+
+    document.getElementById("form-sesi").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-save-sesi");
+      btn.disabled = true;
+      try {
+        const res = await callAPI("saveSesi", {
+          ID_Sesi: document.getElementById("sesi-id").value || undefined,
+          Nama_Ujian: document.getElementById("sesi-nama").value.trim(),
+          Mapel: document.getElementById("sesi-mapel").value.trim(),
+          Token: document.getElementById("sesi-token").value.trim().toUpperCase(),
+          Status: document.getElementById("sesi-status").value,
+          Durasi_Menit: Number(document.getElementById("sesi-durasi").value),
+          Interval_Capture_Detik: Number(document.getElementById("sesi-capture").value),
+          Acak_Soal: document.getElementById("sesi-acak-soal").checked,
+          Acak_Opsi: document.getElementById("sesi-acak-opsi").checked,
+          Pembuat_Guru: guruUser.username
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        bootstrap.Modal.getInstance(document.getElementById("modalSesi")).hide();
+        showToast(res.message, "success");
+        fetchSesiList();
+      } catch (err) {
+        showToast(err.message, "danger");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function deleteSesi(idSesi) {
+      if (!confirm("Yakin hapus sesi ujian ini?")) return;
+      try {
+        const res = await callAPI("deleteSesi", { id_sesi: idSesi });
+        showToast(res.message, res.status === "ok" ? "success" : "danger");
+        fetchSesiList();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    // ==================== BANK SOAL & 5 TIPE BUILDER ====================
+    function loadSoalTab() {
+      if (sesiList.length) fetchBankSoal();
+    }
+
+    async function fetchBankSoal() {
+      const idSesi = document.getElementById("soal-sesi-select").value;
+      if (!idSesi) return;
+      try {
+        const res = await callAPI("getBankSoal", { id_sesi: idSesi });
+        if (res.status === "ok") {
+          currentSoalList = res.data || [];
+          renderSoalTable();
+        }
+      } catch (err) {
+        showToast("Gagal memuat bank soal: " + err.message, "danger");
+      }
+    }
+
+    function renderSoalTable() {
+      const tbody = document.getElementById("tbody-soal");
+      if (!currentSoalList.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada soal untuk sesi ini.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = currentSoalList.map(s => `
+        <tr>
+          <td class="fw-bold">#${s.Nomor}</td>
+          <td><span class="badge bg-info text-dark">${escapeHtml(s.Tipe_Soal)}</span></td>
+          <td class="small">${String(s.Pertanyaan_HTML || "").replace(/<[^>]+>/g, "").slice(0, 110)}...</td>
+          <td>${s.URL_Gambar ? `<a href="${escapeHtml(s.URL_Gambar)}" target="_blank" class="badge bg-success text-decoration-none">Ada</a>` : "-"}</td>
+          <td>${s.Bobot}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary me-1" onclick='openSoalModal(${JSON.stringify(s).replace(/'/g, "&#39;")})'>
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteSoal('${s.ID_Soal}')">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openSoalModal(soal = null) {
+      if (!document.getElementById("soal-sesi-select").value) {
+        showToast("Pilih atau buat Sesi Ujian terlebih dahulu!", "warning");
+        return;
+      }
+      document.getElementById("modal-soal-title").textContent = soal ? "Edit Soal" : "Tambah Soal Baru";
+      document.getElementById("soal-id").value = soal ? soal.ID_Soal : "";
+      document.getElementById("soal-nomor").value = soal ? soal.Nomor : (currentSoalList.length + 1);
+      document.getElementById("soal-tipe").value = soal ? soal.Tipe_Soal : "PG";
+      document.getElementById("soal-bobot").value = soal ? soal.Bobot : 1;
+      document.getElementById("soal-pertanyaan").value = soal ? soal.Pertanyaan_HTML : "";
+      document.getElementById("soal-url-gambar").value = soal ? (soal.URL_Gambar || "") : "";
+      const prev = document.getElementById("soal-img-preview");
+      if (soal && soal.URL_Gambar) {
+        prev.src = soal.URL_Gambar;
+        prev.classList.remove("d-none");
+      } else {
+        prev.classList.add("d-none");
+      }
+
+      const opsi = soal ? safeParse(soal.Opsi_JSON, null) : null;
+      const kunci = soal ? safeParse(soal.Kunci_Jawaban_JSON, null) : null;
+      renderSoalBuilder(opsi, kunci);
+      new bootstrap.Modal(document.getElementById("modalSoal")).show();
+    }
+
+    function safeParse(val, fallback) {
+      if (typeof val === "object" && val !== null) return val;
+      try { return JSON.parse(val); } catch (e) { return fallback; }
+    }
+
+    function renderSoalBuilder(existingOpsi = null, existingKunci = null) {
+      const tipe = document.getElementById("soal-tipe").value;
+      const area = document.getElementById("soal-builder-area");
+
+      if (tipe === "PG" || tipe === "PGK") {
+        const opts = Array.isArray(existingOpsi) && existingOpsi.length ? existingOpsi : [
+          { key: "A", text: "" }, { key: "B", text: "" }, { key: "C", text: "" }, { key: "D", text: "" }, { key: "E", text: "" }
+        ];
+        const kunciSet = new Set(Array.isArray(existingKunci) ? existingKunci : (existingKunci ? [existingKunci] : []));
+        area.innerHTML = `
+          <label class="form-label small fw-bold">Opsi Jawaban & Kunci (${tipe === "PG" ? "Pilih 1 Benar" : "Centang Semua Benar"}):</label>
+          <div id="pg-rows">
+            ${opts.map(o => `
+              <div class="input-group input-group-sm mb-2 pg-row">
+                <span class="input-group-text fw-bold pg-key" style="width:40px;">${escapeHtml(o.key)}</span>
+                <input type="text" class="form-control pg-text" value="${escapeHtml(o.text)}" placeholder="Teks opsi ${escapeHtml(o.key)}" required />
+                <div class="input-group-text">
+                  <input class="form-check-input mt-0 pg-kunci" type="${tipe === "PG" ? "radio" : "checkbox"}" name="pg_kunci_group"
+                    value="${escapeHtml(o.key)}" ${kunciSet.has(o.key) ? "checked" : ""} title="Tandai sebagai kunci" />
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (tipe === "BS") {
+        const rows = Array.isArray(existingOpsi) && existingOpsi.length ? existingOpsi : [
+          { id: "0", text: "" }, { id: "1", text: "" }
+        ];
+        const kunciObj = existingKunci && typeof existingKunci === "object" ? existingKunci : {};
+        area.innerHTML = `
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label class="form-label small fw-bold mb-0">Tabel Pernyataan Benar / Salah:</label>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addBSRow()">+ Tambah Baris</button>
+          </div>
+          <div id="bs-rows">
+            ${rows.map((r, i) => `
+              <div class="input-group input-group-sm mb-2 bs-row">
+                <input type="text" class="form-control bs-text" value="${escapeHtml(r.text || r)}" placeholder="Pernyataan ${i + 1}" required />
+                <select class="form-select bs-kunci" style="max-width:110px;">
+                  <option value="B" ${kunciObj[String(i)] === "B" ? "selected" : ""}>Benar</option>
+                  <option value="S" ${kunciObj[String(i)] === "S" ? "selected" : ""}>Salah</option>
+                </select>
+                <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove()">×</button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (tipe === "MATCH") {
+        const kiri = (existingOpsi && existingOpsi.kiri) || [{ id: "K1", text: "" }, { id: "K2", text: "" }];
+        const kanan = (existingOpsi && existingOpsi.kanan) || [{ id: "P1", text: "" }, { id: "P2", text: "" }];
+        const kunciObj = (existingKunci && typeof existingKunci === "object") ? existingKunci : {};
+        area.innerHTML = `
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="d-flex justify-content-between mb-1">
+                <span class="small fw-bold">Premis Kiri & Kunci Pasangan</span>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 small" onclick="addMatchLeft()">+ Kiri</button>
+              </div>
+              <div id="match-kiri-rows">
+                ${kiri.map(k => `
+                  <div class="input-group input-group-sm mb-2 match-kiri-row">
+                    <span class="input-group-text match-k-id">${escapeHtml(k.id)}</span>
+                    <input type="text" class="form-control match-k-text" value="${escapeHtml(k.text)}" placeholder="Premis kiri" required />
+                    <input type="text" class="form-control match-k-pair" style="max-width:75px;" value="${escapeHtml(kunciObj[k.id] || "")}" placeholder="Pair ID (P1)" required />
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="d-flex justify-content-between mb-1">
+                <span class="small fw-bold">Pilihan Kanan</span>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 small" onclick="addMatchRight()">+ Kanan</button>
+              </div>
+              <div id="match-kanan-rows">
+                ${kanan.map(kn => `
+                  <div class="input-group input-group-sm mb-2 match-kanan-row">
+                    <span class="input-group-text match-kn-id">${escapeHtml(kn.id)}</span>
+                    <input type="text" class="form-control match-kn-text" value="${escapeHtml(kn.text)}" placeholder="Pilihan kanan" required />
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (tipe === "ISIAN") {
+        const val = Array.isArray(existingKunci) ? existingKunci.join("|") : (existingKunci || "");
+        area.innerHTML = `
+          <label class="form-label small fw-bold">Kunci Jawaban Isian Singkat (Case-Insensitive):</label>
+          <input type="text" id="isian-kunci" class="form-control" value="${escapeHtml(val)}" placeholder="Contoh: jakarta|dki jakarta (pisahkan dengan | jika ada variasi)" required />
+        `;
+      } else if (tipe === "URAIAN") {
+        area.innerHTML = `
+          <div class="alert alert-info small mb-0">
+            <i class="bi bi-info-circle me-1"></i> Soal Uraian akan dikoreksi secara manual oleh guru di tab <strong>Monitoring & Nilai</strong>.
+          </div>
+        `;
+      }
+    }
+
+    function addBSRow() {
+      const container = document.getElementById("bs-rows");
+      const idx = container.children.length + 1;
+      const div = document.createElement("div");
+      div.className = "input-group input-group-sm mb-2 bs-row";
+      div.innerHTML = `
+        <input type="text" class="form-control bs-text" placeholder="Pernyataan ${idx}" required />
+        <select class="form-select bs-kunci" style="max-width:110px;">
+          <option value="B">Benar</option>
+          <option value="S">Salah</option>
+        </select>
+        <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove()">×</button>
+      `;
+      container.appendChild(div);
+    }
+
+    function addMatchLeft() {
+      const c = document.getElementById("match-kiri-rows");
+      const id = "K" + (c.children.length + 1);
+      const div = document.createElement("div");
+      div.className = "input-group input-group-sm mb-2 match-kiri-row";
+      div.innerHTML = `
+        <span class="input-group-text match-k-id">${id}</span>
+        <input type="text" class="form-control match-k-text" placeholder="Premis kiri" required />
+        <input type="text" class="form-control match-k-pair" style="max-width:75px;" placeholder="Pair ID" required />
+      `;
+      c.appendChild(div);
+    }
+
+    function addMatchRight() {
+      const c = document.getElementById("match-kanan-rows");
+      const id = "P" + (c.children.length + 1);
+      const div = document.createElement("div");
+      div.className = "input-group input-group-sm mb-2 match-kanan-row";
+      div.innerHTML = `
+        <span class="input-group-text match-kn-id">${id}</span>
+        <input type="text" class="form-control match-kn-text" placeholder="Pilihan kanan" required />
+      `;
+      c.appendChild(div);
+    }
+
+    async function uploadImageSoal() {
+      const fileInput = document.getElementById("soal-file-img");
+      if (!fileInput.files.length) return showToast("Pilih file gambar terlebih dahulu.", "warning");
+      const file = fileInput.files[0];
+      const btn = document.getElementById("btn-upload-img");
+      btn.disabled = true;
+      btn.textContent = "Mengupload...";
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await callAPI("uploadGambarSoal", {
+            image_base64: reader.result,
+            mime_type: file.type
+          });
+          if (res.status !== "ok") throw new Error(res.message);
+          document.getElementById("soal-url-gambar").value = res.url;
+          const prev = document.getElementById("soal-img-preview");
+          prev.src = res.url;
+          prev.classList.remove("d-none");
+          showToast("Gambar berhasil diupload ke Google Drive!", "success");
+        } catch (err) {
+          showToast("Gagal upload: " + err.message, "danger");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Upload ke Drive";
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById("form-soal").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const tipe = document.getElementById("soal-tipe").value;
+      let opsiJson = [];
+      let kunciJson = "";
+
+      if (tipe === "PG" || tipe === "PGK") {
+        const rows = document.querySelectorAll(".pg-row");
+        const selectedKeys = [];
+        rows.forEach(r => {
+          const key = r.querySelector(".pg-key").textContent.trim();
+          const text = r.querySelector(".pg-text").value;
+          const checked = r.querySelector(".pg-kunci").checked;
+          opsiJson.push({ key, text });
+          if (checked) selectedKeys.push(key);
+        });
+        if (!selectedKeys.length) return showToast("Pilih minimal 1 kunci jawaban!", "warning");
+        kunciJson = tipe === "PG" ? selectedKeys[0] : selectedKeys;
+      } else if (tipe === "BS") {
+        const rows = document.querySelectorAll(".bs-row");
+        const kunciObj = {};
+        rows.forEach((r, idx) => {
+          opsiJson.push({ id: String(idx), text: r.querySelector(".bs-text").value });
+          kunciObj[String(idx)] = r.querySelector(".bs-kunci").value;
+        });
+        kunciJson = kunciObj;
+      } else if (tipe === "MATCH") {
+        const kiri = [];
+        const kanan = [];
+        const kunciObj = {};
+        document.querySelectorAll(".match-kiri-row").forEach(r => {
+          const id = r.querySelector(".match-k-id").textContent.trim();
+          kiri.push({ id, text: r.querySelector(".match-k-text").value });
+          kunciObj[id] = r.querySelector(".match-k-pair").value.trim().toUpperCase();
+        });
+        document.querySelectorAll(".match-kanan-row").forEach(r => {
+          const id = r.querySelector(".match-kn-id").textContent.trim();
+          kanan.push({ id, text: r.querySelector(".match-kn-text").value });
+        });
+        opsiJson = { kiri, kanan };
+        kunciJson = kunciObj;
+      } else if (tipe === "ISIAN") {
+        kunciJson = document.getElementById("isian-kunci").value.trim();
+      } else {
+        kunciJson = "";
+      }
+
+      const btn = document.getElementById("btn-save-soal");
+      btn.disabled = true;
+      try {
+        const res = await callAPI("saveSoal", {
+          ID_Soal: document.getElementById("soal-id").value || undefined,
+          ID_Sesi: document.getElementById("soal-sesi-select").value,
+          Nomor: Number(document.getElementById("soal-nomor").value),
+          Tipe_Soal: tipe,
+          Pertanyaan_HTML: document.getElementById("soal-pertanyaan").value,
+          URL_Gambar: document.getElementById("soal-url-gambar").value.trim(),
+          Opsi_JSON: opsiJson,
+          Kunci_Jawaban_JSON: kunciJson,
+          Bobot: Number(document.getElementById("soal-bobot").value)
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        bootstrap.Modal.getInstance(document.getElementById("modalSoal")).hide();
+        showToast(res.message, "success");
+        fetchBankSoal();
+      } catch (err) {
+        showToast(err.message, "danger");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function deleteSoal(idSoal) {
+      if (!confirm("Hapus soal ini?")) return;
+      try {
+        const res = await callAPI("deleteSoal", { id_soal: idSoal });
+        showToast(res.message, res.status === "ok" ? "success" : "danger");
+        fetchBankSoal();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    // ==================== MONITORING, CAPTURE & KOREKSI ====================
+    function loadMonitoringTab() {
+      if (sesiList.length) fetchMonitoringData();
+    }
+
+    async function fetchMonitoringData() {
+      const idSesi = document.getElementById("mon-sesi-select").value;
+      if (!idSesi) return;
+      try {
+        const [monRes, capRes] = await Promise.all([
+          callAPI("getMonitoring", { id_sesi: idSesi }),
+          callAPI("getCaptures", { id_sesi: idSesi })
+        ]);
+        if (monRes.status === "ok") {
+          monitoringData = monRes.data;
+          renderMonitoringTable();
+        }
+        if (capRes.status === "ok") {
+          captureList = capRes.data || [];
+          renderCaptureGallery();
+        }
+      } catch (err) {
+        showToast("Gagal memuat monitoring: " + err.message, "danger");
+      }
+    }
+
+    function renderMonitoringTable() {
+      const tbody = document.getElementById("tbody-monitoring");
+      const list = monitoringData.peserta || [];
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada siswa yang mengerjakan sesi ini.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(p => `
+        <tr>
+          <td class="fw-semibold">${escapeHtml(p.username)}</td>
+          <td>${escapeHtml(p.nama_siswa)}</td>
+          <td><span class="badge ${p.status === "Selesai" ? "bg-success" : "bg-warning text-dark"}">${escapeHtml(p.status)}</span></td>
+          <td><span class="badge ${(p.jawaban.tab_switches || 0) > 0 ? "bg-danger" : "bg-light text-dark border"}">${p.jawaban.tab_switches || 0}x</span></td>
+          <td class="font-monospace">${formatTimeHMS(p.sisa_waktu)}</td>
+          <td class="fw-bold text-primary fs-6">${p.nilai}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary" onclick="openKoreksiModal('${p.id_log}')">
+              <i class="bi bi-check2-square me-1"></i>Koreksi Uraian
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openKoreksiModal(idLog) {
+      activeKoreksiLogId = idLog;
+      const peserta = monitoringData.peserta.find(p => p.id_log === idLog);
+      const uraianSoal = (monitoringData.soal || []).filter(s => String(s.Tipe_Soal).toUpperCase() === "URAIAN");
+      const body = document.getElementById("koreksi-body");
+
+      if (!uraianSoal.length) {
+        body.innerHTML = `<div class="alert alert-info mb-0">Tidak ada soal bertipe Uraian pada sesi ini.</div>`;
+      } else {
+        const answers = (peserta.jawaban && peserta.jawaban.answers) || {};
+        const manuals = (peserta.jawaban && peserta.jawaban.manual_scores) || {};
+        body.innerHTML = `
+          <div class="mb-3 fw-bold">Siswa: ${escapeHtml(peserta.nama_siswa)} (${escapeHtml(peserta.username)})</div>
+          ${uraianSoal.map(s => `
+            <div class="card mb-3 border">
+              <div class="card-header bg-light small fw-bold">Soal #${s.Nomor} (Bobot Maks: ${s.Bobot})</div>
+              <div class="card-body">
+                <div class="small text-muted mb-2">${s.Pertanyaan_HTML}</div>
+                <div class="p-2 bg-light border rounded mb-2">
+                  <strong>Jawaban Siswa:</strong><br/>
+                  ${escapeHtml(answers[s.ID_Soal] || "(Kosong)")}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <label class="small fw-semibold">Skor (0 - ${s.Bobot}):</label>
+                  <input type="number" class="form-control form-control-sm manual-score-input" style="width:100px;"
+                    data-soal-id="${s.ID_Soal}" min="0" max="${s.Bobot}" step="0.5"
+                    value="${manuals[s.ID_Soal] !== undefined ? manuals[s.ID_Soal] : 0}" />
+                </div>
+              </div>
+            </div>
+          `).join("")}
+        `;
+      }
+      new bootstrap.Modal(document.getElementById("modalKoreksi")).show();
+    }
+
+    async function submitManualGrade() {
+      const inputs = document.querySelectorAll(".manual-score-input");
+      if (!inputs.length) return;
+      const manualScores = {};
+      inputs.forEach(inp => {
+        manualScores[inp.dataset.soalId] = Number(inp.value || 0);
+      });
+
+      try {
+        const res = await callAPI("saveManualGrade", {
+          id_log: activeKoreksiLogId,
+          manual_scores: manualScores
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        bootstrap.Modal.getInstance(document.getElementById("modalKoreksi")).hide();
+        showToast(`Nilai diperbarui menjadi ${res.nilai}`, "success");
+        fetchMonitoringData();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    function renderCaptureGallery() {
+      const filter = document.getElementById("filter-capture-user").value.trim().toLowerCase();
+      const gallery = document.getElementById("capture-gallery");
+      const filtered = captureList.filter(c =>
+        !filter ||
+        String(c.Username).toLowerCase().includes(filter) ||
+        String(c.Nama_Siswa).toLowerCase().includes(filter)
+      );
+
+      if (!filtered.length) {
+        gallery.innerHTML = `<div class="col-12 text-center text-muted py-3">Belum ada foto capture.</div>`;
+        return;
+      }
+
+      gallery.innerHTML = filtered.slice(0, 48).map(c => `
+        <div class="col-6 col-md-3 col-lg-2">
+          <div class="card h-100 border shadow-sm">
+            <a href="${escapeHtml(c.URL_Foto_Drive)}" target="_blank">
+              <img src="${escapeHtml(c.URL_Foto_Drive)}" class="capture-thumb" loading="lazy" alt="Capture" />
+            </a>
+            <div class="p-2 small">
+              <div class="fw-bold text-truncate">${escapeHtml(c.Nama_Siswa)}</div>
+              <div class="text-muted" style="font-size:11px;">${new Date(c.Timestamp).toLocaleTimeString("id-ID")}</div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function exportNilaiCSV() {
+      const list = monitoringData.peserta || [];
+      if (!list.length) return showToast("Tidak ada data untuk diexport.", "warning");
+      const rows = [["Username", "Nama Siswa", "Status", "Pindah Tab", "Nilai Akhir", "Waktu Mulai", "Waktu Selesai"]];
+      list.forEach(p => {
+        rows.push([
+          p.username,
+          `"${String(p.nama_siswa).replace(/"/g, '""')}"`,
+          p.status,
+          p.jawaban.tab_switches || 0,
+          p.nilai,
+          p.waktu_mulai,
+          p.waktu_selesai
+        ]);
+      });
+      const csv = "\uFEFF" + rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Rekap_Nilai_${document.getElementById("mon-sesi-select").value}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

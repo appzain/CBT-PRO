@@ -1,0 +1,151 @@
+/**
+ * ============================================================================
+ * CBT TKA PRO - KONFIGURASI TERPUSAT FRONTEND
+ * Anti-CORS (text/plain;charset=utf-8) + Exponential Backoff Retry
+ * ============================================================================
+ */
+
+// Ganti URL di bawah ini dengan URL Web App Google Apps Script Anda (akhiran /exec)
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbwX7Upibyy4xcImTVuHNDgAxB7TrkON1RYlaobMwUoDcNE7fMksqAJrG4xFLtK6QpBuWg/exec";
+
+function getApiUrl() {
+  return localStorage.getItem("CBT_OVERRIDE_API_URL") || DEFAULT_API_URL;
+}
+
+/**
+ * Helper utama untuk memanggil Backend Code.gs tanpa memicu CORS Preflight
+ * @param {string} action - Nama action di doPost(e)
+ * @param {object} data - Payload data
+ * @param {object} options - { retries: number, timeoutMs: number, onRetry: function }
+ */
+async function callAPI(action, data = {}, options = {}) {
+  const maxRetries = options.retries !== undefined ? options.retries : 3;
+  const timeoutMs = options.timeoutMs || 25000;
+  const apiUrl = getApiUrl();
+
+  if (!apiUrl || apiUrl.includes("YOUR_DEPLOYMENT_ID")) {
+    throw new Error("API_URL belum dikonfigurasi! Silakan isi DEFAULT_API_URL di config.js.");
+  }
+
+  let lastError = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        // WAJIB text/plain;charset=utf-8 agar browser tidak mengirim preflight OPTIONS
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify({ action, data }),
+        redirect: "follow",
+        signal: controller.signal
+      });
+
+      clearTimeout(timer);
+
+      if (!response.ok) {
+        throw new Error(`HTTP Error ${response.status}`);
+      }
+
+      const json = await response.json();
+
+      // Jika server sedang sibuk (LockService penuh), lakukan retry otomatis
+      if (
+        json.status === "error" &&
+        json.message &&
+        (json.message.includes("padat") || json.message.includes("sibuk")) &&
+        attempt < maxRetries
+      ) {
+        throw new Error(json.message);
+      }
+
+      return json;
+    } catch (err) {
+      clearTimeout(timer);
+      lastError = err;
+
+      if (attempt < maxRetries) {
+        // Exponential backoff + random jitter (500ms - 1500ms)
+        const baseDelay = Math.pow(2, attempt) * 800;
+        const jitter = Math.floor(Math.random() * 1000);
+        const waitMs = baseDelay + jitter;
+
+        if (typeof options.onRetry === "function") {
+          options.onRetry(attempt + 1, maxRetries, waitMs);
+        }
+
+        await new Promise(resolve => setTimeout(resolve, waitMs));
+      }
+    }
+  }
+
+  throw lastError || new Error("Gagal terhubung ke server.");
+}
+
+/**
+ * Sanitasi string untuk mencegah XSS saat merender teks biasa ke HTML
+ */
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+/**
+ * Helper format waktu detik -> HH:MM:SS
+ */
+function formatTimeHMS(totalSeconds) {
+  const sec = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
+}
+
+/**
+ * Toast notification helper (Bootstrap 5 compatible)
+ */
+function showToast(message, type = "info") {
+  let container = document.getElementById("cbt-toast-container");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "cbt-toast-container";
+    container.className = "toast-container position-fixed bottom-0 end-0 p-3";
+    container.style.zIndex = "9999";
+    document.body.appendChild(container);
+  }
+
+  const bgMap = {
+    success: "bg-success text-white",
+    danger: "bg-danger text-white",
+    warning: "bg-warning text-dark",
+    info: "bg-primary text-white"
+  };
+
+  const toastEl = document.createElement("div");
+  toastEl.className = `toast align-items-center border-0 shadow ${bgMap[type] || bgMap.info}`;
+  toastEl.setAttribute("role", "alert");
+  toastEl.innerHTML = `
+    <div class="d-flex">
+      <div class="toast-body fw-medium">${escapeHtml(message)}</div>
+      <button type="button" class="btn-close ${type === "warning" ? "" : "btn-close-white"} me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  `;
+  container.appendChild(toastEl);
+
+  if (window.bootstrap && window.bootstrap.Toast) {
+    const bsToast = new bootstrap.Toast(toastEl, { delay: 3500 });
+    bsToast.show();
+    toastEl.addEventListener("hidden.bs.toast", () => toastEl.remove());
+  } else {
+    setTimeout(() => toastEl.remove(), 3500);
+  }
+}

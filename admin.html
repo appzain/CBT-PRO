@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Admin - CBT TKA PRO</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <style>
+    body { background-color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .navbar-admin { background: linear-gradient(135deg, #0f172a 0%, #334155 100%); }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN ADMIN -->
+  <div id="login-view" class="container d-flex align-items-center justify-content-center min-vh-100">
+    <div class="card shadow border-0" style="max-width: 420px; width: 100%;">
+      <div class="card-header navbar-admin text-white text-center py-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-shield-lock-fill me-2"></i>Portal Admin CBT TKA</h5>
+      </div>
+      <div class="card-body p-4">
+        <div id="admin-login-alert" class="alert alert-danger d-none small py-2"></div>
+        <form id="form-login-admin">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Username Admin</label>
+            <input type="text" id="a-user" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Password</label>
+            <input type="password" id="a-pass" class="form-control" required />
+          </div>
+          <button type="submit" id="btn-admin-login" class="btn btn-dark w-100 fw-bold">Masuk Dashboard Admin</button>
+        </form>
+        <div class="text-center mt-3 small">
+          <a href="index.html" class="text-decoration-none me-2">Halaman Siswa</a> |
+          <a href="guru.html" class="text-decoration-none ms-2">Portal Guru</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD ADMIN -->
+  <div id="app-view" class="d-none">
+    <nav class="navbar navbar-dark navbar-admin px-3 shadow-sm">
+      <div class="container-fluid">
+        <span class="navbar-brand fw-bold"><i class="bi bi-gear-wide-connected me-2"></i>Admin Panel CBT TKA</span>
+        <div class="d-flex align-items-center gap-3 text-white">
+          <span class="small" id="admin-name-badge"></span>
+          <button class="btn btn-sm btn-outline-light" onclick="logoutAdmin()"><i class="bi bi-box-arrow-right"></i> Keluar</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid py-4 px-lg-4">
+      <ul class="nav nav-tabs mb-4 fw-semibold">
+        <li class="nav-item">
+          <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-users">
+            <i class="bi bi-people-fill me-1"></i> Manajemen User & Reset Login
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-system">
+            <i class="bi bi-sliders me-1"></i> Pengaturan Sistem & Cache
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- TAB 1: USERS -->
+        <div class="tab-pane fade show active" id="tab-users">
+          <div class="row g-2 align-items-center mb-3">
+            <div class="col-md-4">
+              <input type="text" id="search-user" class="form-control" placeholder="Cari nama / username / kelas..." oninput="renderUsersTable()" />
+            </div>
+            <div class="col-md-3">
+              <select id="filter-role" class="form-select" onchange="renderUsersTable()">
+                <option value="">Semua Role</option>
+                <option value="siswa">Siswa</option>
+                <option value="guru">Guru</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="col-md-5 text-md-end d-flex gap-2 justify-content-md-end">
+              <button class="btn btn-outline-primary" onclick="fetchUsers()"><i class="bi bi-arrow-clockwise"></i></button>
+              <button class="btn btn-success fw-semibold" onclick="openImportModal()">
+                <i class="bi bi-file-earmark-arrow-up me-1"></i> Import Massal
+              </button>
+              <button class="btn btn-primary fw-semibold" onclick="openUserModal()">
+                <i class="bi bi-person-plus-fill me-1"></i> Tambah User
+              </button>
+            </div>
+          </div>
+
+          <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Username</th>
+                    <th>Nama Lengkap</th>
+                    <th>Role</th>
+                    <th>Kelas</th>
+                    <th>Status Login</th>
+                    <th class="text-end">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-users"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SISTEM & CACHE -->
+        <div class="tab-pane fade" id="tab-system">
+          <div class="row g-4">
+            <div class="col-lg-6">
+              <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">Konfigurasi Google Drive & Sekolah</div>
+                <div class="card-body">
+                  <form id="form-config">
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Nama Sekolah / Institusi</label>
+                      <input type="text" id="cfg-sekolah" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Google Drive Folder ID (Gambar Soal)</label>
+                      <input type="text" id="cfg-folder-soal" class="form-control font-monospace" placeholder="Contoh: 1AbCdEfGhIjKlMnOpQrStUvWxYz" />
+                      <div class="form-text">Ambil dari URL folder Drive: drive.google.com/drive/folders/<strong>FOLDER_ID</strong></div>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Google Drive Folder ID (Foto Capture Siswa)</label>
+                      <input type="text" id="cfg-folder-capture" class="form-control font-monospace" placeholder="Contoh: 1XyZ..." />
+                    </div>
+                    <button type="submit" id="btn-save-cfg" class="btn btn-primary fw-bold">
+                      <i class="bi bi-save me-1"></i> Simpan Konfigurasi
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-6">
+              <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">Manajemen Server Cache & Database</div>
+                <div class="card-body">
+                  <div class="mb-4">
+                    <h6 class="fw-bold">Bersihkan Cache Server (CacheService)</h6>
+                    <p class="small text-muted mb-2">
+                      Gunakan tombol ini jika Anda mengubah data langsung di Google Sheets dan ingin 100+ siswa segera membaca data terbaru.
+                    </p>
+                    <button class="btn btn-warning fw-bold" onclick="clearServerCache()">
+                      <i class="bi bi-lightning-charge-fill me-1"></i> Clear Server Cache
+                    </button>
+                  </div>
+                  <hr />
+                  <div>
+                    <h6 class="fw-bold">Inisialisasi Database (Google Sheets)</h6>
+                    <p class="small text-muted mb-2">
+                      Otomatis membuat 6 tab Sheet (<code>Users</code>, <code>Bank_Soal</code>, <code>Sesi_Ujian</code>, <code>Jawaban_Siswa</code>, <code>Log_Capture</code>, <code>Config</code>) beserta header jika belum ada.
+                    </p>
+                    <button class="btn btn-outline-dark fw-bold" onclick="initDatabase()">
+                      <i class="bi bi-database-fill-gear me-1"></i> Inisialisasi Database
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL USER -->
+  <div class="modal fade" id="modalUser" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="modal-user-title">Tambah User</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="form-user">
+          <div class="modal-body">
+            <input type="hidden" id="u-id" />
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Username</label>
+              <input type="text" id="u-username" class="form-control" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Password</label>
+              <input type="text" id="u-password" class="form-control" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Nama Lengkap</label>
+              <input type="text" id="u-nama" class="form-control" required />
+            </div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Role</label>
+                <select id="u-role" class="form-select">
+                  <option value="siswa">Siswa</option>
+                  <option value="guru">Guru</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Kelas</label>
+                <input type="text" id="u-kelas" class="form-control" placeholder="Contoh: XII-IPA-1" value="-" />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btn-save-user" class="btn btn-primary fw-bold">Simpan User</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORT MASSAL -->
+  <div class="modal fade" id="modalImport" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Import Massal User (Paste CSV / Excel)</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info small">
+            Paste data dari Excel (Tab-separated) atau CSV (Koma / Titik-koma) dengan urutan kolom:<br />
+            <code>Username, Password, Nama, Role, Kelas</code><br />
+            Contoh: <code>1001, pass123, Budi Santoso, siswa, XII-IPA-1</code>
+          </div>
+          <textarea id="import-textarea" class="form-control font-monospace small" rows="8" placeholder="Paste data di sini..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="button" id="btn-do-import" class="btn btn-success fw-bold" onclick="processImport()">Import Sekarang</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="config.js"></script>
+  <script>
+    let adminUser = JSON.parse(sessionStorage.getItem("CBT_ADMIN_USER") || "null");
+    let usersList = [];
+
+    if (adminUser) initAdminDashboard();
+
+    document.getElementById("form-login-admin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-admin-login");
+      const alertEl = document.getElementById("admin-login-alert");
+      alertEl.classList.add("d-none");
+      btn.disabled = true;
+
+      try {
+        const res = await callAPI("loginStaff", {
+          username: document.getElementById("a-user").value.trim(),
+          password: document.getElementById("a-pass").value.trim(),
+          role: "admin"
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        adminUser = res.data;
+        sessionStorage.setItem("CBT_ADMIN_USER", JSON.stringify(adminUser));
+        initAdminDashboard();
+      } catch (err) {
+        alertEl.textContent = err.message;
+        alertEl.classList.remove("d-none");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function logoutAdmin() {
+      sessionStorage.removeItem("CBT_ADMIN_USER");
+      location.reload();
+    }
+
+    function initAdminDashboard() {
+      document.getElementById("login-view").classList.add("d-none");
+      document.getElementById("app-view").classList.remove("d-none");
+      document.getElementById("admin-name-badge").textContent = adminUser.nama;
+      fetchUsers();
+      loadSystemConfig();
+    }
+
+    // ==================== USERS ====================
+    async function fetchUsers() {
+      try {
+        const res = await callAPI("getUsers");
+        if (res.status === "ok") {
+          usersList = res.data || [];
+          renderUsersTable();
+        }
+      } catch (err) {
+        showToast("Gagal memuat user: " + err.message, "danger");
+      }
+    }
+
+    function renderUsersTable() {
+      const q = document.getElementById("search-user").value.trim().toLowerCase();
+      const role = document.getElementById("filter-role").value;
+      const tbody = document.getElementById("tbody-users");
+
+      const filtered = usersList.filter(u => {
+        const matchRole = !role || String(u.Role).toLowerCase() === role;
+        const matchQ = !q ||
+          String(u.Username).toLowerCase().includes(q) ||
+          String(u.Nama).toLowerCase().includes(q) ||
+          String(u.Kelas).toLowerCase().includes(q);
+        return matchRole && matchQ;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data user.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(u => `
+        <tr>
+          <td class="fw-semibold">${escapeHtml(u.Username)}</td>
+          <td>${escapeHtml(u.Nama)}</td>
+          <td><span class="badge ${u.Role === "admin" ? "bg-dark" : u.Role === "guru" ? "bg-primary" : "bg-secondary"}">${escapeHtml(u.Role)}</span></td>
+          <td>${escapeHtml(u.Kelas)}</td>
+          <td>
+            <span class="badge ${u.Status_Login === "LOGIN" ? "bg-warning text-dark" : "bg-light text-dark border"}">
+              ${escapeHtml(u.Status_Login || "LOGOUT")}
+            </span>
+          </td>
+          <td class="text-end">
+            ${u.Status_Login === "LOGIN" ? `
+              <button class="btn btn-sm btn-warning fw-semibold me-1" onclick="resetLogin('${escapeHtml(u.Username)}')" title="Reset Login">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset Login
+              </button>
+            ` : ""}
+            <button class="btn btn-sm btn-outline-primary me-1" onclick='openUserModal(${JSON.stringify(u).replace(/'/g, "&#39;")})'>
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser('${u.ID}')">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openUserModal(u = null) {
+      document.getElementById("modal-user-title").textContent = u ? "Edit User" : "Tambah User Baru";
+      document.getElementById("u-id").value = u ? u.ID : "";
+      document.getElementById("u-username").value = u ? u.Username : "";
+      document.getElementById("u-username").readOnly = Boolean(u);
+      document.getElementById("u-password").value = u ? u.Password : "";
+      document.getElementById("u-nama").value = u ? u.Nama : "";
+      document.getElementById("u-role").value = u ? u.Role : "siswa";
+      document.getElementById("u-kelas").value = u ? u.Kelas : "-";
+      new bootstrap.Modal(document.getElementById("modalUser")).show();
+    }
+
+    document.getElementById("form-user").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-save-user");
+      btn.disabled = true;
+      try {
+        const res = await callAPI("saveUser", {
+          ID: document.getElementById("u-id").value || undefined,
+          Username: document.getElementById("u-username").value.trim(),
+          Password: document.getElementById("u-password").value.trim(),
+          Nama: document.getElementById("u-nama").value.trim(),
+          Role: document.getElementById("u-role").value,
+          Kelas: document.getElementById("u-kelas").value.trim()
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        bootstrap.Modal.getInstance(document.getElementById("modalUser")).hide();
+        showToast(res.message, "success");
+        fetchUsers();
+      } catch (err) {
+        showToast(err.message, "danger");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function deleteUser(id) {
+      if (!confirm("Hapus user ini?")) return;
+      try {
+        const res = await callAPI("deleteUser", { id });
+        showToast(res.message, res.status === "ok" ? "success" : "danger");
+        fetchUsers();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    async function resetLogin(username) {
+      try {
+        const res = await callAPI("resetLoginSiswa", { username });
+        showToast(res.message, res.status === "ok" ? "success" : "danger");
+        fetchUsers();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    function openImportModal() {
+      document.getElementById("import-textarea").value = "";
+      new bootstrap.Modal(document.getElementById("modalImport")).show();
+    }
+
+    async function processImport() {
+      const raw = document.getElementById("import-textarea").value.trim();
+      if (!raw) return showToast("Data masih kosong.", "warning");
+
+      const lines = raw.split(/\r?\n/).filter(l => l.trim() !== "");
+      const users = lines.map(line => {
+        const sep = line.includes("\t") ? "\t" : (line.includes(";") ? ";" : ",");
+        const cols = line.split(sep).map(c => c.trim());
+        return {
+          Username: cols[0] || "",
+          Password: cols[1] || "123456",
+          Nama: cols[2] || cols[0] || "",
+          Role: (cols[3] || "siswa").toLowerCase(),
+          Kelas: cols[4] || "-"
+        };
+      }).filter(u => u.Username && u.Username.toLowerCase() !== "username");
+
+      if (!users.length) return showToast("Format data tidak valid.", "warning");
+
+      const btn = document.getElementById("btn-do-import");
+      btn.disabled = true;
+      try {
+        const res = await callAPI("importUsers", { users });
+        if (res.status !== "ok") throw new Error(res.message);
+        bootstrap.Modal.getInstance(document.getElementById("modalImport")).hide();
+        showToast(res.message, "success");
+        fetchUsers();
+      } catch (err) {
+        showToast(err.message, "danger");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==================== SYSTEM CONFIG & CACHE ====================
+    async function loadSystemConfig() {
+      try {
+        const res = await callAPI("getPublicConfig");
+        if (res.status === "ok" && res.data) {
+          document.getElementById("cfg-sekolah").value = res.data.NAMA_SEKOLAH || "";
+          document.getElementById("cfg-folder-soal").value = res.data.DRIVE_FOLDER_SOAL_ID || "";
+          document.getElementById("cfg-folder-capture").value = res.data.DRIVE_FOLDER_CAPTURE_ID || "";
+        }
+      } catch (err) {
+        // ignore
+      }
+    }
+
+    document.getElementById("form-config").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-save-cfg");
+      btn.disabled = true;
+      try {
+        const res = await callAPI("saveConfig", {
+          config: {
+            NAMA_SEKOLAH: document.getElementById("cfg-sekolah").value.trim(),
+            DRIVE_FOLDER_SOAL_ID: document.getElementById("cfg-folder-soal").value.trim(),
+            DRIVE_FOLDER_CAPTURE_ID: document.getElementById("cfg-folder-capture").value.trim()
+          }
+        });
+        showToast(res.message, res.status === "ok" ? "success" : "danger");
+      } catch (err) {
+        showToast(err.message, "danger");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function clearServerCache() {
+      try {
+        const res = await callAPI("clearCache");
+        showToast(res.message, res.status === "ok" ? "success" : "danger");
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+
+    async function initDatabase() {
+      if (!confirm("Jalankan inisialisasi database? Tab yang belum ada akan dibuat otomatis.")) return;
+      try {
+        const res = await callAPI("setupDatabase");
+        showToast(res.message, res.status === "ok" ? "success" : "danger");
+        fetchUsers();
+        loadSystemConfig();
+      } catch (err) {
+        showToast(err.message, "danger");
+      }
+    }
+  </script>
+</body>
+</html>
