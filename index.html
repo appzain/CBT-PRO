@@ -202,11 +202,11 @@
       }
       .soal-body-row {
         flex: 1 1 auto;
+        align-items: stretch;
       }
       .soal-split-left {
         border-right: 1px dashed #cbd5e1;
         padding-right: 32px;
-        min-height: 380px;
       }
       .soal-split-right {
         padding-left: 32px;
@@ -366,9 +366,14 @@
           <div class="small opacity-75" id="dash-user-info" style="font-size:12px;">Siswa</div>
         </div>
       </div>
-      <button class="btn btn-sm btn-outline-light fw-semibold" onclick="logoutSiswa()">
-        <i class="bi bi-box-arrow-right"></i> Keluar
-      </button>
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-outline-light fw-semibold" onclick="openGantiPassSiswa()">
+          <i class="bi bi-key-fill"></i><span class="d-none d-sm-inline ms-1">Ganti Password</span>
+        </button>
+        <button class="btn btn-sm btn-outline-light fw-semibold" onclick="logoutSiswa()">
+          <i class="bi bi-box-arrow-right"></i> Keluar
+        </button>
+      </div>
     </header>
 
     <div class="container py-3" style="max-width: 900px;">
@@ -515,7 +520,7 @@
         </div>
 
         <!-- Konten Soal: 2 Kolom dengan garis putus-putus di PC, 1 Kolom di HP -->
-        <div class="row g-3 align-items-start soal-body-row">
+        <div class="row g-3 soal-body-row">
           <div class="col-12 col-lg-6 soal-split-left">
             <div id="soal-gambar-container" class="soal-img-wrap d-none">
               <img id="soal-gambar" src="" alt="Gambar Soal" class="soal-img img-fluid" onclick="zoomImage(this.src)" />
@@ -671,6 +676,38 @@
             <button type="button" class="btn btn-primary fw-semibold rounded-pill px-4" data-bs-dismiss="modal">Mengerti</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ganti Password Siswa -->
+  <div class="modal fade" id="modalGantiPassSiswa" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow" style="border-radius: 14px;">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold"><i class="bi bi-key-fill me-2 text-primary"></i>Ganti Password Siswa</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="form-ganti-pass-siswa">
+          <div class="modal-body">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Password Lama</label>
+              <input type="password" id="sp-old" class="form-control" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Password Baru (min. 4 karakter)</label>
+              <input type="password" id="sp-new" class="form-control" minlength="4" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Konfirmasi Password Baru</label>
+              <input type="password" id="sp-confirm" class="form-control" minlength="4" required />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btn-save-sp" class="btn btn-primary fw-bold">Simpan Password</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -837,18 +874,22 @@
         container.innerHTML = `<div class="col-12"><div class="alert alert-secondary">Belum ada ujian aktif untuk kelas Anda.</div></div>`;
         return;
       }
-      container.innerHTML = list.map(s => {
+      container.innerHTML = list.map((s, idx) => {
         const isDone = s.status_pengerjaan === "Selesai";
         const isResume = s.status_pengerjaan === "Mengerjakan";
         const maxP = Number(s.max_percobaan || 0);
         const att = Number(s.attempt_count || 0);
+        const isNewest = idx === 0 && !isDone && !isResume && att === 0;
         const attemptLabel = maxP === 0 ? `Bebas diulang (${att}x)` : `Percobaan: ${att}/${maxP}`;
         return `
           <div class="col-md-6">
-            <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card shadow-sm h-100 rounded-4 ${isNewest ? "border border-danger border-2" : "border-0"}">
               <div class="card-body d-flex flex-column p-3">
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                  <span class="badge bg-primary">${escapeHtml(s.mapel)}</span>
+                  <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <span class="badge bg-primary">${escapeHtml(s.mapel)}</span>
+                    ${isNewest ? `<span class="badge bg-danger">TERBARU</span>` : ""}
+                  </div>
                   <span class="badge ${isDone ? "bg-success" : isResume ? "bg-warning text-dark" : "bg-secondary"}">${escapeHtml(s.status_pengerjaan)}</span>
                 </div>
                 <h5 class="fw-bold mb-1">${escapeHtml(s.nama_ujian)}</h5>
@@ -856,7 +897,7 @@
                 <div class="mt-auto">
                   ${isDone
                     ? `<button class="btn btn-outline-success w-100 fw-semibold rounded-3" onclick="openPembahasan('${s.id_sesi}', ${Boolean(s.has_pembahasan_password)})"><i class="bi bi-book-half me-1"></i>Lihat Nilai & Pembahasan</button>`
-                    : `<button class="btn btn-primary w-100 fw-bold rounded-3" onclick="openKonfirmasiUjian('${s.id_sesi}')"><i class="bi bi-play-fill me-1"></i>${isResume ? "Lanjutkan Ujian" : (att > 0 ? "Kerjakan Ulang" : "Mulai Ujian")}</button>`
+                    : `<button class="btn ${isNewest ? "btn-danger" : "btn-primary"} w-100 fw-bold rounded-3" onclick="openKonfirmasiUjian('${s.id_sesi}')"><i class="bi bi-play-fill me-1"></i>${isResume ? "Lanjutkan Ujian" : (att > 0 ? "Kerjakan Ulang" : "Mulai Ujian")}</button>`
                   }
                 </div>
               </div>
@@ -1387,6 +1428,30 @@
       document.getElementById("info-peserta").textContent = `${examState.user.nama} (${examState.user.username})`;
       new bootstrap.Modal(document.getElementById("modalInfoSoal")).show();
     }
+
+    function openGantiPassSiswa() {
+      document.getElementById("form-ganti-pass-siswa").reset();
+      new bootstrap.Modal(document.getElementById("modalGantiPassSiswa")).show();
+    }
+
+    document.getElementById("form-ganti-pass-siswa").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const oldPass = document.getElementById("sp-old").value.trim();
+      const newPass = document.getElementById("sp-new").value.trim();
+      const confPass = document.getElementById("sp-confirm").value.trim();
+      if (newPass !== confPass) return showToast("Konfirmasi password baru tidak cocok!", "warning");
+
+      const btn = document.getElementById("btn-save-sp"); btn.disabled = true;
+      try {
+        const res = await callAPI("changePassword", {
+          username: studentAuth.user.username, old_password: oldPass, new_password: newPass
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        bootstrap.Modal.getInstance(document.getElementById("modalGantiPassSiswa")).hide();
+        showToast(res.message, "success");
+      } catch (err) { showToast(err.message, "danger"); }
+      finally { btn.disabled = false; }
+    });
 
     function zoomImage(src) {
       document.getElementById("zoom-img-src").src = src;

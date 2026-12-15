@@ -154,6 +154,12 @@
                       <label class="form-label small fw-semibold">API Key DeepSeek</label>
                       <input type="password" id="cfg-ai-deepseek" class="form-control form-control-sm font-monospace" placeholder="sk-..." />
                     </div>
+                    <hr />
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Hapus Otomatis Hasil & Foto Ujian Setelah (Hari)</label>
+                      <input type="number" id="cfg-retention-days" class="form-control form-control-sm" value="60" min="0" />
+                      <div class="form-text">Default: <strong>60 hari</strong>. Isi <code>0</code> jika tidak ingin menghapus otomatis.</div>
+                    </div>
                     <button type="submit" id="btn-save-cfg" class="btn btn-primary fw-bold">
                       <i class="bi bi-save me-1"></i> Simpan Konfigurasi
                     </button>
@@ -173,6 +179,16 @@
                     </p>
                     <button class="btn btn-warning fw-bold" onclick="clearServerCache()">
                       <i class="bi bi-lightning-charge-fill me-1"></i> Clear Server Cache
+                    </button>
+                  </div>
+                  <hr />
+                  <div class="mb-4">
+                    <h6 class="fw-bold">Pembersihan Data & Foto Lama</h6>
+                    <p class="small text-muted mb-2">
+                      Hapus hasil ujian, foto capture Google Drive, dan log aktivitas yang lebih lama dari batas hari di konfigurasi (default 60 hari).
+                    </p>
+                    <button class="btn btn-outline-danger fw-bold" id="btn-cleanup-old" onclick="runCleanupOldData()">
+                      <i class="bi bi-trash3-fill me-1"></i> Bersihkan Data & Foto Lama Sekarang
                     </button>
                   </div>
                   <hr />
@@ -479,6 +495,7 @@
           document.getElementById("cfg-ai-gemini").value = res.data.AI_GEMINI_KEY || "";
           document.getElementById("cfg-ai-groq").value = res.data.AI_GROQ_KEY || "";
           document.getElementById("cfg-ai-deepseek").value = res.data.AI_DEEPSEEK_KEY || "";
+          document.getElementById("cfg-retention-days").value = res.data.RETENTION_DAYS !== undefined && res.data.RETENTION_DAYS !== "" ? res.data.RETENTION_DAYS : 60;
         }
       } catch (err) {
         // ignore
@@ -498,7 +515,8 @@
             AI_DEFAULT_PROVIDER: document.getElementById("cfg-ai-default").value,
             AI_GEMINI_KEY: document.getElementById("cfg-ai-gemini").value.trim(),
             AI_GROQ_KEY: document.getElementById("cfg-ai-groq").value.trim(),
-            AI_DEEPSEEK_KEY: document.getElementById("cfg-ai-deepseek").value.trim()
+            AI_DEEPSEEK_KEY: document.getElementById("cfg-ai-deepseek").value.trim(),
+            RETENTION_DAYS: document.getElementById("cfg-retention-days").value.trim() || "60"
           }
         });
         showToast(res.message, res.status === "ok" ? "success" : "danger");
@@ -515,6 +533,21 @@
         showToast(res.message, res.status === "ok" ? "success" : "danger");
       } catch (err) {
         showToast(err.message, "danger");
+      }
+    }
+
+    async function runCleanupOldData() {
+      const days = document.getElementById("cfg-retention-days").value || 60;
+      if (!confirm(`Hapus semua hasil ujian & foto capture yang lebih lama dari ${days} hari?`)) return;
+      const btn = document.getElementById("btn-cleanup-old");
+      btn.disabled = true;
+      try {
+        const res = await callAPI("cleanupOldData");
+        showToast(res.message, res.status === "ok" ? "success" : "danger");
+      } catch (err) {
+        showToast(err.message, "danger");
+      } finally {
+        btn.disabled = false;
       }
     }
 

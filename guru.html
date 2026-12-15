@@ -307,6 +307,10 @@
             <i class="bi bi-box-arrow-up-right"></i>
             <span class="nav-label">Preview Portal Siswa</span>
           </a>
+          <button type="button" class="sidebar-link mb-1" onclick="openGantiPassGuru()">
+            <i class="bi bi-key-fill"></i>
+            <span class="nav-label">Ganti Password</span>
+          </button>
           <button type="button" class="sidebar-link text-danger" onclick="logoutGuru()">
             <i class="bi bi-box-arrow-right"></i>
             <span class="nav-label">Keluar</span>
@@ -918,6 +922,38 @@
     </div>
   </div>
 
+  <!-- MODAL GANTI PASSWORD GURU -->
+  <div class="modal fade" id="modalGantiPassGuru" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-key-fill me-2 text-primary"></i>Ganti Password Guru</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="form-ganti-pass-guru">
+          <div class="modal-body">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Password Lama</label>
+              <input type="password" id="gp-old" class="form-control" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Password Baru (min. 4 karakter)</label>
+              <input type="password" id="gp-new" class="form-control" minlength="4" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Konfirmasi Password Baru</label>
+              <input type="password" id="gp-confirm" class="form-control" minlength="4" required />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btn-save-gp" class="btn btn-primary fw-bold">Simpan Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL KOREKSI MANUAL URAIAN -->
   <div class="modal fade" id="modalKoreksi" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -1283,7 +1319,13 @@
         const val = Array.isArray(existingKunci) ? existingKunci.join("|") : (existingKunci || "");
         area.innerHTML = `<label class="form-label small fw-bold">Kunci Jawaban Isian Singkat:</label><input type="text" id="isian-kunci" class="form-control" value="${escapeHtml(val)}" placeholder="Pisahkan variasi dengan |" required />`;
       } else {
-        area.innerHTML = `<div class="alert alert-info small mb-0">Soal Uraian dikoreksi manual oleh guru di menu Monitoring & Nilai.</div>`;
+        const val = Array.isArray(existingKunci) ? existingKunci.join(", ") : (existingKunci || "");
+        area.innerHTML = `
+          <label class="form-label small fw-bold">Kata Kunci Penilaian Otomatis Uraian (Opsional):</label>
+          <input type="text" id="uraian-kunci" class="form-control mb-2" value="${escapeHtml(val)}" placeholder="Contoh: kucing, meong (pisahkan dengan koma)" />
+          <div class="alert alert-info small mb-0">
+            Jika diisi kata kunci, sistem otomatis menilai berdasarkan persentase kata kunci yang muncul di jawaban siswa (tidak case-sensitive). Kosongkan jika hanya ingin koreksi manual.
+          </div>`;
       }
     }
 
@@ -1349,6 +1391,8 @@
         opsiJson = { kiri, kanan }; kunciJson = ko;
       } else if (tipe === "ISIAN") {
         kunciJson = document.getElementById("isian-kunci").value.trim();
+      } else if (tipe === "URAIAN") {
+        kunciJson = document.getElementById("uraian-kunci").value.trim();
       }
 
       const btn = document.getElementById("btn-save-soal"); btn.disabled = true;
@@ -1787,6 +1831,31 @@
       } catch (err) { showToast(err.message, "danger"); }
       finally { btn.disabled = false; }
     }
+
+    // ==================== GANTI PASSWORD GURU ====================
+    function openGantiPassGuru() {
+      document.getElementById("form-ganti-pass-guru").reset();
+      new bootstrap.Modal(document.getElementById("modalGantiPassGuru")).show();
+    }
+
+    document.getElementById("form-ganti-pass-guru").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const oldPass = document.getElementById("gp-old").value.trim();
+      const newPass = document.getElementById("gp-new").value.trim();
+      const confPass = document.getElementById("gp-confirm").value.trim();
+      if (newPass !== confPass) return showToast("Konfirmasi password baru tidak cocok!", "warning");
+
+      const btn = document.getElementById("btn-save-gp"); btn.disabled = true;
+      try {
+        const res = await callAPI("changePassword", {
+          username: guruUser.username, old_password: oldPass, new_password: newPass
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        bootstrap.Modal.getInstance(document.getElementById("modalGantiPassGuru")).hide();
+        showToast(res.message, "success");
+      } catch (err) { showToast(err.message, "danger"); }
+      finally { btn.disabled = false; }
+    });
   </script>
 </body>
 </html>

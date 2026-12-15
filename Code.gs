@@ -74,6 +74,8 @@ function doPost(e) {
         return jsonResponse(withLock(() => logoutSiswa(data)));
       case 'loginStaff':
         return jsonResponse(loginStaff(data));
+      case 'changePassword':
+        return jsonResponse(withLock(() => changePassword(data)));
 
       // --- SISWA EXAM & DASHBOARD ---
       case 'mulaiUjianSiswa':
@@ -136,6 +138,8 @@ function doPost(e) {
         return jsonResponse(withLock(() => resetLoginSiswa(data)));
       case 'saveConfig':
         return jsonResponse(withLock(() => saveConfig(data)));
+      case 'cleanupOldData':
+        return jsonResponse(withLock(() => cleanupOldExamData()));
 
       default:
         return jsonResponse({ status: 'error', message: 'Unknown action: ' + action });
@@ -265,7 +269,10 @@ function setupDatabase() {
     configSheet.appendRow(['LOGIN_TITLE', 'CBT TKA PRO']);
     configSheet.appendRow(['LOGIN_SUBTITLE', 'Tes Kemampuan Akademik Berbasis Komputer']);
     configSheet.appendRow(['AI_DEFAULT_PROVIDER', 'gemini']);
+    configSheet.appendRow(['RETENTION_DAYS', '60']);
   }
+
+  installCleanupTrigger();
 
   clearAllCache();
   return {
@@ -458,7 +465,8 @@ function loginSiswa(data) {
         has_pembahasan_password: Boolean(s.Password_Pembahasan && String(s.Password_Pembahasan).trim() !== ''),
         status_pengerjaan: statusPengerjaan
       };
-    });
+    })
+    .reverse();
 
   const sesiMap = {};
   allSesi.forEach(s => { sesiMap[String(s.ID_Sesi)] = s; });
@@ -788,6 +796,15 @@ function hitungNilaiOtomatis(soalList, jawabanObj) {
     } else if (tipe === 'URAIAN') {
       if (manualScores[id] !== undefined) {
         totalEarned += Math.min(bobot, Math.max(0, Number(manualScores[id])));
+      } else {
+        const keywords = Array.isArray(kunci)
+          ? kunci.map(x => String(x).trim().toLowerCase()).filter(Boolean)
+          : String(kunci || '').split(/[,|]/).map(x => x.trim().toLowerCase()).filter(Boolean);
+        if (keywords.length > 0) {
+          const jStr = String(jwb || '').toLowerCase();
+          const matched = keywords.filter(kw => jStr.includes(kw)).length;
+          totalEarned += (matched / keywords.length) * bobot;
+        }
       }
     }
   });
@@ -1257,6 +1274,26 @@ function importUsers(data) {
   return { status: 'ok', message: toAppend.length + ' user berhasil diimport (duplikat dilewati).' };
 }
 
+function changePassword(data) {
+  const username = String(data.username || '').trim();
+  const oldPass = String(data.old_password || '').trim();
+  const newPass = String(data.new_password || '').trim();
+
+  if (!username || !oldPass || newPass.length < 4) {
+    return { status: 'error', message: 'Password baru minimal 4 karakter.' };
+  }
+
+  const sheet = getSheet(SHEETS.USERS);
+  const rows = sheetToObjects(sheet);
+  const user = rows.find(u => String(u.Username) === username && String(u.Password) === oldPass);
+  if (!user) {
+    return { status: 'error', message: 'Password lama tidak sesuai.' };
+  }
+
+  sheet.getRange(user._rowIndex, 3).setValue(newPass);
+  return { status: 'ok', message: 'Password berhasil diperbarui!' };
+}
+
 function resetLoginSiswa(data) {
   const sheet = getSheet(SHEETS.USERS);
   const rows = sheetToObjects(sheet);
@@ -1284,6 +1321,83 @@ function saveConfig(data) {
 
   CacheService.getScriptCache().remove('CACHE_CONFIG');
   return { status: 'ok', message: 'Konfigurasi sistem berhasil disimpan.' };
+}
+
+function installCleanupTrigger() {
+  try {
+    const triggers = ScriptApp.getProjectTriggers();
+    const exists = triggers.some(t => t.getHandlerFunction() === 'cleanupOldExamData');
+    if (!exists) {
+      ScriptApp.newTrigger('cleanupOldExamData').timeBased().everyDays(1).atHour(2).create();
+    }
+  } catch (e) { /* ignore if run from unauthorized context */ }
+}
+
+function cleanupOldExamData() {
+  const config = getConfigMap();
+  const days = Number(config.RETENTION_DAYS !== undefined && config.RETENTION_DAYS !== '' ? config.RETENTION_DAYS : 60);
+  if (isNaN(days) || days <= 0) {
+    return { status: 'ok', message: 'Pembersihan otomatis dinonaktifkan (RETENTION_DAYS = 0).' };
+  }
+
+  const cutoffMs = Date.now() - (days * 86400000);
+  let deletedJawaban = 0;
+  let deletedCapture = 0;
+  let deletedLogs = 0;
+
+  // 1. Hapus Jawaban_Siswa yang sudah Selesai > X hari
+  const jawSheet = getSheet(SHEETS.JAWABAN_SISWA);
+  const jawRows = sheetToObjects(jawSheet)
+    .filter(r => {
+      if (String(r.Status_Ujian) !== 'Selesai') return false;
+      const t = new Date(r.Waktu_Selesai || r.Waktu_Mulai).getTime();
+      return !isNaN(t) && t < cutoffMs;
+    })
+    .sort((a, b) => b._rowIndex - a._rowIndex);
+  jawRows.forEach(r => {
+    jawSheet.deleteRow(r._rowIndex);
+    deletedJawaban++;
+  });
+
+  // 2. Hapus Log_Capture & File Foto di Google Drive > X hari
+  const capSheet = getSheet(SHEETS.LOG_CAPTURE);
+  const capRows = sheetToObjects(capSheet)
+    .filter(r => {
+      const t = new Date(r.Timestamp).getTime();
+      return !isNaN(t) && t < cutoffMs;
+    })
+    .sort((a, b) => b._rowIndex - a._rowIndex);
+  capRows.forEach(r => {
+    const url = String(r.URL_Foto_Drive || '');
+    const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      try { DriveApp.getFileById(match[1]).setTrashed(true); } catch (e) { /* ignore */ }
+    }
+    capSheet.deleteRow(r._rowIndex);
+    deletedCapture++;
+  });
+
+  // 3. Hapus Log_Aktivitas > X hari
+  try {
+    const logSheet = getSS().getSheetByName(SHEETS.LOG_AKTIVITAS);
+    if (logSheet) {
+      const logRows = sheetToObjects(logSheet)
+        .filter(r => {
+          const t = new Date(r.Timestamp).getTime();
+          return !isNaN(t) && t < cutoffMs;
+        })
+        .sort((a, b) => b._rowIndex - a._rowIndex);
+      logRows.forEach(r => {
+        logSheet.deleteRow(r._rowIndex);
+        deletedLogs++;
+      });
+    }
+  } catch (e) { /* ignore */ }
+
+  return {
+    status: 'ok',
+    message: `Pembersihan selesai (> ${days} hari): ${deletedJawaban} hasil ujian, ${deletedCapture} foto capture, ${deletedLogs} log aktivitas dihapus.`
+  };
 }
 
 function safeJsonParse(str, fallback) {
