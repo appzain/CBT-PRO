@@ -132,6 +132,28 @@
                       <label class="form-label small fw-semibold">Google Drive Folder ID (Foto Capture Siswa)</label>
                       <input type="text" id="cfg-folder-capture" class="form-control font-monospace" placeholder="Contoh: 1XyZ..." />
                     </div>
+                    <hr />
+                    <h6 class="fw-bold mb-2"><i class="bi bi-robot me-1"></i> Pengaturan API AI (Generate Soal Guru)</h6>
+                    <div class="mb-2">
+                      <label class="form-label small fw-semibold">Provider AI Default</label>
+                      <select id="cfg-ai-default" class="form-select form-select-sm">
+                        <option value="gemini">Gemini Flash</option>
+                        <option value="groq">Groq</option>
+                        <option value="deepseek">DeepSeek</option>
+                      </select>
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small fw-semibold">API Key Gemini Flash</label>
+                      <input type="password" id="cfg-ai-gemini" class="form-control form-control-sm font-monospace" placeholder="AIza..." />
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small fw-semibold">API Key Groq</label>
+                      <input type="password" id="cfg-ai-groq" class="form-control form-control-sm font-monospace" placeholder="gsk_..." />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">API Key DeepSeek</label>
+                      <input type="password" id="cfg-ai-deepseek" class="form-control form-control-sm font-monospace" placeholder="sk-..." />
+                    </div>
                     <button type="submit" id="btn-save-cfg" class="btn btn-primary fw-bold">
                       <i class="bi bi-save me-1"></i> Simpan Konfigurasi
                     </button>
@@ -448,11 +470,15 @@
     // ==================== SYSTEM CONFIG & CACHE ====================
     async function loadSystemConfig() {
       try {
-        const res = await callAPI("getPublicConfig");
+        const res = await callAPI("getAdminConfig");
         if (res.status === "ok" && res.data) {
           document.getElementById("cfg-sekolah").value = res.data.NAMA_SEKOLAH || "";
           document.getElementById("cfg-folder-soal").value = res.data.DRIVE_FOLDER_SOAL_ID || "";
           document.getElementById("cfg-folder-capture").value = res.data.DRIVE_FOLDER_CAPTURE_ID || "";
+          document.getElementById("cfg-ai-default").value = res.data.AI_DEFAULT_PROVIDER || "gemini";
+          document.getElementById("cfg-ai-gemini").value = res.data.AI_GEMINI_KEY || "";
+          document.getElementById("cfg-ai-groq").value = res.data.AI_GROQ_KEY || "";
+          document.getElementById("cfg-ai-deepseek").value = res.data.AI_DEEPSEEK_KEY || "";
         }
       } catch (err) {
         // ignore
@@ -468,7 +494,11 @@
           config: {
             NAMA_SEKOLAH: document.getElementById("cfg-sekolah").value.trim(),
             DRIVE_FOLDER_SOAL_ID: document.getElementById("cfg-folder-soal").value.trim(),
-            DRIVE_FOLDER_CAPTURE_ID: document.getElementById("cfg-folder-capture").value.trim()
+            DRIVE_FOLDER_CAPTURE_ID: document.getElementById("cfg-folder-capture").value.trim(),
+            AI_DEFAULT_PROVIDER: document.getElementById("cfg-ai-default").value,
+            AI_GEMINI_KEY: document.getElementById("cfg-ai-gemini").value.trim(),
+            AI_GROQ_KEY: document.getElementById("cfg-ai-groq").value.trim(),
+            AI_DEEPSEEK_KEY: document.getElementById("cfg-ai-deepseek").value.trim()
           }
         });
         showToast(res.message, res.status === "ok" ? "success" : "danger");
