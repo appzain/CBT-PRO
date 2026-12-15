@@ -12,6 +12,9 @@
   <title>Portal Guru - CBT TKA PRO</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
 /* ============================================================
    CBT TKA PRO — Modern UI System (shared: Guru & Admin)
@@ -460,7 +463,42 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     .toast.bg-warning{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid #eab308;}
     .toast.bg-primary{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--accent);}
     .toast .btn-close-white{filter:none; opacity:.5;}
-    .text-white{color:var(--text)!important;}  </style>
+    .text-white{color:var(--text)!important;}
+    /* ---------- Dashboard: diagram lingkaran & daftar status peserta ---------- */
+    .donut-flex{display:flex; flex-wrap:wrap; align-items:center; gap:18px;}
+    .donut-wrap{position:relative; width:186px; max-width:100%; flex:0 0 auto; margin:0 auto;}
+    .donut-svg{width:100%; height:auto; display:block;}
+    .donut-center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; pointer-events:none;}
+    .donut-pct{font-size:1.5rem; font-weight:700; letter-spacing:-.03em; line-height:1; color:var(--text); font-variant-numeric:tabular-nums;}
+    .donut-lbl{font-size:10px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-3); margin-top:5px; max-width:110px;}
+    .donut-legend{flex:1 1 200px; display:flex; flex-direction:column; gap:8px; min-width:180px;}
+    .legend-row{display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--text-2);}
+    .legend-dot{width:9px; height:9px; border-radius:3px; flex-shrink:0;}
+    .legend-name{flex:1; white-space:nowrap;}
+    .legend-val{font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;}
+    .legend-pct{width:46px; text-align:right; font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums;}
+    .dash-note{font-size:11.5px; color:var(--text-3); margin-top:12px; padding-top:10px; border-top:1px solid var(--border); line-height:1.5;}
+    .badge-soft .dot{width:7px; height:7px; border-radius:50%; background:#94a3b8; flex-shrink:0;}
+    .badge-soft .dot-online{background:#2563eb;}
+    .status-col{display:flex; flex-direction:column; min-width:0; height:100%;}
+    .status-col-head{display:flex; align-items:center; gap:8px; font-size:.82rem; font-weight:650; color:var(--text);}
+    .status-col-head .dot{width:9px; height:9px; border-radius:50%; flex-shrink:0;}
+    .dot-online{background:#2563eb;}
+    .dot-idle{background:#f59e0b;}
+    .dot-offline{background:#94a3b8;}
+    .dot-selesai{background:#22c55e;}
+    .status-col-count{margin-left:auto; font-size:11px; font-weight:650; padding:.2em .55em; border-radius:999px; background:var(--surface-3); color:var(--text-2); font-variant-numeric:tabular-nums;}
+    .status-col-sub{font-size:10.5px; color:var(--text-3); margin:2px 0 9px; line-height:1.35; min-height:28px;}
+    .student-list{display:flex; flex-direction:column; gap:6px; max-height:236px; overflow-y:auto; padding-right:2px;}
+    .student-chip{display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); min-width:0;}
+    .student-chip .avatar{width:26px; height:26px; border-radius:8px; font-size:.6rem; background:var(--accent-soft); color:var(--accent-600); border:1px solid var(--accent-border);}
+    .student-chip-body{min-width:0; flex:1; line-height:1.25;}
+    .student-chip-name{display:block; font-size:.77rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .student-chip-sub{display:block; font-size:10.3px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .student-chip-meta{font-size:10px; color:var(--text-3); white-space:nowrap; flex-shrink:0;}
+    .empty-mini{font-size:.77rem; color:var(--text-3); padding:12px 10px; text-align:center; border:1px dashed var(--border-strong); border-radius:10px;}
+    @media (max-width:575.98px){ .donut-wrap{width:168px;} .legend-pct{width:40px;} }
+  </style>
 </head>
 <body>
 
@@ -555,6 +593,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <span class="nav-label">Monitoring Online</span>
           </button>
           <div class="nav-section">Data &amp; Tampilan</div>
+          <button type="button" class="sidebar-link" data-section="sec-kelas" onclick="switchSection('sec-kelas', 'Manajemen Kelas & Kartu Siswa', this); loadKelasSection();">
+            <i class="bi bi-building"></i>
+            <span class="nav-label">Kelas</span>
+          </button>
           <button type="button" class="sidebar-link" data-section="sec-siswa" onclick="switchSection('sec-siswa', 'Data Siswa & Kelas', this); fetchSiswaGuru();">
             <i class="bi bi-people"></i>
             <span class="nav-label">Data Siswa</span>
@@ -599,12 +641,21 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <button type="button" id="btn-pwa-install" class="pwa-btn d-none" onclick="triggerPWAInstall()">
               <i class="bi bi-download"></i> Unduh Aplikasi
             </button>
-            <div class="d-flex align-items-center gap-2 bg-light border rounded-pill py-1 ps-1 pe-3">
-              <span class="avatar" id="guru-avatar" style="width:28px;height:28px;font-size:.7rem;background:#1d4ed8;color:#fff;border-radius:50%;">GR</span>
-              <div class="lh-sm">
-                <div class="fw-semibold text-dark" style="font-size:.78rem;" id="guru-name-badge">Guru</div>
-                <div class="text-muted text-capitalize" style="font-size:.66rem;" id="guru-role-text">guru</div>
-              </div>
+            <div class="dropdown">
+              <button type="button" class="btn p-0 border-0 bg-transparent d-flex align-items-center gap-2 bg-light border rounded-pill py-1 ps-1 pe-3" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="avatar" id="guru-avatar" style="width:28px;height:28px;font-size:.7rem;background:#1d4ed8;color:#fff;border-radius:50%;">GR</span>
+                <div class="lh-sm text-start">
+                  <div class="fw-semibold text-dark" style="font-size:.78rem;" id="guru-name-badge">Guru</div>
+                  <div class="text-muted text-capitalize" style="font-size:.66rem;" id="guru-role-text">guru</div>
+                </div>
+                <i class="bi bi-chevron-down small text-muted ms-1"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
+                <li><button class="dropdown-item" type="button" onclick="openNamaSekolahModal()"><i class="bi bi-building-gear me-2 text-primary"></i>Pengaturan Nama Sekolah</button></li>
+                <li><button class="dropdown-item" type="button" onclick="openGantiPassGuru()"><i class="bi bi-key me-2 text-warning"></i>Ganti Password</button></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li><button class="dropdown-item text-danger" type="button" onclick="logoutGuru()"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
+              </ul>
             </div>
           </div>
         </header>
@@ -679,12 +730,29 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               </div>
               <div class="col-lg-5">
                 <div class="modern-card h-100">
-                  <div class="card-header bg-white py-2 px-3 fw-bold border-bottom">
-                    <i class="bi bi-pie-chart-fill text-primary me-1"></i> Progres Peserta (Paket Aktif)
+                  <div class="card-header bg-white py-2 px-3 fw-bold border-bottom d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-pie-chart-fill text-primary me-1"></i> Progres Peserta</span>
+                    <button class="btn btn-link text-decoration-none p-0" style="font-size:.76rem;" onclick="renderGuruDashboard()" title="Muat ulang"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
                   </div>
                   <div class="card-body p-3" id="dash-peserta-summary">
                     <div class="text-muted small text-center py-3">Memuat progres peserta...</div>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DAFTAR NAMA PESERTA: ONLINE / IDLE / OFFLINE / SELESAI -->
+            <div class="modern-card mt-3">
+              <div class="card-header bg-white py-2 px-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="fw-bold">
+                  <i class="bi bi-people-fill text-primary me-1"></i> Nama Peserta per Status
+                  <span class="text-muted fw-normal ms-1" style="font-size:11.5px;" id="dash-status-sesi"></span>
+                </span>
+                <span class="badge-soft" id="dash-online-pill"><span class="dot dot-online"></span> 0% sedang mengerjakan</span>
+              </div>
+              <div class="card-body p-3">
+                <div class="row g-3" id="dash-status-lists">
+                  <div class="col-12 text-muted small text-center py-3">Memuat status peserta...</div>
                 </div>
               </div>
             </div>
@@ -933,6 +1001,72 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             </div>
           </section>
 
+          <!-- SECTION: MANAJEMEN KELAS & KARTU SISWA -->
+          <section id="sec-kelas" class="guru-section d-none">
+            <div class="modern-card p-3 mb-3">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-5">
+                  <div class="input-group input-group-sm">
+                    <input type="text" id="new-kelas-name" class="form-control" placeholder="Nama kelas baru (misal: XII-IPA-1)" />
+                    <button type="button" class="btn btn-primary fw-semibold" onclick="addKelas()">
+                      <i class="bi bi-plus-lg"></i> Tambah Kelas
+                    </button>
+                  </div>
+                </div>
+                <div class="col-md-7 text-md-end small text-muted">
+                  Sekolah: <strong id="kelas-nama-sekolah">-</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-lg-5">
+                <div class="modern-card overflow-hidden">
+                  <div class="card-header bg-white py-2 px-3 fw-bold border-bottom">Daftar Kelas</div>
+                  <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Kelas</th>
+                          <th>Siswa</th>
+                          <th class="text-end">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbody-kelas-list"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-7">
+                <div class="modern-card overflow-hidden" id="kelas-siswa-panel">
+                  <div class="card-header bg-white py-2 px-3 fw-bold border-bottom d-flex justify-content-between align-items-center">
+                    <span id="kelas-panel-title">Pilih kelas untuk melihat siswa</span>
+                    <button type="button" id="btn-cetak-kartu-kelas" class="btn btn-sm btn-success fw-semibold d-none" onclick="cetakKartuSiswa(activeViewedKelas)">
+                      <i class="bi bi-printer-fill me-1"></i> Cetak Kartu Siswa
+                    </button>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th style="width:42px;">No</th>
+                          <th>Nama Siswa</th>
+                          <th>Username</th>
+                          <th>Password</th>
+                          <th class="text-end">Edit</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbody-kelas-siswa">
+                        <tr><td colspan="5" class="text-center text-muted py-4">Klik tombol "Lihat" pada salah satu kelas di sebelah kiri.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <!-- SECTION 4: DATA SISWA -->
           <section id="sec-siswa" class="guru-section d-none">
             <div class="page-head">
@@ -1059,8 +1193,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               </div>
             </div>
             <div class="mb-2">
-              <label class="form-label small fw-semibold">Target Kelas (Pisahkan koma, atau isi SEMUA)</label>
-              <input type="text" id="sesi-kelas" class="form-control" placeholder="Contoh: XII-IPA-1, XII-IPA-2 atau SEMUA" value="SEMUA" />
+              <label class="form-label small fw-semibold">Target Kelas</label>
+              <select id="sesi-kelas" class="form-select">
+                <option value="SEMUA">SEMUA KELAS</option>
+              </select>
             </div>
             <div class="row g-2 mb-2">
               <div class="col-6">
@@ -1151,18 +1287,60 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 </div>
 
                 <div class="mb-2">
-                  <label class="form-label small fw-semibold">Pertanyaan (Mendukung HTML dasar)</label>
-                  <textarea id="soal-pertanyaan" class="form-control form-control-sm" rows="5" required></textarea>
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label small fw-semibold mb-0">Pertanyaan (Editor Word)</label>
+                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 small" onclick="toggleSoalPreview()">
+                      <i class="bi bi-eye"></i> Preview Soal
+                    </button>
+                  </div>
+
+                  <!-- TOOLBAR ALA WORD -->
+                  <div class="d-flex flex-wrap align-items-center gap-1 p-1 bg-light border rounded-top" id="soal-editor-toolbar">
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('undo')" title="Undo"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('redo')" title="Redo"><i class="bi bi-arrow-clockwise"></i></button>
+                    <span class="vr mx-1"></span>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 fw-bold" onclick="execSoalCmd('bold')" title="Tebal">B</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 fst-italic" onclick="execSoalCmd('italic')" title="Miring">I</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 text-decoration-underline" onclick="execSoalCmd('underline')" title="Garis Bawah">U</button>
+                    <span class="vr mx-1"></span>
+                    <input type="color" id="ed-text-color" value="#000000" title="Warna Teks" style="width:24px;height:22px;padding:0;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;" onchange="execSoalCmd('foreColor', this.value)" />
+                    <input type="color" id="ed-bg-color" value="#fef08a" title="Warna Stabilo / Latar" style="width:24px;height:22px;padding:0;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;" onchange="execSoalCmd('hiliteColor', this.value)" />
+                    <span class="vr mx-1"></span>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('justifyLeft')" title="Rata Kiri"><i class="bi bi-text-left"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('justifyCenter')" title="Rata Tengah"><i class="bi bi-text-center"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('justifyRight')" title="Rata Kanan"><i class="bi bi-text-right"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('justifyFull')" title="Rata Kiri-Kanan"><i class="bi bi-justify"></i></button>
+                    <span class="vr mx-1"></span>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('insertUnorderedList')" title="Daftar Bullet"><i class="bi bi-list-ul"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('insertOrderedList')" title="Daftar Nomor"><i class="bi bi-list-ol"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-2 small" onclick="insertTableInEditor()" title="Tambah Tabel"><i class="bi bi-table"></i> Tabel</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-2 small fw-semibold" onclick="insertRumusInEditor()" title="Sisipkan Rumus Matematika (LaTeX)">∑ Rumus</button>
+                    <span class="vr mx-1"></span>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="alignEditorImg('left')" title="Geser Gambar Kiri"><i class="bi bi-align-start"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="alignEditorImg('center')" title="Geser Gambar Tengah"><i class="bi bi-align-center"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="alignEditorImg('right')" title="Geser Gambar Kanan"><i class="bi bi-align-end"></i></button>
+                  </div>
+
+                  <!-- EDITOR CONTENTEDITABLE -->
+                  <div id="soal-editor" contenteditable="true" class="form-control rounded-0 rounded-bottom" style="min-height: 150px; max-height: 240px; overflow-y: auto; font-size: 13.5px;" oninput="syncSoalEditor()"></div>
+                  <textarea id="soal-pertanyaan" class="d-none"></textarea>
+
+                  <!-- LIVE PREVIEW SOAL -->
+                  <div id="soal-live-preview-wrap" class="mt-2 p-3 border rounded bg-white d-none">
+                    <div class="small fw-bold text-primary mb-1"><i class="bi bi-eye-fill me-1"></i>Pratinjau Tampilan Siswa:</div>
+                    <div id="soal-live-preview" class="small"></div>
+                  </div>
                 </div>
 
                 <div class="p-2 bg-light rounded border">
-                  <label class="form-label small fw-semibold mb-1">Gambar Soal (Opsional - Upload ke Google Drive)</label>
+                  <label class="form-label small fw-semibold mb-1">Gambar Soal (Upload ke Google Drive)</label>
                   <div class="input-group input-group-sm mb-2">
                     <input type="file" id="soal-file-img" class="form-control" accept="image/*" />
                     <button type="button" id="btn-upload-img" class="btn btn-outline-primary" onclick="uploadImageSoal()">Upload ke Drive</button>
+                    <button type="button" class="btn btn-outline-success" onclick="insertUploadedImgToEditor()" title="Sisipkan ke dalam teks soal agar bisa digeser">Sisip ke Teks</button>
                   </div>
-                  <input type="text" id="soal-url-gambar" class="form-control form-control-sm" placeholder="URL Gambar otomatis terisi setelah upload..." />
-                  <img id="soal-img-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:140px;" />
+                  <input type="text" id="soal-url-gambar" class="form-control form-control-sm" placeholder="URL Gambar otomatis terisi setelah upload..." oninput="updateSoalPreview()" />
+                  <img id="soal-img-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:120px;" />
                 </div>
               </div>
 
@@ -1391,6 +1569,30 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     </div>
   </div>
 
+  <!-- MODAL PENGATURAN NAMA SEKOLAH (PROFIL GURU) -->
+  <div class="modal fade" id="modalNamaSekolah" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold"><i class="bi bi-building-gear me-2 text-primary"></i>Pengaturan Nama Sekolah</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="form-nama-sekolah">
+          <div class="modal-body">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Nama Sekolah / Institusi (Tampil di Kartu Siswa & Portal)</label>
+              <input type="text" id="profil-nama-sekolah" class="form-control" required />
+            </div>
+          </div>
+          <div class="modal-footer py-2">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btn-save-sekolah" class="btn btn-sm btn-primary fw-bold">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL GANTI PASSWORD GURU -->
   <div class="modal fade" id="modalGantiPassGuru" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -1544,6 +1746,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("guru-role-text").textContent = role;
       document.getElementById("guru-avatar").textContent = getInitials(nama);
       fetchSesiList();
+      loadKelasAndSchoolConfig();
     }
 
     // ==================== SESI UJIAN ====================
@@ -1569,6 +1772,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (!aktif.length) {
         container.innerHTML = `<div class="text-muted small text-center py-3">Belum ada sesi ujian berstatus Aktif. Klik <strong>Buat Sesi</strong> untuk memulai.</div>`;
         document.getElementById("dash-peserta-summary").innerHTML = `<div class="text-muted small text-center py-3">Tidak ada paket aktif.</div>`;
+        document.getElementById("dash-status-lists").innerHTML = `<div class="col-12 text-muted small text-center py-3">Belum ada peserta untuk ditampilkan.</div>`;
+        const pill = document.getElementById("dash-online-pill");
+        if (pill) pill.innerHTML = `<span class="dot dot-online"></span> 0% sedang mengerjakan`;
+        const lbl = document.getElementById("dash-status-sesi");
+        if (lbl) lbl.textContent = "";
         return;
       }
       container.innerHTML = aktif.map(s => `
@@ -1587,24 +1795,146 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const firstActive = aktif[0];
       callAPI("getMonitoring", { id_sesi: firstActive.ID_Sesi }, { retries: 0 }).then(r => {
         if (r.status === "ok" && r.data && r.data.siswa_status) {
-          const st = r.data.siswa_status;
-          const total = st.length || 1;
-          const selesai = st.filter(x => x.status_ujian === "Selesai").length;
-          const sedang = st.filter(x => x.status_ujian === "Mengerjakan").length;
-          const belum = st.filter(x => x.status_ujian === "Belum").length;
-          const pctSelesai = Math.round((selesai / total) * 100);
-          document.getElementById("dash-peserta-summary").innerHTML = `
-            <div class="small fw-semibold mb-2">${escapeHtml(firstActive.Nama_Ujian)}</div>
-            <div class="progress mb-3" style="height:10px;">
-              <div class="progress-bar bg-success" style="width:${pctSelesai}%"></div>
-              <div class="progress-bar bg-warning" style="width:${Math.round((sedang / total) * 100)}%"></div>
-            </div>
-            <div class="d-flex justify-content-between small mb-1"><span>Sudah Mengerjakan</span><strong class="text-success">${selesai} siswa</strong></div>
-            <div class="d-flex justify-content-between small mb-1"><span>Sedang Online / Mengerjakan</span><strong class="text-warning-emphasis">${sedang} siswa</strong></div>
-            <div class="d-flex justify-content-between small"><span>Belum Mengerjakan</span><strong class="text-secondary">${belum} siswa</strong></div>
-          `;
+          dashRenderSummary(firstActive.Nama_Ujian, r.data.siswa_status);
+        } else {
+          dashSetPlaceholder("Gagal memuat data peserta.");
         }
-      }).catch(() => {});
+      }).catch(() => { dashSetPlaceholder("Gagal memuat data peserta."); });
+    }
+
+    function dashSetPlaceholder(msg) {
+      const a = document.getElementById("dash-peserta-summary");
+      const b = document.getElementById("dash-status-lists");
+      if (a) a.innerHTML = `<div class="text-muted small text-center py-3">${escapeHtml(msg)}</div>`;
+      if (b) b.innerHTML = `<div class="col-12 text-muted small text-center py-3">${escapeHtml(msg)}</div>`;
+    }
+
+    // ==================== DASHBOARD: CHART LINGKARAN & STATUS PESERTA ====================
+    const DASH_IDLE_MS = 5 * 60 * 1000; // 5 menit tanpa aktivitas -> Idle
+
+    function dashInitials(name) {
+      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "?";
+      return (parts[0][0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+    }
+
+    function dashRelTime(val) {
+      if (!val) return "—";
+      const t = new Date(val).getTime();
+      if (!t || isNaN(t)) return "—";
+      const m = Math.floor(Math.max(0, Date.now() - t) / 60000);
+      if (m < 1) return "baru saja";
+      if (m < 60) return m + " mnt lalu";
+      const h = Math.floor(m / 60);
+      if (h < 24) return h + " jam lalu";
+      return Math.floor(h / 24) + " hari lalu";
+    }
+
+    function dashBuildDonut(segments, total) {
+      const r = 44, c = 2 * Math.PI * r;
+      let offset = 0;
+      const arcs = segments.filter(s => s.count > 0).map(s => {
+        const len = (s.count / total) * c;
+        const drawLen = Math.max(len - (len > 6 ? 1.6 : 0), 0.8);
+        const el = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${s.color}" stroke-width="16" stroke-dasharray="${drawLen.toFixed(2)} ${(c - drawLen).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"></circle>`;
+        offset += len;
+        return el;
+      }).join("");
+      return `<svg viewBox="0 0 120 120" class="donut-svg" role="img" aria-label="Diagram lingkaran status peserta">
+        <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="16"></circle>
+        <g transform="rotate(-90 60 60)">${arcs}</g>
+      </svg>`;
+    }
+
+    function dashRenderSummary(sesiName, st) {
+      const total = st.length;
+      const now = Date.now();
+      const groups = { online: [], idle: [], offline: [], selesai: [] };
+      st.forEach(x => {
+        const status = String(x.status_ujian || "Belum");
+        const lastSeen = x.last_seen ? new Date(x.last_seen).getTime() : 0;
+        const recent = lastSeen > 0 && (now - lastSeen) <= DASH_IDLE_MS;
+        let cat;
+        if (status === "Selesai") cat = "selesai";
+        else if (status === "Mengerjakan") cat = (x.is_online && (lastSeen === 0 || recent)) ? "online" : "idle";
+        else cat = x.is_online ? "idle" : "offline";
+        groups[cat].push(x);
+      });
+      const pct = n => total ? Math.round((n / total) * 100) : 0;
+      dashRenderDonutCard(sesiName, groups, total, pct);
+      dashRenderStatusLists(groups, total, pct);
+    }
+
+    function dashRenderDonutCard(sesiName, groups, total, pct) {
+      const segs = [
+        { key: "online", label: "Online / Mengerjakan", color: "#2563eb", count: groups.online.length },
+        { key: "idle", label: "Idle", color: "#f59e0b", count: groups.idle.length },
+        { key: "offline", label: "Offline / Belum Mulai", color: "#94a3b8", count: groups.offline.length },
+        { key: "selesai", label: "Selesai", color: "#22c55e", count: groups.selesai.length }
+      ];
+      const lbl = document.getElementById("dash-status-sesi");
+      if (lbl) lbl.textContent = sesiName ? "— " + sesiName : "";
+      const summaryEl = document.getElementById("dash-peserta-summary");
+      if (!summaryEl) return;
+      if (!total) {
+        summaryEl.innerHTML = `<div class="text-muted small text-center py-3">Belum ada peserta untuk paket <strong>${escapeHtml(sesiName)}</strong>.</div>`;
+        return;
+      }
+      summaryEl.innerHTML = `
+        <div class="small fw-semibold mb-2 text-truncate">${escapeHtml(sesiName)}</div>
+        <div class="donut-flex">
+          <div class="donut-wrap">
+            ${dashBuildDonut(segs, total)}
+            <div class="donut-center">
+              <div class="donut-pct">${pct(groups.online.length)}%</div>
+              <div class="donut-lbl">Sedang Mengerjakan</div>
+            </div>
+          </div>
+          <div class="donut-legend">
+            ${segs.map(s => `
+              <div class="legend-row">
+                <span class="legend-dot" style="background:${s.color}"></span>
+                <span class="legend-name">${s.label}</span>
+                <span class="legend-val">${s.count}</span>
+                <span class="legend-pct">${pct(s.count)}%</span>
+              </div>`).join("")}
+          </div>
+        </div>
+        <div class="dash-note"><i class="bi bi-info-circle me-1"></i>${groups.online.length} dari ${total} peserta sedang mengerjakan ujian (${pct(groups.online.length)}%). Idle = login / berstatus mengerjakan tetapi tidak ada aktivitas &gt; 5 menit.</div>`;
+    }
+
+    function dashRenderStatusLists(groups, total, pct) {
+      const listsEl = document.getElementById("dash-status-lists");
+      const pill = document.getElementById("dash-online-pill");
+      if (pill) pill.innerHTML = `<span class="dot dot-online"></span> ${pct(groups.online.length)}% sedang mengerjakan (${groups.online.length}/${total})`;
+      if (!listsEl) return;
+      const cols = [
+        { key: "online", title: "Online", sub: "Sedang mengerjakan & aktif", dot: "dot-online", meta: x => `Soal #${x.current_no || 0}`, empty: "Belum ada yang online" },
+        { key: "idle", title: "Idle", sub: "Tidak ada aktivitas > 5 menit / login tapi belum mulai", dot: "dot-idle", meta: x => dashRelTime(x.last_seen), empty: "Tidak ada yang idle" },
+        { key: "offline", title: "Offline", sub: "Belum login / belum mengerjakan", dot: "dot-offline", meta: x => dashRelTime(x.last_seen), empty: "Semua peserta online" },
+        { key: "selesai", title: "Selesai", sub: "Sudah submit ujian", dot: "dot-selesai", meta: x => `Nilai ${x.nilai !== undefined ? x.nilai : 0}`, empty: "Belum ada yang selesai" }
+      ];
+      listsEl.innerHTML = cols.map(col => {
+        const list = groups[col.key].slice().sort((a, b) => String(a.nama || "").localeCompare(String(b.nama || ""), "id"));
+        const rows = list.length
+          ? list.map(x => `
+              <div class="student-chip">
+                <span class="avatar">${escapeHtml(dashInitials(x.nama))}</span>
+                <span class="student-chip-body">
+                  <span class="student-chip-name">${escapeHtml(x.nama || x.username)}</span>
+                  <span class="student-chip-sub">${escapeHtml(x.kelas || "-")}${x.username ? " · " + escapeHtml(x.username) : ""}</span>
+                </span>
+                <span class="student-chip-meta">${escapeHtml(col.meta(x))}</span>
+              </div>`).join("")
+          : `<div class="empty-mini">${col.empty}</div>`;
+        return `<div class="col-12 col-md-6 col-xl-3">
+          <div class="status-col">
+            <div class="status-col-head"><span class="dot ${col.dot}"></span>${col.title}<span class="status-col-count">${list.length}</span></div>
+            <div class="status-col-sub">${col.sub}</div>
+            <div class="student-list">${rows}</div>
+          </div>
+        </div>`;
+      }).join("");
     }
 
     function formatJadwal(val) {
@@ -1678,8 +2008,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("sesi-mapel").value = sesi ? sesi.Mapel : "";
       document.getElementById("sesi-token").value = sesi ? sesi.Token : "";
       if (!sesi) generateRandomToken();
+      populateTargetKelasDropdown(sesi ? (sesi.Target_Kelas || "SEMUA") : "SEMUA");
       document.getElementById("sesi-status").value = sesi ? sesi.Status : "Aktif";
-      document.getElementById("sesi-kelas").value = sesi ? (sesi.Target_Kelas || "SEMUA") : "SEMUA";
       document.getElementById("sesi-mulai").value = sesi && sesi.Waktu_Mulai ? String(sesi.Waktu_Mulai).slice(0, 16) : "";
       document.getElementById("sesi-selesai").value = sesi && sesi.Waktu_Selesai ? String(sesi.Waktu_Selesai).slice(0, 16) : "";
       document.getElementById("sesi-durasi").value = sesi ? sesi.Durasi_Menit : 90;
@@ -1824,12 +2154,15 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("soal-nomor").value = soal ? soal.Nomor : (currentSoalList.length + 1);
       document.getElementById("soal-tipe").value = soal ? soal.Tipe_Soal : "PG";
       document.getElementById("soal-bobot").value = soal ? soal.Bobot : 1;
-      document.getElementById("soal-pertanyaan").value = soal ? soal.Pertanyaan_HTML : "";
+      const htmlVal = soal ? (soal.Pertanyaan_HTML || "") : "";
+      document.getElementById("soal-pertanyaan").value = htmlVal;
+      document.getElementById("soal-editor").innerHTML = htmlVal;
       document.getElementById("soal-pembahasan").value = soal ? (soal.Pembahasan_HTML || "") : "";
       document.getElementById("soal-url-gambar").value = soal ? (soal.URL_Gambar || "") : "";
       const prev = document.getElementById("soal-img-preview");
       if (soal && soal.URL_Gambar) { prev.src = soal.URL_Gambar; prev.classList.remove("d-none"); }
       else prev.classList.add("d-none");
+      updateSoalPreview();
 
       const navGroup = document.getElementById("soal-nav-group");
       if (activeModalSoalIdx >= 0) {
@@ -1851,6 +2184,79 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (nextIdx >= 0 && nextIdx < currentSoalList.length) {
         openSoalModal(currentSoalList[nextIdx], true);
       }
+    }
+
+    // ==================== WORD-LIKE EDITOR & PREVIEW SOAL ====================
+    function execSoalCmd(cmd, val = null) {
+      document.getElementById("soal-editor").focus();
+      document.execCommand(cmd, false, val);
+      syncSoalEditor();
+    }
+
+    function syncSoalEditor() {
+      const html = document.getElementById("soal-editor").innerHTML;
+      document.getElementById("soal-pertanyaan").value = html;
+      updateSoalPreview();
+    }
+
+    function insertTableInEditor() {
+      const r = Number(prompt("Jumlah baris tabel:", "3") || 0);
+      const c = Number(prompt("Jumlah kolom tabel:", "3") || 0);
+      if (r < 1 || c < 1) return;
+      let html = `<table class="table table-bordered table-sm" style="width:100%; border-collapse:collapse;"><tbody>`;
+      for (let i = 0; i < r; i++) {
+        html += "<tr>";
+        for (let j = 0; j < c; j++) {
+          html += `<td style="border:1px solid #94a3b8; padding:6px;">&nbsp;</td>`;
+        }
+        html += "</tr>";
+      }
+      html += `</tbody></table><p></p>`;
+      execSoalCmd("insertHTML", html);
+    }
+
+    function insertUploadedImgToEditor() {
+      const url = document.getElementById("soal-url-gambar").value.trim();
+      if (!url) return showToast("Upload atau isi URL gambar terlebih dahulu!", "warning");
+      const html = `<div style="text-align:center; margin:8px 0;"><img src="${escapeHtml(url)}" style="max-width:100%; max-height:240px; border-radius:6px;" /></div><p></p>`;
+      execSoalCmd("insertHTML", html);
+    }
+
+    function alignEditorImg(pos) {
+      const ed = document.getElementById("soal-editor");
+      const imgs = ed.querySelectorAll("img");
+      if (!imgs.length) return showToast("Sisipkan gambar ke dalam teks soal terlebih dahulu.", "info");
+      imgs.forEach(img => {
+        if (pos === "left") {
+          img.style.display = "block"; img.style.margin = "8px auto 8px 0";
+        } else if (pos === "right") {
+          img.style.display = "block"; img.style.margin = "8px 0 8px auto";
+        } else {
+          img.style.display = "block"; img.style.margin = "8px auto";
+        }
+      });
+      syncSoalEditor();
+    }
+
+    function toggleSoalPreview() {
+      const wrap = document.getElementById("soal-live-preview-wrap");
+      wrap.classList.toggle("d-none");
+      updateSoalPreview();
+    }
+
+    function insertRumusInEditor() {
+      const latex = prompt("Masukkan rumus LaTeX (contoh: \\frac{a}{b} atau \\sqrt{x^2 + y^2} atau \\int_0^1 x^2 dx):", "\\frac{a}{b}");
+      if (!latex) return;
+      execSoalCmd("insertText", ` $${latex}$ `);
+    }
+
+    function updateSoalPreview() {
+      const prevEl = document.getElementById("soal-live-preview");
+      if (!prevEl) return;
+      const html = document.getElementById("soal-editor").innerHTML;
+      const imgUrl = document.getElementById("soal-url-gambar").value.trim();
+      prevEl.innerHTML = (imgUrl ? `<div class="text-center mb-2"><img src="${escapeHtml(imgUrl)}" class="img-fluid rounded" style="max-height:160px;"/></div>` : "") + html;
+      renderMath(prevEl);
     }
 
     function renderSoalBuilder(existingOpsi = null, existingKunci = null) {
@@ -1954,6 +2360,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     document.getElementById("form-soal").addEventListener("submit", async (e) => {
       e.preventDefault();
+      syncSoalEditor();
+      if (!document.getElementById("soal-pertanyaan").value.trim()) {
+        return showToast("Pertanyaan soal tidak boleh kosong!", "warning");
+      }
       const tipe = document.getElementById("soal-tipe").value;
       let opsiJson = [], kunciJson = "";
       if (tipe === "PG" || tipe === "PGK") {
@@ -2366,7 +2776,9 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         });
         if (res.status !== "ok") throw new Error(res.message);
         bootstrap.Modal.getInstance(document.getElementById("modalSiswaGuru")).hide();
-        showToast(res.message, "success"); fetchSiswaGuru();
+        showToast(res.message, "success");
+        await fetchSiswaGuru();
+        if (activeViewedKelas) viewKelasSiswa(activeViewedKelas);
       } catch (err) { showToast(err.message, "danger"); }
       finally { btn.disabled = false; }
     });
@@ -2607,6 +3019,190 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           </tr>`;
       }).join("");
     }
+
+    // ==================== MANAJEMEN KELAS, KARTU SISWA & NAMA SEKOLAH ====================
+    let guruKelasList = [];
+    let schoolNameCache = "CBT TKA PRO";
+    let activeViewedKelas = "";
+
+    async function loadKelasAndSchoolConfig() {
+      try {
+        const [cfgRes, usrRes] = await Promise.all([
+          callAPI("getPublicConfig", {}, { retries: 0 }),
+          callAPI("getUsers", {}, { retries: 0 })
+        ]);
+        if (cfgRes.status === "ok" && cfgRes.data) {
+          schoolNameCache = cfgRes.data.NAMA_SEKOLAH || "CBT TKA PRO";
+          guruKelasList = Array.isArray(cfgRes.data.KELAS_LIST) ? cfgRes.data.KELAS_LIST : [];
+        }
+        if (usrRes.status === "ok") {
+          siswaGuruList = (usrRes.data || []).filter(u => String(u.Role).toLowerCase() === "siswa");
+        }
+        populateTargetKelasDropdown();
+      } catch (e) { /* ignore */ }
+    }
+
+    function getAllUniqueKelas() {
+      const set = new Set(guruKelasList.map(k => String(k).trim()).filter(Boolean));
+      siswaGuruList.forEach(u => {
+        const k = String(u.Kelas || "").trim();
+        if (k && k !== "-") set.add(k);
+      });
+      return Array.from(set).sort();
+    }
+
+    function populateTargetKelasDropdown(selectedVal = "SEMUA") {
+      const sel = document.getElementById("sesi-kelas");
+      if (!sel) return;
+      const allK = getAllUniqueKelas();
+      const cur = selectedVal || sel.value || "SEMUA";
+      let opts = `<option value="SEMUA">SEMUA KELAS</option>`;
+      allK.forEach(k => { opts += `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`; });
+      if (cur !== "SEMUA" && !allK.includes(cur)) {
+        opts += `<option value="${escapeHtml(cur)}">${escapeHtml(cur)}</option>`;
+      }
+      sel.innerHTML = opts;
+      sel.value = cur;
+    }
+
+    async function loadKelasSection() {
+      await loadKelasAndSchoolConfig();
+      document.getElementById("kelas-nama-sekolah").textContent = schoolNameCache;
+      renderKelasTable();
+      if (activeViewedKelas) viewKelasSiswa(activeViewedKelas);
+    }
+
+    function renderKelasTable() {
+      const tbody = document.getElementById("tbody-kelas-list");
+      const allK = getAllUniqueKelas();
+      if (!allK.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-4">Belum ada kelas. Tambahkan kelas di atas.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = allK.map(k => {
+        const count = siswaGuruList.filter(u => String(u.Kelas).trim() === k).length;
+        return `
+          <tr>
+            <td class="fw-bold">${escapeHtml(k)}</td>
+            <td><span class="badge bg-primary-subtle text-primary">${count} siswa</span></td>
+            <td class="text-end">
+              <button class="btn btn-xs btn-outline-primary py-1 px-2 me-1" onclick="viewKelasSiswa('${escapeHtml(k)}')" title="Lihat Siswa"><i class="bi bi-eye"></i> Lihat</button>
+              <button class="btn btn-xs btn-outline-success py-1 px-2 me-1" onclick="cetakKartuSiswa('${escapeHtml(k)}')" title="Cetak Kartu"><i class="bi bi-printer"></i></button>
+              <button class="btn btn-xs btn-outline-danger py-1 px-2" onclick="deleteKelas('${escapeHtml(k)}')" title="Hapus"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    async function addKelas() {
+      const inp = document.getElementById("new-kelas-name");
+      const nama = inp.value.trim();
+      if (!nama) return showToast("Masukkan nama kelas!", "warning");
+      if (!guruKelasList.includes(nama)) guruKelasList.push(nama);
+      try {
+        const res = await callAPI("saveConfig", { config: { KELAS_LIST: JSON.stringify(guruKelasList) } });
+        if (res.status !== "ok") throw new Error(res.message);
+        inp.value = "";
+        showToast(`Kelas "${nama}" ditambahkan.`, "success");
+        renderKelasTable();
+        populateTargetKelasDropdown();
+      } catch (err) { showToast(err.message, "danger"); }
+    }
+
+    async function deleteKelas(nama) {
+      if (!confirm(`Hapus kelas "${nama}" dari daftar kelas?`)) return;
+      guruKelasList = guruKelasList.filter(k => k !== nama);
+      try {
+        await callAPI("saveConfig", { config: { KELAS_LIST: JSON.stringify(guruKelasList) } });
+        showToast("Kelas dihapus dari daftar.", "success");
+        if (activeViewedKelas === nama) activeViewedKelas = "";
+        renderKelasTable();
+        populateTargetKelasDropdown();
+      } catch (err) { showToast(err.message, "danger"); }
+    }
+
+    function viewKelasSiswa(kelasName) {
+      activeViewedKelas = kelasName;
+      document.getElementById("kelas-panel-title").textContent = `Daftar Siswa Kelas ${kelasName}`;
+      const list = siswaGuruList.filter(u => String(u.Kelas).trim() === kelasName);
+      document.getElementById("btn-cetak-kartu-kelas").classList.toggle("d-none", list.length === 0);
+      const tbody = document.getElementById("tbody-kelas-siswa");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Belum ada siswa di kelas ${escapeHtml(kelasName)}.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((u, idx) => `
+        <tr>
+          <td class="text-muted fw-semibold">${idx + 1}</td>
+          <td class="fw-semibold">${escapeHtml(u.Nama)}</td>
+          <td class="font-monospace small">${escapeHtml(u.Username)}</td>
+          <td class="font-monospace small">${escapeHtml(u.Password)}</td>
+          <td class="text-end">
+            <button class="btn btn-xs btn-outline-primary py-1 px-2" onclick='openSiswaModal(${JSON.stringify(u).replace(/'/g, "&#39;")})'><i class="bi bi-pencil"></i> Edit</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    function cetakKartuSiswa(kelasName) {
+      const list = siswaGuruList.filter(u => String(u.Kelas).trim() === kelasName);
+      if (!list.length) return showToast("Tidak ada siswa di kelas ini untuk dicetak.", "warning");
+      const win = window.open("", "_blank");
+      win.document.write(`<!DOCTYPE html><html><head><title>Kartu Peserta Ujian - ${escapeHtml(kelasName)}</title>
+        <style>
+          body{font-family:Arial,sans-serif;margin:16px;background:#fff;color:#111;}
+          .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+          .kartu{border:1.5px solid #1e293b;border-radius:8px;padding:12px 14px;page-break-inside:avoid;}
+          .hdr{border-bottom:1.5px solid #1e293b;padding-bottom:6px;margin-bottom:8px;text-align:center;}
+          .hdr .skl{font-weight:700;font-size:13px;text-transform:uppercase;}
+          .hdr .sub{font-size:11px;color:#475569;}
+          table{width:100%;font-size:12px;border-collapse:collapse;}
+          td{padding:3px 2px;}
+          .lbl{width:85px;color:#475569;}
+          .val{font-weight:700;}
+          @media print{.no-print{display:none;}}
+        </style></head><body>
+        <div class="no-print" style="margin-bottom:14px;">
+          <button onclick="window.print()" style="padding:8px 16px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">Cetak / Simpan PDF</button>
+        </div>
+        <div class="grid">
+          ${list.map((u, i) => `
+            <div class="kartu">
+              <div class="hdr">
+                <div class="skl">${escapeHtml(schoolNameCache)}</div>
+                <div class="sub">KARTU PESERTA UJIAN CBT TKA</div>
+              </div>
+              <table>
+                <tr><td class="lbl">No. Urut</td><td class="val">: ${i + 1}</td></tr>
+                <tr><td class="lbl">Nama Siswa</td><td class="val">: ${escapeHtml(u.Nama)}</td></tr>
+                <tr><td class="lbl">Kelas</td><td class="val">: ${escapeHtml(u.Kelas)}</td></tr>
+                <tr><td class="lbl">Username</td><td class="val">: ${escapeHtml(u.Username)}</td></tr>
+                <tr><td class="lbl">Password</td><td class="val">: ${escapeHtml(u.Password)}</td></tr>
+              </table>
+            </div>`).join("")}
+        </div></body></html>`);
+      win.document.close();
+    }
+
+    function openNamaSekolahModal() {
+      document.getElementById("profil-nama-sekolah").value = schoolNameCache || "";
+      new bootstrap.Modal(document.getElementById("modalNamaSekolah")).show();
+    }
+
+    document.getElementById("form-nama-sekolah").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-save-sekolah"); btn.disabled = true;
+      const newName = document.getElementById("profil-nama-sekolah").value.trim();
+      try {
+        const res = await callAPI("saveConfig", { config: { NAMA_SEKOLAH: newName } });
+        if (res.status !== "ok") throw new Error(res.message);
+        schoolNameCache = newName;
+        const lbl = document.getElementById("kelas-nama-sekolah");
+        if (lbl) lbl.textContent = newName;
+        bootstrap.Modal.getInstance(document.getElementById("modalNamaSekolah")).hide();
+        showToast("Nama sekolah berhasil diperbarui!", "success");
+      } catch (err) { showToast(err.message, "danger"); }
+      finally { btn.disabled = false; }
+    });
   </script>
 </body>
 </html>

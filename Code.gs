@@ -311,6 +311,7 @@ function getPublicConfigMap() {
   const full = getConfigMap();
   return {
     NAMA_SEKOLAH: full.NAMA_SEKOLAH || 'CBT TKA PRO',
+    KELAS_LIST: safeJsonParse(full.KELAS_LIST, []),
     LOGIN_LOGO_URL: full.LOGIN_LOGO_URL || '',
     LOGIN_TITLE: full.LOGIN_TITLE || 'CBT TKA PRO',
     LOGIN_SUBTITLE: full.LOGIN_SUBTITLE || 'Tes Kemampuan Akademik Berbasis Komputer',
@@ -1007,7 +1008,7 @@ Setiap elemen array wajib memiliki struktur:
   const userPrompt = `Buatkan ${jumlah} soal mata pelajaran "${mapel}" tentang topik "${topik}".
 Tipe soal: ${tipe === 'CAMPURAN' ? 'Campuran PG, PGK, BS, dan ISIAN' : tipe}.
 Tingkat kesulitan: ${tingkat}.
-${instruksi ? 'Instruksi tambahan: ' + instruksi : ''}
+${instruksi ? 'Materi / Referensi yang harus dijadikan sumber soal:\n' + instruksi : ''}
 Kembalikan HANYA JSON Array yang valid.`;
 
   let rawText = '';

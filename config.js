@@ -234,3 +234,21 @@ if ("serviceWorker" in navigator) {
     }).catch(() => {});
   });
 }
+
+/**
+ * Render rumus matematika LaTeX ($...$, $$...$$, \(...\), \[...\]) via KaTeX
+ */
+function renderMath(el) {
+  if (!el || typeof window.renderMathInElement !== "function") return;
+  try {
+    window.renderMathInElement(el, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false },
+        { left: "\\(", right: "\\)", display: false },
+        { left: "\\[", right: "\\]", display: true }
+      ],
+      throwOnError: false
+    });
+  } catch (e) { /* ignore */ }
+}
