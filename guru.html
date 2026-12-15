@@ -10,12 +10,14 @@
   <link id="pwa-manifest-link" rel="manifest" href="manifest.json" />
   <link id="pwa-favicon-link" rel="icon" href="icon.svg" type="image/svg+xml" />
   <title>Portal Guru - CBT TKA PRO</title>
+  <script>if(sessionStorage.getItem("CBT_GURU_USER"))document.documentElement.classList.add("has-session");</script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
+.has-session #login-view{display:none!important;}
 /* ============================================================
    CBT TKA PRO — Modern UI System (shared: Guru & Admin)
    Palette: neutral slate + single indigo accent
@@ -868,6 +870,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 </div>
               </div>
             </div>
+            <div id="soal-folder-grid" class="row g-2 mb-3"></div>
             <div class="soal-list-head">
               <label class="d-inline-flex align-items-center gap-2 mb-0" style="font-size:.8rem; font-weight:600; color:var(--text-2); cursor:pointer;">
                 <input type="checkbox" class="form-check-input m-0" id="chk-soal-all" onchange="toggleAllSoal(this.checked)" />
@@ -1288,11 +1291,15 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <!-- KOLOM KIRI: INFO, PERTANYAAN & GAMBAR -->
               <div class="col-12 col-lg-6 border-end-lg">
                 <div class="row g-2 mb-2">
-                  <div class="col-3">
-                    <label class="form-label small fw-semibold">Nomor</label>
-                    <input type="number" id="soal-nomor" class="form-control form-control-sm" min="1" required />
+                  <div class="col-4">
+                    <label class="form-label small fw-semibold">Nama Depan Soal (Wajib)</label>
+                    <input type="text" id="soal-folder" class="form-control form-control-sm" placeholder="Misal: IPA 1" required oninput="autoCalcFolderNomor()" />
                   </div>
-                  <div class="col-6">
+                  <div class="col-2">
+                    <label class="form-label small fw-semibold">Nomor</label>
+                    <input type="number" id="soal-nomor" class="form-control form-control-sm" min="1" required oninput="updateSoalKodeBadge()" />
+                  </div>
+                  <div class="col-4">
                     <label class="form-label small fw-semibold">Tipe Soal</label>
                     <select id="soal-tipe" class="form-select form-select-sm" onchange="renderSoalBuilder()">
                       <option value="PG">Pilihan Ganda (PG)</option>
@@ -1303,9 +1310,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                       <option value="URAIAN">Uraian (Otomatis Kata Kunci / Manual)</option>
                     </select>
                   </div>
-                  <div class="col-3">
+                  <div class="col-2">
                     <label class="form-label small fw-semibold">Bobot</label>
                     <input type="number" id="soal-bobot" class="form-control form-control-sm" value="1" min="1" step="0.5" required />
+                  </div>
+                  <div class="col-12">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="soal-kode-preview">Kode Soal: -</span>
                   </div>
                 </div>
 
@@ -1448,6 +1458,15 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="col-md-4">
               <label class="form-label small fw-semibold">Topik / Materi</label>
               <input type="text" id="ai-topik" class="form-control" placeholder="Contoh: Hukum Newton" required />
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Nama Depan / Folder Soal (Wajib)</label>
+              <input type="text" id="ai-folder" class="form-control" placeholder="Misal: IPA 1 (otomatis lanjut nomor)" required oninput="updateAIFolderInfo()" />
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+              <div class="small text-primary fw-semibold pb-2" id="ai-folder-info">Isi nama depan untuk melihat nomor lanjutan otomatis.</div>
             </div>
           </div>
           <div class="row g-2 mb-3">
@@ -2140,12 +2159,59 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       }
     }
 
+    let activeSoalFolder = "ALL";
+
+    function normalizeFolderName(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "Umum";
+      const m = s.match(/^(.+?)\s*-\s*\d+$/);
+      return m ? m[1].trim() : s;
+    }
+
+    function extractSoalFolder(s) {
+      const html = String(s.Pertanyaan_HTML || "");
+      const tagMatch = html.match(/<!--FOLDER:(.*?)-->/);
+      if (tagMatch && tagMatch[1]) return normalizeFolderName(tagMatch[1]);
+      const plain = html.replace(/<[^>]+>/g, "").trim();
+      const prefixMatch = plain.match(/^([A-Za-z0-9 ]{2,20}?)\s*-\s*\d+\b/);
+      if (prefixMatch && prefixMatch[1]) return prefixMatch[1].trim();
+      return "Umum";
+    }
+
+    function getNextFolderNumber(folderRaw) {
+      const fName = normalizeFolderName(folderRaw);
+      const inFolder = currentSoalList.filter(s => extractSoalFolder(s).toLowerCase() === fName.toLowerCase());
+      if (!inFolder.length) return 1;
+      return Math.max(...inFolder.map(s => Number(s.Nomor) || 0)) + 1;
+    }
+
+    function autoCalcFolderNomor() {
+      if (!document.getElementById("soal-id").value) {
+        const fVal = document.getElementById("soal-folder").value.trim();
+        document.getElementById("soal-nomor").value = fVal ? getNextFolderNumber(fVal) : (currentSoalList.length + 1);
+      }
+      updateSoalKodeBadge();
+    }
+
+    function updateSoalKodeBadge() {
+      const f = normalizeFolderName(document.getElementById("soal-folder").value);
+      const no = document.getElementById("soal-nomor").value || 1;
+      document.getElementById("soal-kode-preview").textContent = `Kode Soal: ${f}-${no}`;
+    }
+
+    function selectSoalFolder(folderName) {
+      activeSoalFolder = folderName;
+      renderSoalTable();
+    }
+
     function renderSoalTable() {
       const container = document.getElementById("soal-card-list");
+      const folderGrid = document.getElementById("soal-folder-grid");
       const chkAll = document.getElementById("chk-soal-all");
       if (chkAll) chkAll.checked = false;
       updateBulkDeleteBtn();
       if (!currentSoalList.length) {
+        if (folderGrid) folderGrid.innerHTML = "";
         container.innerHTML = `<div class="soal-empty">
           <i class="bi bi-journal-x"></i>
           Belum ada soal untuk sesi ini.<br>
@@ -2153,7 +2219,44 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         </div>`;
         return;
       }
-      container.innerHTML = currentSoalList.map(s => `
+
+      // Kelompokkan ke dalam Folder Kartu
+      const folderCounts = {};
+      currentSoalList.forEach(s => {
+        const f = extractSoalFolder(s);
+        folderCounts[f] = (folderCounts[f] || 0) + 1;
+      });
+      const folders = Object.keys(folderCounts).sort();
+      if (activeSoalFolder !== "ALL" && !folderCounts[activeSoalFolder]) activeSoalFolder = "ALL";
+
+      if (folderGrid) {
+        folderGrid.innerHTML = `
+          <div class="col-6 col-md-3 col-xl-2">
+            <div class="modern-card p-2 px-3 d-flex align-items-center gap-2 ${activeSoalFolder === "ALL" ? "border-primary bg-primary-subtle" : ""}" style="cursor:pointer;" onclick="selectSoalFolder('ALL')">
+              <i class="bi bi-collection-fill text-primary fs-5"></i>
+              <div class="lh-sm text-truncate">
+                <div class="fw-bold small text-truncate">Semua Soal</div>
+                <div class="text-muted" style="font-size:11px;">${currentSoalList.length} Soal</div>
+              </div>
+            </div>
+          </div>` +
+          folders.map(f => `
+            <div class="col-6 col-md-3 col-xl-2">
+              <div class="modern-card p-2 px-3 d-flex align-items-center gap-2 ${activeSoalFolder === f ? "border-primary bg-primary-subtle" : ""}" style="cursor:pointer;" onclick="selectSoalFolder('${escapeHtml(f)}')">
+                <i class="bi bi-folder-fill text-warning fs-5"></i>
+                <div class="lh-sm text-truncate">
+                  <div class="fw-bold small text-truncate">${escapeHtml(f)}</div>
+                  <div class="text-muted" style="font-size:11px;">${folderCounts[f]} Soal</div>
+                </div>
+              </div>
+            </div>`).join("");
+      }
+
+      const filteredSoal = activeSoalFolder === "ALL"
+        ? currentSoalList
+        : currentSoalList.filter(s => extractSoalFolder(s) === activeSoalFolder);
+
+      container.innerHTML = filteredSoal.map(s => `
         <div class="soal-card">
           <div class="soal-card-main" role="button" tabindex="0" aria-expanded="false"
                onclick="toggleSoalCard(this)"
@@ -2162,6 +2265,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <span class="soal-num">${escapeHtml(s.Nomor)}</span>
             <div class="soal-card-body">
               <div class="soal-card-meta">
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">${escapeHtml(extractSoalFolder(s))}-${escapeHtml(s.Nomor)}</span>
                 <span class="soal-type">${escapeHtml(s.Tipe_Soal)}</span>
                 <span class="soal-flag"><i class="bi bi-award"></i>Bobot ${escapeHtml(s.Bobot)}</span>
                 ${s.URL_Gambar ? `<span class="soal-flag"><i class="bi bi-image"></i>Ada gambar</span>` : ""}
@@ -2300,10 +2404,15 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
       document.getElementById("modal-soal-title").textContent = soal ? `Edit Soal #${soal.Nomor}` : "Tambah Soal Baru";
       document.getElementById("soal-id").value = soal ? soal.ID_Soal : "";
-      document.getElementById("soal-nomor").value = soal ? soal.Nomor : (currentSoalList.length + 1);
       document.getElementById("soal-tipe").value = soal ? soal.Tipe_Soal : "PG";
       document.getElementById("soal-bobot").value = soal ? soal.Bobot : 1;
-      const htmlVal = soal ? (soal.Pertanyaan_HTML || "") : "";
+      const rawHtml = soal ? (soal.Pertanyaan_HTML || "") : "";
+      const tagM = rawHtml.match(/<!--FOLDER:(.*?)-->/);
+      const defaultFolder = tagM ? tagM[1] : (activeSoalFolder !== "ALL" ? activeSoalFolder : "");
+      document.getElementById("soal-folder").value = defaultFolder;
+      document.getElementById("soal-nomor").value = soal ? soal.Nomor : (defaultFolder ? getNextFolderNumber(defaultFolder) : 1);
+      updateSoalKodeBadge();
+      const htmlVal = rawHtml.replace(/<!--FOLDER:.*?-->/g, "");
       document.getElementById("soal-pertanyaan").value = htmlVal;
       document.getElementById("soal-editor").innerHTML = htmlVal;
       document.getElementById("soal-pembahasan").value = soal ? (soal.Pembahasan_HTML || "") : "";
@@ -2546,7 +2655,9 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           ID_Sesi: document.getElementById("soal-sesi-select").value,
           Nomor: Number(document.getElementById("soal-nomor").value),
           Tipe_Soal: tipe,
-          Pertanyaan_HTML: document.getElementById("soal-pertanyaan").value,
+          Pertanyaan_HTML: (document.getElementById("soal-folder").value.trim()
+            ? `<!--FOLDER:${normalizeFolderName(document.getElementById("soal-folder").value)}-->`
+            : "") + document.getElementById("soal-pertanyaan").value,
           URL_Gambar: document.getElementById("soal-url-gambar").value.trim(),
           Opsi_JSON: opsiJson, Kunci_Jawaban_JSON: kunciJson,
           Bobot: Number(document.getElementById("soal-bobot").value),
@@ -2822,8 +2933,18 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     function openAISoalModal() {
       if (!document.getElementById("soal-sesi-select").value) return showToast("Pilih Sesi Ujian terlebih dahulu!", "warning");
       document.getElementById("ai-preview-area").classList.add("d-none"); generatedAIList = [];
+      document.getElementById("ai-folder").value = activeSoalFolder !== "ALL" ? activeSoalFolder : "";
+      updateAIFolderInfo();
       if (guruUser && guruUser.config && guruUser.config.AI_DEFAULT_PROVIDER) document.getElementById("ai-provider").value = guruUser.config.AI_DEFAULT_PROVIDER;
       new bootstrap.Modal(document.getElementById("modalAISoal")).show();
+    }
+
+    function updateAIFolderInfo() {
+      const f = document.getElementById("ai-folder").value.trim();
+      const el = document.getElementById("ai-folder-info");
+      if (!f) { el.textContent = "Isi nama depan untuk melihat nomor lanjutan otomatis."; return; }
+      const nextNo = getNextFolderNumber(f);
+      el.textContent = `Nomor otomatis dimulai dari: ${normalizeFolderName(f)}-${nextNo}`;
     }
 
     async function runGenerateAI() {
@@ -2850,9 +2971,16 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     async function saveGeneratedAI() {
       if (!generatedAIList.length) return;
+      const folderRaw = document.getElementById("ai-folder").value.trim();
+      if (!folderRaw) return showToast("Nama Depan / Folder Soal wajib diisi!", "warning");
+      const folderName = normalizeFolderName(folderRaw);
       const idSesi = document.getElementById("soal-sesi-select").value;
-      const startNo = currentSoalList.length + 1;
-      const payload = generatedAIList.map((s, idx) => ({ ...s, Nomor: startNo + idx }));
+      const startNo = getNextFolderNumber(folderName);
+      const payload = generatedAIList.map((s, idx) => ({
+        ...s,
+        Nomor: startNo + idx,
+        Pertanyaan_HTML: `<!--FOLDER:${folderName}-->` + String(s.Pertanyaan_HTML || "")
+      }));
       const btn = document.getElementById("btn-save-ai"); btn.disabled = true;
       try {
         const res = await callAPI("importSoalBatch", { id_sesi: idSesi, soal_list: payload });
