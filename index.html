@@ -65,11 +65,133 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: linear-gradient(135deg, #155799 0%, #0a2a5e 100%);
-      padding: 16px;
+      background: #f1f5f9;
+      padding: 0;
     }
-    .login-card { max-width: 430px; width: 100%; border-radius: 16px; overflow: hidden; }
-    .login-logo-img { max-height: 70px; max-width: 170px; object-fit: contain; margin-bottom: 6px; }
+    @media (min-width: 576px) {
+      .login-wrapper { padding: 20px; }
+    }
+    .login-card {
+      max-width: 420px;
+      width: 100%;
+      min-height: 100vh;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @media (min-width: 576px) {
+      .login-card {
+        min-height: auto;
+        border-radius: 20px;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.14);
+      }
+    }
+    .login-hero {
+      position: relative;
+      background: linear-gradient(135deg, #1b78c8 0%, #0b5aa0 55%, #084682 100%);
+      color: #ffffff;
+      text-align: center;
+      padding: 36px 20px 52px;
+      overflow: hidden;
+    }
+    .login-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(125deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.10) 38%, transparent 38.5%),
+        linear-gradient(235deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.12) 42%, transparent 42.5%);
+      pointer-events: none;
+    }
+    .login-hero-inner { position: relative; z-index: 1; }
+    .login-logo-img { max-height: 74px; max-width: 170px; object-fit: contain; margin-bottom: 8px; }
+    .login-body {
+      position: relative;
+      z-index: 2;
+      background: #ffffff;
+      border-radius: 22px 22px 0 0;
+      margin-top: -22px;
+      padding: 28px 26px 22px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .login-heading {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #334155;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .login-sub {
+      font-size: 0.84rem;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.45;
+      margin-bottom: 24px;
+    }
+    .login-field {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding: 8px 2px;
+      margin-bottom: 18px;
+      transition: border-color .2s;
+    }
+    .login-field:focus-within { border-bottom-color: #0d6efd; }
+    .login-field-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .login-field input {
+      border: 0;
+      outline: none;
+      width: 100%;
+      font-size: 0.95rem;
+      color: #1e293b;
+      background: transparent;
+    }
+    .login-field input::placeholder { color: #94a3b8; }
+    .login-eye-btn {
+      border: 0;
+      background: transparent;
+      color: #94a3b8;
+      padding: 2px 4px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .login-btn-pill {
+      border-radius: 999px;
+      padding: 11px 18px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 0;
+      width: 100%;
+      transition: transform .1s, filter .2s;
+    }
+    .login-btn-pill:active { transform: scale(0.99); }
+    .login-btn-primary { background: #007bff; color: #ffffff; }
+    .login-btn-primary:hover { background: #0069d9; color: #ffffff; }
+    .login-btn-refresh { background: #f3a638; color: #ffffff; }
+    .login-btn-refresh:hover { background: #e59624; color: #ffffff; }
+    .login-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1px solid #f1f5f9;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
 
     /* Area Soal Mobile-Precision */
     .exam-container {
@@ -484,39 +606,50 @@
 
   <!-- ==================== 1. HALAMAN LOGIN SISWA (TANPA TOKEN) ==================== -->
   <div id="login-screen" class="login-wrapper">
-    <div class="card login-card shadow-lg border-0">
-      <div class="card-header text-white text-center py-4" style="background: var(--tka-blue) !important;">
-        <div id="login-logo-wrap">
-          <i class="bi bi-mortarboard-fill fs-1" id="login-default-icon"></i>
-          <img id="login-custom-logo" src="" alt="Logo" class="login-logo-img d-none" />
+    <div class="login-card">
+      <div class="login-hero">
+        <div class="login-hero-inner">
+          <div id="login-logo-wrap">
+            <i class="bi bi-mortarboard-fill" style="font-size:3rem;" id="login-default-icon"></i>
+            <img id="login-custom-logo" src="" alt="Logo" class="login-logo-img d-none" />
+          </div>
+          <h4 class="fw-bold mb-1 mt-1" id="login-title-text">CBT TKA PRO</h4>
+          <p class="mb-0 small opacity-75" id="login-subtitle-text">Tes Kemampuan Akademik Berbasis Komputer</p>
         </div>
-        <h4 class="fw-bold mb-1 mt-1" id="login-title-text">CBT TKA PRO</h4>
-        <p class="mb-0 small opacity-75" id="login-subtitle-text">Tes Kemampuan Akademik Berbasis Komputer</p>
       </div>
-      <div class="card-body p-4">
-        <div id="login-alert" class="alert alert-danger d-none py-2 small"></div>
+      <div class="login-body">
+        <div class="login-heading">Selamat Datang</div>
+        <div class="login-sub">Silakan login menggunakan username dan password yang anda miliki</div>
+
+        <div id="login-alert" class="alert alert-danger d-none py-2 small rounded-3"></div>
         <form id="form-login-siswa">
-          <div class="mb-3">
-            <label class="form-label fw-semibold small">Username / NISN</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
-              <input type="text" id="login-username" class="form-control" placeholder="Masukkan username" required autocomplete="username" />
-            </div>
+          <div class="login-field">
+            <span class="login-field-icon"><i class="bi bi-person-fill"></i></span>
+            <input type="text" id="login-username" placeholder="Username" required autocomplete="username" />
           </div>
-          <div class="mb-3">
-            <label class="form-label fw-semibold small">Password</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
-              <input type="password" id="login-password" class="form-control" placeholder="Masukkan password" required autocomplete="current-password" />
-            </div>
+          <div class="login-field">
+            <span class="login-field-icon"><i class="bi bi-lock-fill"></i></span>
+            <input type="password" id="login-password" placeholder="Password" required autocomplete="current-password" />
+            <button type="button" class="login-eye-btn" onclick="toggleLoginPassword()" title="Lihat/Sembunyikan Password" aria-label="Toggle Password">
+              <i class="bi bi-eye" id="login-eye-icon"></i>
+            </button>
           </div>
-          <button type="submit" id="btn-login" class="btn btn-primary w-100 py-2 fw-bold" style="background: var(--tka-blue);">
-            <i class="bi bi-box-arrow-in-right me-1"></i> MASUK PORTAL SISWA
-          </button>
+          <div class="d-grid gap-2 mt-4">
+            <button type="submit" id="btn-login" class="login-btn-pill login-btn-primary">
+              Login
+            </button>
+            <button type="button" class="login-btn-pill login-btn-refresh" onclick="refreshLoginPage()">
+              Refresh
+            </button>
+          </div>
         </form>
-        <div class="text-center mt-3 pt-2 border-top small text-muted">
-          <a href="guru.html" class="text-decoration-none me-3">Portal Guru</a> |
-          <a href="admin.html" class="text-decoration-none ms-3">Portal Admin</a>
+
+        <div class="login-footer">
+          <div class="mb-1">Copyright &copy; <span id="login-year">2026</span> <strong>CBT TKA PRO</strong></div>
+          <div>
+            <a href="guru.html" class="text-decoration-none text-muted me-2">Portal Guru</a> &bull;
+            <a href="admin.html" class="text-decoration-none text-muted ms-2">Portal Admin</a>
+          </div>
         </div>
       </div>
     </div>
@@ -1025,6 +1158,19 @@
       if (cfg.NAMA_SEKOLAH) document.getElementById("dash-school-name").textContent = cfg.NAMA_SEKOLAH;
     }
 
+    function toggleLoginPassword() {
+      const inp = document.getElementById("login-password");
+      const ico = document.getElementById("login-eye-icon");
+      if (!inp || !ico) return;
+      const isPass = inp.type === "password";
+      inp.type = isPass ? "text" : "password";
+      ico.className = isPass ? "bi bi-eye-slash" : "bi bi-eye";
+    }
+
+    function refreshLoginPage() {
+      location.reload();
+    }
+
     // ==================== LOGIN SISWA ====================
     document.getElementById("form-login-siswa").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1047,7 +1193,7 @@
       } catch (err) {
         alertBox.textContent = err.message; alertBox.classList.remove("d-none");
       } finally {
-        btn.disabled = false; btn.innerHTML = `<i class="bi bi-box-arrow-in-right me-1"></i> MASUK PORTAL SISWA`;
+        btn.disabled = false; btn.innerHTML = `Login`;
       }
     });
 
