@@ -624,14 +624,18 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <i class="bi bi-grid-1x2-fill"></i>
             <span class="nav-label">Dashboard</span>
           </button>
-          <div class="nav-section">Ujian</div>
-          <button type="button" class="sidebar-link" data-section="sec-sesi" onclick="switchSection('sec-sesi', 'Sesi Ujian & Token', this)">
-            <i class="bi bi-calendar2-check"></i>
-            <span class="nav-label">Sesi Ujian &amp; Token</span>
+          <div class="nav-section">Data &amp; Tampilan</div>
+          <button type="button" class="sidebar-link" data-section="sec-kelas" onclick="switchSection('sec-kelas', 'Manajemen Kelas & Kartu Siswa', this); loadKelasSection();">
+            <i class="bi bi-building"></i>
+            <span class="nav-label">Kelas</span>
           </button>
-          <button type="button" class="sidebar-link" data-section="sec-soal" onclick="switchSection('sec-soal', 'Bank Soal', this); loadSoalTab();">
-            <i class="bi bi-journal-richtext"></i>
-            <span class="nav-label">Bank Soal</span>
+          <button type="button" class="sidebar-link" data-section="sec-siswa" onclick="switchSection('sec-siswa', 'Data Siswa & Kelas', this); fetchSiswaGuru();">
+            <i class="bi bi-people"></i>
+            <span class="nav-label">Data Siswa</span>
+          </button>
+          <button type="button" class="sidebar-link" data-section="sec-login-ui" onclick="switchSection('sec-login-ui', 'Tampilan Login Siswa', this); loadLoginUIConfig();">
+            <i class="bi bi-palette"></i>
+            <span class="nav-label">Tampilan Login</span>
           </button>
           <div class="nav-section">Pemantauan</div>
           <button type="button" class="sidebar-link" data-section="sec-monitoring" onclick="switchSection('sec-monitoring', 'Monitoring & Nilai', this); loadMonitoringTab();">
@@ -646,18 +650,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <i class="bi bi-clock-history"></i>
             <span class="nav-label">Aktivitas Siswa</span>
           </button>
-          <div class="nav-section">Data &amp; Tampilan</div>
-          <button type="button" class="sidebar-link" data-section="sec-kelas" onclick="switchSection('sec-kelas', 'Manajemen Kelas & Kartu Siswa', this); loadKelasSection();">
-            <i class="bi bi-building"></i>
-            <span class="nav-label">Kelas</span>
+          <div class="nav-section">Ujian</div>
+          <button type="button" class="sidebar-link" data-section="sec-sesi" onclick="switchSection('sec-sesi', 'Sesi Ujian & Token', this)">
+            <i class="bi bi-calendar2-check"></i>
+            <span class="nav-label">Sesi Ujian &amp; Token</span>
           </button>
-          <button type="button" class="sidebar-link" data-section="sec-siswa" onclick="switchSection('sec-siswa', 'Data Siswa & Kelas', this); fetchSiswaGuru();">
-            <i class="bi bi-people"></i>
-            <span class="nav-label">Data Siswa</span>
-          </button>
-          <button type="button" class="sidebar-link" data-section="sec-login-ui" onclick="switchSection('sec-login-ui', 'Tampilan Login Siswa', this); loadLoginUIConfig();">
-            <i class="bi bi-palette"></i>
-            <span class="nav-label">Tampilan Login</span>
+          <button type="button" class="sidebar-link" data-section="sec-soal" onclick="switchSection('sec-soal', 'Bank Soal', this); loadSoalTab();">
+            <i class="bi bi-journal-richtext"></i>
+            <span class="nav-label">Bank Soal</span>
           </button>
         </nav>
 
@@ -3505,10 +3505,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <td>${escapeHtml(u.Nama)}</td>
           <td><span class="badge bg-primary-subtle text-primary">${escapeHtml(u.Kelas)}</span></td>
           <td><span class="status-pill ${u.Status_Login === "LOGIN" ? "is-warning" : "is-offline"}"><span class="dot"></span>${escapeHtml(u.Status_Login || "LOGOUT")}</span></td>
-          <td class="text-end">
+          <td class="text-end text-nowrap">
             ${u.Status_Login === "LOGIN" ? `<button class="btn btn-sm btn-warning me-1" onclick="resetLoginSiswaGuru('${escapeHtml(u.Username)}')" title="Reset Login"><i class="bi bi-arrow-counterclockwise"></i></button>` : ""}
-            <button class="btn btn-sm btn-outline-primary me-1" onclick='openSiswaModal(${JSON.stringify(u).replace(/'/g, "&#39;")})'><i class="bi bi-pencil"></i></button>
-            <button class="btn btn-sm btn-outline-danger" onclick="deleteSiswaGuru('${u.ID}')"><i class="bi bi-trash"></i></button>
+            <button class="btn btn-sm btn-outline-success me-1" onclick="cetakKartuSingleSiswa('${escapeHtml(u.ID)}')" title="Cetak / Unduh Kartu Login"><i class="bi bi-printer"></i></button>
+            <button class="btn btn-sm btn-outline-primary me-1" onclick='openSiswaModal(${JSON.stringify(u).replace(/'/g, "&#39;")})' title="Edit"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteSiswaGuru('${u.ID}')" title="Hapus"><i class="bi bi-trash"></i></button>
           </td>
         </tr>`).join("");
     }
@@ -3924,6 +3925,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <button class="btn btn-xs btn-outline-primary py-1 px-2" onclick='openSiswaModal(${JSON.stringify(u).replace(/'/g, "&#39;")})'><i class="bi bi-pencil"></i> Edit</button>
           </td>
         </tr>`).join("");
+    }
+
+    function cetakKartuSingleSiswa(id) {
+      const u = siswaGuruList.find(x => String(x.ID) === String(id));
+      if (!u) return showToast("Data siswa tidak ditemukan.", "warning");
+      renderPrintKartuWindow([u], u.Nama);
     }
 
     function cetakKartuSiswaFiltered() {
