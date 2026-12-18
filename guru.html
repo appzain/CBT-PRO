@@ -1165,6 +1165,9 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <p class="page-head-desc">Tambah, cari, atau impor data siswa dari Excel.</p>
               </div>
               <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-success" onclick="cetakKartuSiswaFiltered()">
+                  <i class="bi bi-printer"></i> Cetak / Unduh Kartu Login
+                </button>
                 <button class="btn btn-outline-primary" onclick="openImportSiswaModal()">
                   <i class="bi bi-file-earmark-excel"></i> Paste Siswa dari Excel
                 </button>
@@ -1371,8 +1374,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
             <input type="hidden" id="soal-id" />
             <div class="row g-3">
-              <!-- KOLOM KIRI: INFO, PERTANYAAN & GAMBAR -->
-              <div class="col-12 col-lg-6 border-end-lg">
+              <!-- KOLOM KIRI: INFO, PERTANYAAN, GAMBAR, OPSI JAWABAN & PEMBAHASAN -->
+              <div class="col-12 col-lg-7 border-end-lg">
                 <div class="row g-2 mb-2">
                   <div class="col-4">
                     <label class="form-label small fw-semibold">Nama Depan Soal (Wajib)</label>
@@ -1405,9 +1408,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <div class="mb-2">
                   <div class="d-flex justify-content-between align-items-center mb-1">
                     <label class="form-label small fw-semibold mb-0">Pertanyaan (Editor Word)</label>
-                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 small" onclick="toggleSoalPreview()">
-                      <i class="bi bi-eye"></i> Preview Soal
-                    </button>
                   </div>
 
                   <!-- TOOLBAR ALA WORD -->
@@ -1435,37 +1435,50 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="alignEditorImg('left')" title="Geser Gambar Kiri"><i class="bi bi-align-start"></i></button>
                     <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="alignEditorImg('center')" title="Geser Gambar Tengah"><i class="bi bi-align-center"></i></button>
                     <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="alignEditorImg('right')" title="Geser Gambar Kanan"><i class="bi bi-align-end"></i></button>
+                    <span class="vr mx-1"></span>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="resizeEditorImg('25%')" title="Ukuran Gambar 25%">25%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="resizeEditorImg('50%')" title="Ukuran Gambar 50%">50%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="resizeEditorImg('75%')" title="Ukuran Gambar 75%">75%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="resizeEditorImg('100%')" title="Ukuran Gambar 100%">100%</button>
                   </div>
 
                   <!-- EDITOR CONTENTEDITABLE -->
-                  <div id="soal-editor" contenteditable="true" class="form-control rounded-0 rounded-bottom" style="min-height: 150px; max-height: 240px; overflow-y: auto; font-size: 13.5px;" oninput="syncSoalEditor()"></div>
+                  <div id="soal-editor" contenteditable="true" class="form-control rounded-0 rounded-bottom" style="min-height: 140px; max-height: 220px; overflow-y: auto; font-size: 13.5px;" oninput="syncSoalEditor()"></div>
                   <textarea id="soal-pertanyaan" class="d-none"></textarea>
-
-                  <!-- LIVE PREVIEW SOAL -->
-                  <div id="soal-live-preview-wrap" class="mt-2 p-3 border rounded bg-white d-none">
-                    <div class="small fw-bold text-primary mb-1"><i class="bi bi-eye-fill me-1"></i>Pratinjau Tampilan Siswa:</div>
-                    <div id="soal-live-preview" class="small"></div>
-                  </div>
                 </div>
 
-                <div class="p-2 bg-light rounded border">
+                <div class="p-2 bg-light rounded border mb-3">
                   <label class="form-label small fw-semibold mb-1">Gambar Soal (Upload ke Google Drive)</label>
                   <div class="input-group input-group-sm mb-2">
                     <input type="file" id="soal-file-img" class="form-control" accept="image/*" />
                     <button type="button" id="btn-upload-img" class="btn btn-outline-primary" onclick="uploadImageSoal()">Upload ke Drive</button>
                     <button type="button" class="btn btn-outline-success" onclick="insertUploadedImgToEditor()" title="Sisipkan ke dalam teks soal agar bisa digeser">Sisip ke Teks</button>
                   </div>
-                  <input type="text" id="soal-url-gambar" class="form-control form-control-sm" placeholder="URL Gambar otomatis terisi setelah upload..." oninput="updateSoalPreview()" />
+                  <div class="input-group input-group-sm mb-2">
+                    <input type="text" id="soal-url-gambar" class="form-control bg-white" placeholder="Link terkunci (otomatis terisi setelah upload)..." readonly />
+                    <button type="button" id="btn-delete-soal-img" class="btn btn-outline-danger d-none" onclick="deleteImageSoal()" title="Hapus gambar dari Drive & Database">
+                      <i class="bi bi-trash"></i> Hapus Gambar
+                    </button>
+                  </div>
                   <img id="soal-img-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:120px;" />
                 </div>
-              </div>
 
-              <!-- KOLOM KANAN: OPSI, KUNCI & PEMBAHASAN -->
-              <div class="col-12 col-lg-6">
-                <div id="soal-builder-area" class="mb-3"></div>
+                <div id="soal-builder-area" class="mb-3" oninput="updateSoalPreview()" onchange="updateSoalPreview()"></div>
+
                 <div class="border-top pt-2">
                   <label class="form-label small fw-semibold">Pembahasan Soal (Ditampilkan ke siswa setelah ujian selesai)</label>
                   <textarea id="soal-pembahasan" class="form-control form-control-sm" rows="3" placeholder="Tuliskan pembahasan / penjelasan kunci jawaban..."></textarea>
+                </div>
+              </div>
+
+              <!-- KOLOM KANAN: PREVIEW OTOMATIS TAMPILAN SOAL -->
+              <div class="col-12 col-lg-5">
+                <div id="soal-live-preview-wrap" class="p-3 border rounded bg-light" style="position: sticky; top: 0;">
+                  <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <div class="small fw-bold text-primary"><i class="bi bi-eye-fill me-1"></i>Preview Otomatis Tampilan Soal</div>
+                    <span class="badge bg-primary-subtle text-primary" id="preview-tipe-badge">PG</span>
+                  </div>
+                  <div id="soal-live-preview" class="bg-white p-3 rounded border small" style="min-height: 220px;"></div>
                 </div>
               </div>
             </div>
@@ -2525,6 +2538,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (soal && soal.URL_Gambar) { prev.src = soal.URL_Gambar; prev.classList.remove("d-none"); }
       else prev.classList.add("d-none");
       updateSoalPreview();
+      syncSoalImageLockState();
 
       const navGroup = document.getElementById("soal-nav-group");
       if (activeModalSoalIdx >= 0) {
@@ -2559,6 +2573,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const html = document.getElementById("soal-editor").innerHTML;
       document.getElementById("soal-pertanyaan").value = html;
       updateSoalPreview();
+      syncSoalImageLockState();
     }
 
     function insertTableInEditor() {
@@ -2584,9 +2599,21 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       execSoalCmd("insertHTML", html);
     }
 
+    let selectedEditorImg = null;
+    document.getElementById("soal-editor").addEventListener("click", (e) => {
+      if (e.target && e.target.tagName === "IMG") {
+        selectedEditorImg = e.target;
+        document.querySelectorAll("#soal-editor img").forEach(im => { im.style.outline = ""; });
+        selectedEditorImg.style.outline = "2px solid #2563eb";
+      } else {
+        selectedEditorImg = null;
+        document.querySelectorAll("#soal-editor img").forEach(im => { im.style.outline = ""; });
+      }
+    });
+
     function alignEditorImg(pos) {
       const ed = document.getElementById("soal-editor");
-      const imgs = ed.querySelectorAll("img");
+      const imgs = selectedEditorImg ? [selectedEditorImg] : Array.from(ed.querySelectorAll("img"));
       if (!imgs.length) return showToast("Sisipkan gambar ke dalam teks soal terlebih dahulu.", "info");
       imgs.forEach(img => {
         if (pos === "left") {
@@ -2600,10 +2627,24 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       syncSoalEditor();
     }
 
+    function resizeEditorImg(widthPct) {
+      const ed = document.getElementById("soal-editor");
+      const imgs = selectedEditorImg ? [selectedEditorImg] : Array.from(ed.querySelectorAll("img"));
+      if (!imgs.length) return showToast("Klik atau sisipkan gambar di dalam teks soal terlebih dahulu.", "info");
+      imgs.forEach(img => {
+        img.style.width = widthPct;
+        img.style.maxWidth = "100%";
+        img.style.maxHeight = "none";
+        img.style.height = "auto";
+      });
+      syncSoalEditor();
+    }
+
     function toggleSoalPreview() {
       const wrap = document.getElementById("soal-live-preview-wrap");
       wrap.classList.toggle("d-none");
       updateSoalPreview();
+      syncSoalImageLockState();
     }
 
     function insertRumusInEditor() {
@@ -2615,9 +2656,34 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     function updateSoalPreview() {
       const prevEl = document.getElementById("soal-live-preview");
       if (!prevEl) return;
+      const tipe = document.getElementById("soal-tipe") ? document.getElementById("soal-tipe").value : "PG";
+      const badge = document.getElementById("preview-tipe-badge");
+      if (badge) badge.textContent = tipe;
       const html = document.getElementById("soal-editor").innerHTML;
       const imgUrl = document.getElementById("soal-url-gambar").value.trim();
-      prevEl.innerHTML = (imgUrl ? `<div class="text-center mb-2"><img src="${escapeHtml(imgUrl)}" class="img-fluid rounded" style="max-height:160px;"/></div>` : "") + html;
+
+      let opsiHtml = "";
+      if (tipe === "PG" || tipe === "PGK") {
+        const rows = Array.from(document.querySelectorAll("#pg-rows .pg-row"));
+        if (rows.length) {
+          opsiHtml = `<div class="mt-3 pt-2 border-top d-grid gap-1">` + rows.map(r => {
+            const key = r.querySelector(".pg-key")?.textContent || "";
+            const txt = r.querySelector(".pg-text")?.value || "";
+            const isKey = r.querySelector(".pg-kunci")?.checked;
+            return `<div class="p-2 rounded border ${isKey ? "border-success bg-success-subtle" : "bg-light"}">
+              <strong class="me-2">${escapeHtml(key)}.</strong>${escapeHtml(txt || "(Kosong)")}
+              ${isKey ? `<span class="badge bg-success float-end">Kunci</span>` : ""}
+            </div>`;
+          }).join("") + `</div>`;
+        }
+      } else if (tipe === "ISIAN" || tipe === "URAIAN") {
+        opsiHtml = `<div class="mt-3 pt-2 border-top"><div class="p-2 border rounded bg-light text-muted">Area jawaban ${tipe === "ISIAN" ? "isian singkat" : "uraian"} siswa...</div></div>`;
+      }
+
+      prevEl.innerHTML =
+        (imgUrl ? `<div class="text-center mb-2"><img src="${escapeHtml(imgUrl)}" class="img-fluid rounded" style="max-height:160px;"/></div>` : "") +
+        (html || `<div class="text-muted fst-italic">Ketik pertanyaan di sebelah kiri untuk melihat pratinjau...</div>`) +
+        opsiHtml;
       renderMath(prevEl);
     }
 
@@ -2701,6 +2767,16 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       c.appendChild(d);
     }
 
+    function syncSoalImageLockState() {
+      const hasUrl = Boolean(document.getElementById("soal-url-gambar").value.trim());
+      const fi = document.getElementById("soal-file-img");
+      const btnUp = document.getElementById("btn-upload-img");
+      const btnDel = document.getElementById("btn-delete-soal-img");
+      if (fi) fi.disabled = hasUrl;
+      if (btnUp) btnUp.disabled = hasUrl;
+      if (btnDel) btnDel.classList.toggle("d-none", !hasUrl);
+    }
+
     async function uploadImageSoal() {
       const fi = document.getElementById("soal-file-img");
       if (!fi.files.length) return showToast("Pilih file gambar terlebih dahulu.", "warning");
@@ -2713,11 +2789,36 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           if (res.status !== "ok") throw new Error(res.message);
           document.getElementById("soal-url-gambar").value = res.url;
           const prev = document.getElementById("soal-img-preview"); prev.src = res.url; prev.classList.remove("d-none");
+          fi.value = "";
+          updateSoalPreview();
+      syncSoalImageLockState();
+          syncSoalImageLockState();
           showToast("Gambar berhasil diupload ke Google Drive!", "success");
         } catch (err) { showToast("Gagal upload: " + err.message, "danger"); }
-        finally { btn.disabled = false; btn.textContent = "Upload ke Drive"; }
+        finally { btn.textContent = "Upload ke Drive"; syncSoalImageLockState(); }
       };
       reader.readAsDataURL(file);
+    }
+
+    async function deleteImageSoal() {
+      const url = document.getElementById("soal-url-gambar").value.trim();
+      if (!url) return;
+      if (!confirm("Hapus gambar soal ini dari Google Drive dan database?")) return;
+      const idSoal = document.getElementById("soal-id").value;
+      document.getElementById("soal-url-gambar").value = "";
+      const prev = document.getElementById("soal-img-preview");
+      prev.src = ""; prev.classList.add("d-none");
+      updateSoalPreview();
+      syncSoalImageLockState();
+      syncSoalImageLockState();
+      showToast("Gambar dihapus. Menyinkronkan di latar belakang...", "info");
+      callAPI("deleteGambarSoal", { url, id_soal: idSoal }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+        if (idSoal) {
+          const item = soalList.find(s => String(s.ID_Soal) === String(idSoal));
+          if (item) item.URL_Gambar = "";
+        }
+      }).catch(err => showToast("Gagal hapus gambar di server: " + err.message, "danger"));
     }
 
     document.getElementById("form-soal").addEventListener("submit", async (e) => {
@@ -3762,19 +3863,25 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       }).join("");
     }
 
-    async function addKelas() {
+    function addKelas() {
       const inp = document.getElementById("new-kelas-name");
       const nama = inp.value.trim();
       if (!nama) return showToast("Masukkan nama kelas!", "warning");
-      if (!guruKelasList.includes(nama)) guruKelasList.push(nama);
-      try {
-        const res = await callAPI("saveConfig", { config: { KELAS_LIST: JSON.stringify(guruKelasList) } });
+      if (guruKelasList.includes(nama)) return showToast(`Kelas "${nama}" sudah ada.`, "info");
+      const prevKelas = [...guruKelasList];
+      guruKelasList.push(nama);
+      inp.value = "";
+      renderKelasTable();
+      populateTargetKelasDropdown();
+      showToast(`Kelas "${nama}" ditambahkan. Menyinkronkan di latar belakang...`, "info");
+      callAPI("saveConfig", { config: { KELAS_LIST: JSON.stringify(guruKelasList) } }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
-        inp.value = "";
-        showToast(`Kelas "${nama}" ditambahkan.`, "success");
+      }).catch(err => {
+        guruKelasList = prevKelas;
         renderKelasTable();
         populateTargetKelasDropdown();
-      } catch (err) { showToast(err.message, "danger"); }
+        showToast("Gagal menyimpan kelas ke server: " + err.message, "danger");
+      });
     }
 
     async function deleteKelas(nama) {
@@ -3819,11 +3926,22 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         </tr>`).join("");
     }
 
+    function cetakKartuSiswaFiltered() {
+      const q = (document.getElementById("search-siswa-guru")?.value || "").trim().toLowerCase();
+      const list = siswaGuruList.filter(u => !q || String(u.Nama).toLowerCase().includes(q) || String(u.Username).toLowerCase().includes(q) || String(u.Kelas).toLowerCase().includes(q));
+      if (!list.length) return showToast("Tidak ada data siswa untuk dicetak.", "warning");
+      renderPrintKartuWindow(list, q ? `Hasil Pencarian (${q})` : "Semua Siswa");
+    }
+
     function cetakKartuSiswa(kelasName) {
       const list = siswaGuruList.filter(u => String(u.Kelas).trim() === kelasName);
       if (!list.length) return showToast("Tidak ada siswa di kelas ini untuk dicetak.", "warning");
+      renderPrintKartuWindow(list, kelasName);
+    }
+
+    function renderPrintKartuWindow(list, labelTitle) {
       const win = window.open("", "_blank");
-      win.document.write(`<!DOCTYPE html><html><head><title>Kartu Peserta Ujian - ${escapeHtml(kelasName)}</title>
+      win.document.write(`<!DOCTYPE html><html><head><title>Kartu Peserta Ujian - ${escapeHtml(labelTitle)}</title>
         <style>
           body{font-family:Arial,sans-serif;margin:16px;background:#fff;color:#111;}
           .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
