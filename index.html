@@ -661,7 +661,7 @@
       <div class="dash-brand">
         <span class="dash-brand-icon" id="dash-brand-icon-wrap">
           <i class="bi bi-mortarboard-fill" id="dash-brand-default-icon"></i>
-          <img id="dash-brand-logo-img" src="" alt="Logo" class="d-none" style="width:100%;height:100%;object-fit:contain;border-radius:8px;background:#fff;padding:2px;" />
+          <img id="dash-brand-logo-img" src="" alt="Logo" class="d-none" style="width:100%;height:100%;object-fit:contain;" />
         </span>
         <div>
           <div class="dash-brand-title" id="dash-school-name">UJIAN TKA</div>
@@ -798,9 +798,9 @@
   <div id="exam-screen" class="d-none">
     <header class="tka-topbar d-flex align-items-center justify-content-between">
       <div class="d-flex align-items-center gap-2">
-        <div class="bg-white text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold overflow-hidden" style="width:34px;height:34px;font-size:12px;">
+        <div id="exam-brand-wrap" class="bg-white text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold overflow-hidden" style="width:36px;height:36px;font-size:12px;">
           <span id="exam-brand-default-text">TKA</span>
-          <img id="exam-brand-logo-img" src="" alt="Logo" class="d-none" style="width:100%;height:100%;object-fit:contain;padding:2px;" />
+          <img id="exam-brand-logo-img" src="" alt="Logo" class="d-none" style="width:100%;height:100%;object-fit:contain;" />
         </div>
         <div>
           <div class="fw-bold lh-1" style="font-size:0.95rem;" id="hdr-nama-ujian">UJIAN TKA</div>
@@ -1160,17 +1160,21 @@
         img.src = logoUrl; img.classList.remove("d-none");
         document.getElementById("login-default-icon").classList.add("d-none");
 
+        const dashWrap = document.getElementById("dash-brand-icon-wrap");
         const dashImg = document.getElementById("dash-brand-logo-img");
         const dashIco = document.getElementById("dash-brand-default-icon");
         if (dashImg && dashIco) {
           dashImg.src = logoUrl; dashImg.classList.remove("d-none");
           dashIco.classList.add("d-none");
+          if (dashWrap) dashWrap.style.background = "transparent";
         }
+        const examWrap = document.getElementById("exam-brand-wrap");
         const examImg = document.getElementById("exam-brand-logo-img");
         const examTxt = document.getElementById("exam-brand-default-text");
         if (examImg && examTxt) {
           examImg.src = logoUrl; examImg.classList.remove("d-none");
           examTxt.classList.add("d-none");
+          if (examWrap) examWrap.classList.remove("bg-white", "rounded-circle");
         }
       }
       if (cfg.NAMA_SEKOLAH) document.getElementById("dash-school-name").textContent = cfg.NAMA_SEKOLAH;
