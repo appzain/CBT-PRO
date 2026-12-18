@@ -276,21 +276,20 @@ code{color:var(--accent-600); background:var(--accent-soft); padding:.12em .38em
 }
 .brand-text{font-weight:700; font-size:.9rem; letter-spacing:-.015em; color:#fff; white-space:nowrap; line-height:1.15;}
 .brand-text small{display:block; font-size:10px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:rgba(255,255,255,.72);}
-.sidebar-nav{padding:10px; flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:2px;}
-.nav-section{font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.62); padding:12px 10px 4px;}
-.nav-section:first-child{padding-top:4px;}
+.sidebar-nav{padding:8px 10px; flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:3px;}
+.nav-section{font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.58); padding:10px 10px 3px; margin-top:4px; border-top:1px solid rgba(255,255,255,.10);}
+.nav-section:first-child{padding-top:2px; margin-top:0; border-top:0;}
 .sidebar-link{
-  position:relative; display:flex; align-items:center; gap:10px; width:100%; padding:8px 11px;
-  border:0; border-radius:10px; background:transparent; color:rgba(255,255,255,.86);
-  font-family:inherit; font-size:.83rem; font-weight:500; text-align:left; cursor:pointer;
+  position:relative; display:flex; align-items:center; gap:10px; width:100%; padding:7px 12px;
+  border:0; border-radius:8px; background:transparent; color:rgba(255,255,255,.88);
+  font-family:inherit; font-size:.82rem; font-weight:500; line-height:1.25; text-align:left; cursor:pointer;
   text-decoration:none; white-space:nowrap; overflow:hidden; transition:background-color .15s, color .15s;
 }
-.sidebar-link i{font-size:1rem; width:20px; text-align:center; flex-shrink:0; color:rgba(255,255,255,.78); transition:color .15s;}
+.sidebar-link i{font-size:.95rem; width:18px; text-align:center; flex-shrink:0; color:rgba(255,255,255,.80); transition:color .15s;}
 .sidebar-link:hover{background:rgba(255,255,255,.14); color:#fff;}
 .sidebar-link:hover i{color:#fff;}
-.sidebar-link.active{background:rgba(255,255,255,.22); color:#fff; font-weight:600; box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
+.sidebar-link.active{background:rgba(255,255,255,.22); color:#fff; font-weight:600;}
 .sidebar-link.active i{color:#fff;}
-.sidebar-link.active::before{content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:#fff;}
 .sidebar-link.text-danger{color:#fecaca;}
 .sidebar-link.text-danger i{color:#fecaca;}
 .sidebar-link.text-danger:hover{background:rgba(220,38,38,.28); color:#fff;}
