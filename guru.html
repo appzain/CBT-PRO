@@ -1232,7 +1232,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   <label class="form-label">Upload ke Drive atau Paste URL</label>
                   <div class="input-group input-group-sm mb-2">
                     <input type="file" id="ui-logo-file" class="form-control" accept="image/*" />
-                    <button type="button" class="btn btn-outline-primary" onclick="uploadLogoLogin()">Upload Logo</button>
+                    <button type="button" id="btn-upload-logo-login" class="btn btn-outline-primary" onclick="uploadLogoLogin()">Upload Logo</button>
+                  </div>
+                  <div id="ui-logo-progress-wrap" class="d-none mb-2">
+                    <div class="progress" style="height: 8px;">
+                      <div id="ui-logo-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 0%;"></div>
+                    </div>
+                    <div id="ui-logo-progress-text" class="small text-muted mt-1" style="font-size: 11px;">Memproses...</div>
                   </div>
                   <input type="text" id="ui-login-logo" class="form-control form-control-sm" placeholder="https://lh3.googleusercontent.com/d/..." />
                   <img id="ui-logo-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:80px;" />
@@ -3314,15 +3320,43 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     async function uploadLogoLogin() {
       const fi = document.getElementById("ui-logo-file");
       if (!fi.files.length) return showToast("Pilih gambar logo terlebih dahulu.", "warning");
-      const file = fi.files[0]; const reader = new FileReader();
+      const file = fi.files[0];
+      const btn = document.getElementById("btn-upload-logo-login");
+      const wrap = document.getElementById("ui-logo-progress-wrap");
+      const bar = document.getElementById("ui-logo-progress-bar");
+      const txt = document.getElementById("ui-logo-progress-text");
+      const oldUrl = document.getElementById("ui-login-logo").value.trim();
+
+      const setProg = (pct, msg) => {
+        wrap.classList.remove("d-none");
+        bar.style.width = pct + "%";
+        txt.textContent = msg;
+      };
+
+      btn.disabled = true;
+      setProg(25, "Membaca file gambar...");
+      const reader = new FileReader();
       reader.onload = async () => {
         try {
-          const res = await callAPI("uploadGambarSoal", { image_base64: reader.result, mime_type: file.type });
+          setProg(65, "Mengunggah ke Google Drive & mengganti logo lama...");
+          const res = await callAPI("uploadGambarSoal", {
+            image_base64: reader.result,
+            mime_type: file.type,
+            prefix: "LOGO_",
+            replace_old_url: oldUrl
+          });
           if (res.status !== "ok") throw new Error(res.message);
+          setProg(100, "Selesai! Klik Simpan Tampilan Login untuk menerapkan.");
           document.getElementById("ui-login-logo").value = res.url;
           const p = document.getElementById("ui-logo-preview"); p.src = res.url; p.classList.remove("d-none");
-          showToast("Logo berhasil diupload ke Google Drive!", "success");
-        } catch (err) { showToast(err.message, "danger"); }
+          fi.value = "";
+          showToast("Logo berhasil diupload (logo lama di Drive diganti)!", "success");
+        } catch (err) {
+          wrap.classList.add("d-none");
+          showToast(err.message, "danger");
+        } finally {
+          btn.disabled = false;
+        }
       };
       reader.readAsDataURL(file);
     }
