@@ -631,7 +631,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-outline-primary" onclick="fetchUsers()" title="Muat ulang"><i class="bi bi-arrow-clockwise"></i></button>
                 <button class="btn btn-outline-primary" onclick="openImportModal()">
-                  <i class="bi bi-file-earmark-arrow-up"></i> Import Massal
+                  <i class="bi bi-file-earmark-excel"></i> Paste dari Excel
                 </button>
                 <button class="btn btn-primary" onclick="openUserModal()">
                   <i class="bi bi-person-plus"></i> Tambah User
@@ -664,6 +664,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
+                      <th style="width:48px;">No</th>
                       <th>Username</th>
                       <th>Nama Lengkap</th>
                       <th>Role</th>
@@ -849,25 +850,52 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     </div>
   </div>
 
-  <!-- MODAL IMPORT MASSAL -->
-  <div class="modal fade" id="modalImport" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+  <!-- MODAL IMPORT MASSAL (TABEL EXCEL) -->
+  <div class="modal fade" id="modalImport" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
       <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">Import Massal User (Paste CSV / Excel)</h5>
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Tabel Excel Daftar Pengguna (Admin)</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
-        <div class="modal-body">
-          <div class="alert alert-info small">
-            Paste data dari Excel (Tab-separated) atau CSV (Koma / Titik-koma) dengan urutan kolom:<br />
-            <code>Username, Password, Nama, Role, Kelas</code><br />
-            Contoh: <code>1001, pass123, Budi Santoso, siswa, XII-IPA-1</code>
+        <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div class="small text-muted">
+              <strong>Nomor</strong> tetap (1, 2, 3...). Klik sel lalu ketik atau <strong>Paste dari Excel (Ctrl+V)</strong> per kolom atau sekaligus (<code>Username | Password | Nama Lengkap | Role | Kelas</code>).
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <select id="admin-excel-bulk-role" class="form-select form-select-sm w-auto" onchange="setBulkAdminExcelRole(this.value)" title="Ubah Role semua baris">
+                <option value="">Set Role Semua...</option>
+                <option value="siswa">Semua: Siswa</option>
+                <option value="guru">Semua: Guru</option>
+                <option value="admin">Semua: Admin</option>
+              </select>
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addAdminExcelRow(5)">+ 5 Baris</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" onclick="resetAdminExcelGrid()">Bersihkan</button>
+            </div>
           </div>
-          <textarea id="import-textarea" class="form-control font-monospace small" rows="8" placeholder="Paste data di sini..."></textarea>
+
+          <div class="table-responsive border rounded">
+            <table class="table table-bordered table-sm mb-0 align-middle">
+              <thead class="table-light text-center small">
+                <tr>
+                  <th style="width:55px;">No</th>
+                  <th style="width:170px;">Username</th>
+                  <th style="width:150px;">Password</th>
+                  <th>Nama Lengkap</th>
+                  <th style="width:120px;">Role</th>
+                  <th style="width:130px;">Kelas</th>
+                  <th style="width:40px;"></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-admin-excel"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-          <button type="button" id="btn-do-import" class="btn btn-primary" onclick="processImport()"><i class="bi bi-upload"></i> Import Sekarang</button>
+        <div class="modal-footer py-2">
+          <span class="small text-muted me-auto" id="admin-excel-count">0 user siap diimport</span>
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="button" id="btn-do-import" class="btn btn-sm btn-success fw-bold px-3" onclick="processImport()"><i class="bi bi-upload me-1"></i>Import Sekarang</button>
         </div>
       </div>
     </div>
@@ -1008,15 +1036,16 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("user-count-info").textContent = `${filtered.length} dari ${usersList.length} user`;
 
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data user.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data user.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(u => {
+      tbody.innerHTML = filtered.map((u, idx) => {
         const roleKey = escapeHtml(String(u.Role).toLowerCase());
         const isLogin = u.Status_Login === "LOGIN";
         return `
         <tr>
+          <td class="text-muted fw-semibold">${idx + 1}</td>
           <td class="fw-semibold">${escapeHtml(u.Username)}</td>
           <td>${escapeHtml(u.Nama)}</td>
           <td><span class="role-badge role-${roleKey}">${escapeHtml(u.Role)}</span></td>
@@ -1102,28 +1131,137 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     function openImportModal() {
-      document.getElementById("import-textarea").value = "";
+      resetAdminExcelGrid();
       new bootstrap.Modal(document.getElementById("modalImport")).show();
     }
 
-    async function processImport() {
-      const raw = document.getElementById("import-textarea").value.trim();
-      if (!raw) return showToast("Data masih kosong.", "warning");
+    function resetAdminExcelGrid() {
+      document.getElementById("tbody-admin-excel").innerHTML = "";
+      const sel = document.getElementById("admin-excel-bulk-role");
+      if (sel) sel.value = "";
+      addAdminExcelRow(10);
+      updateAdminExcelCount();
+    }
 
-      const lines = raw.split(/\r?\n/).filter(l => l.trim() !== "");
-      const users = lines.map(line => {
+    function renumberAdminExcelRows() {
+      document.querySelectorAll("#tbody-admin-excel tr").forEach((tr, i) => {
+        const noInp = tr.querySelector(".ax-no");
+        if (noInp) noInp.value = i + 1;
+      });
+    }
+
+    function setBulkAdminExcelRole(roleVal) {
+      if (!roleVal) return;
+      document.querySelectorAll("#tbody-admin-excel .ax-role").forEach(sel => { sel.value = roleVal; });
+    }
+
+    function addAdminExcelRow(count = 1, prefill = null) {
+      const tbody = document.getElementById("tbody-admin-excel");
+      for (let i = 0; i < count; i++) {
+        const no = tbody.children.length + 1;
+        const uname = prefill ? (prefill.uname || "") : "";
+        const pass = prefill ? (prefill.pass || "") : "";
+        const nama = prefill ? (prefill.nama || "") : "";
+        const role = prefill ? (prefill.role || "siswa") : "siswa";
+        const kelas = prefill ? (prefill.kelas || "") : "";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="text" class="form-control form-control-sm border-0 text-center bg-light fw-semibold ax-no" value="${no}" readonly tabindex="-1" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 font-monospace ax-uname" value="${escapeHtml(uname)}" placeholder="Username..." oninput="updateAdminExcelCount()" onpaste="handleAdminExcelPaste(event, 'uname')" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 font-monospace ax-pass" value="${escapeHtml(pass)}" placeholder="Password" onpaste="handleAdminExcelPaste(event, 'pass')" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 ax-nama" value="${escapeHtml(nama)}" placeholder="Nama lengkap..." oninput="updateAdminExcelCount()" onpaste="handleAdminExcelPaste(event, 'nama')" /></td>
+          <td>
+            <select class="form-select form-select-sm border-0 ax-role">
+              <option value="siswa" ${role === "siswa" ? "selected" : ""}>siswa</option>
+              <option value="guru" ${role === "guru" ? "selected" : ""}>guru</option>
+              <option value="admin" ${role === "admin" ? "selected" : ""}>admin</option>
+            </select>
+          </td>
+          <td><input type="text" class="form-control form-control-sm border-0 ax-kelas" value="${escapeHtml(kelas)}" placeholder="Kelas / -" onpaste="handleAdminExcelPaste(event, 'kelas')" /></td>
+          <td class="text-center"><button type="button" class="btn btn-xs btn-link text-danger p-0" onclick="this.closest('tr').remove(); renumberAdminExcelRows(); updateAdminExcelCount();"><i class="bi bi-x-lg"></i></button></td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function handleAdminExcelPaste(e, startCol = "uname") {
+      const text = (e.clipboardData || window.clipboardData).getData("text");
+      if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
+      e.preventDefault();
+
+      const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+      const tbody = document.getElementById("tbody-admin-excel");
+      const startTr = e.target.closest("tr");
+      let startRowIdx = Array.from(tbody.children).indexOf(startTr);
+      if (startRowIdx < 0) startRowIdx = 0;
+
+      const colOrder = ["uname", "pass", "nama", "role", "kelas"];
+      const startColIdx = Math.max(0, colOrder.indexOf(startCol));
+
+      lines.forEach((line, offset) => {
         const sep = line.includes("\t") ? "\t" : (line.includes(";") ? ";" : ",");
         const cols = line.split(sep).map(c => c.trim());
-        return {
-          Username: cols[0] || "",
-          Password: cols[1] || "123456",
-          Nama: cols[2] || cols[0] || "",
-          Role: (cols[3] || "siswa").toLowerCase(),
-          Kelas: cols[4] || "-"
-        };
-      }).filter(u => u.Username && u.Username.toLowerCase() !== "username");
+        if (!cols.length || ["no", "nomor", "username", "nama", "nama lengkap"].includes(cols[0].toLowerCase())) return;
 
-      if (!users.length) return showToast("Format data tidak valid.", "warning");
+        while (tbody.children.length <= startRowIdx + offset) {
+          addAdminExcelRow(1);
+        }
+        const tr = tbody.children[startRowIdx + offset];
+
+        if (cols.length === 1) {
+          const targetEl = tr.querySelector(".ax-" + startCol);
+          if (targetEl) targetEl.value = cols[0];
+        } else if (cols.length >= 6 && /^\d+$/.test(cols[0])) {
+          // Format 6 kolom: No | Username | Password | Nama | Role | Kelas
+          tr.querySelector(".ax-uname").value = cols[1] || "";
+          tr.querySelector(".ax-pass").value = cols[2] || "";
+          tr.querySelector(".ax-nama").value = cols[3] || "";
+          const rVal = (cols[4] || "siswa").toLowerCase();
+          tr.querySelector(".ax-role").value = ["siswa", "guru", "admin"].includes(rVal) ? rVal : "siswa";
+          tr.querySelector(".ax-kelas").value = cols[5] || "-";
+        } else {
+          cols.forEach((val, cIdx) => {
+            const key = colOrder[startColIdx + cIdx];
+            if (!key) return;
+            const el = tr.querySelector(".ax-" + key);
+            if (!el) return;
+            if (key === "role") {
+              const rVal = String(val || "siswa").toLowerCase();
+              el.value = ["siswa", "guru", "admin"].includes(rVal) ? rVal : "siswa";
+            } else {
+              el.value = val;
+            }
+          });
+        }
+      });
+      renumberAdminExcelRows();
+      updateAdminExcelCount();
+    }
+
+    function updateAdminExcelCount() {
+      const filled = Array.from(document.querySelectorAll("#tbody-admin-excel tr")).filter(tr =>
+        tr.querySelector(".ax-uname").value.trim() !== "" || tr.querySelector(".ax-nama").value.trim() !== ""
+      ).length;
+      document.getElementById("admin-excel-count").textContent = `${filled} user siap diimport`;
+    }
+
+    async function processImport() {
+      const rows = document.querySelectorAll("#tbody-admin-excel tr");
+      const users = [];
+      let missingRow = 0;
+      rows.forEach((tr, idx) => {
+        const uname = tr.querySelector(".ax-uname").value.trim();
+        const nama = tr.querySelector(".ax-nama").value.trim();
+        if (!uname && !nama) return;
+        if (!uname || !nama) { missingRow = idx + 1; return; }
+        const pass = tr.querySelector(".ax-pass").value.trim() || "123456";
+        const role = (tr.querySelector(".ax-role").value || "siswa").toLowerCase();
+        const kelas = tr.querySelector(".ax-kelas").value.trim() || "-";
+        users.push({ Username: uname, Password: pass, Nama: nama, Role: role, Kelas: kelas });
+      });
+
+      if (missingRow) return showToast(`Username dan Nama Lengkap pada baris ke-${missingRow} wajib diisi!`, "warning");
+      if (!users.length) return showToast("Isi atau paste minimal 1 baris data user.", "warning");
 
       const btn = document.getElementById("btn-do-import");
       btn.disabled = true;

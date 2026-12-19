@@ -1602,6 +1602,40 @@
       return "S";
     }
 
+    function parseStudentSoalImages(rawUrlGambar, defW = "100%", defAl = "center") {
+      const str = String(rawUrlGambar || "").trim();
+      if (!str) return [];
+      if (str.startsWith("[")) {
+        try {
+          const arr = JSON.parse(str);
+          if (Array.isArray(arr)) {
+            return arr.map(item => typeof item === "string"
+              ? { url: item, width: defW || "100%", align: defAl || "center" }
+              : { url: String(item.url || ""), width: item.width || "100%", align: item.align || "center" }
+            ).filter(x => x.url.trim());
+          }
+        } catch (e) { /* fallback */ }
+      }
+      return [{ url: str, width: defW || "100%", align: defAl || "center" }];
+    }
+
+    function renderMultiSoalImagesHtml(rawUrlGambar, rawHtml = "") {
+      const m = String(rawHtml || "").match(/<!--IMG_STYLE:(.*?)-->/);
+      let defW = "100%", defAl = "center";
+      if (m && m[1]) {
+        const parts = m[1].split("|");
+        defW = parts[0] || "100%";
+        defAl = parts[1] || "center";
+      }
+      const imgs = parseStudentSoalImages(rawUrlGambar, defW, defAl);
+      if (!imgs.length) return "";
+      return imgs.map(im => {
+        const v = im.url.trim();
+        if (v.toLowerCase().startsWith("<svg")) return `<div class="mb-2">${v}</div>`;
+        return `<img src="${escapeHtml(v)}" class="img-fluid rounded mb-2" style="max-height:200px;" />`;
+      }).join("");
+    }
+
     function renderPembahasanOpsiDetail(s, jwb) {
       const tipe = String(s.tipe_soal || "").toUpperCase();
       const kunci = s.kunci;
@@ -1625,9 +1659,14 @@
             cls = "bg-danger-subtle border-danger text-danger-emphasis fw-semibold";
             tag = `<span class="badge bg-danger ms-auto">Jawaban Anda (Salah)</span>`;
           }
-          return `<div class="p-2 rounded small d-flex align-items-center gap-2 ${cls}">
+          const imgHtml = o.image
+            ? (String(o.image).trim().toLowerCase().startsWith("<svg")
+                ? `<div class="mt-1" style="max-width:140px;">${o.image}</div>`
+                : `<div class="mt-1"><img src="${escapeHtml(o.image)}" class="img-fluid rounded border" style="max-height:90px;" /></div>`)
+            : "";
+          return `<div class="p-2 rounded small d-flex align-items-start gap-2 ${cls}">
             <strong style="min-width:20px;">${escapeHtml(o.key)}.</strong>
-            <span>${escapeHtml(o.text)}</span>${tag}
+            <div class="flex-grow-1"><span>${escapeHtml(o.text || "")}</span>${imgHtml}</div>${tag}
           </div>`;
         }).join("") + `</div>`;
       }
@@ -1690,7 +1729,7 @@
           </div>
           <div class="card-body">
             <div class="mb-2">${String(s.pertanyaan_html || "").replace(/<!--FOLDER:.*?-->/g, "").replace(/<!--IMG_STYLE:.*?-->/g, "")}</div>
-            ${s.url_gambar && !String(s.url_gambar).trim().toLowerCase().startsWith("<svg") ? `<img src="${escapeHtml(s.url_gambar)}" class="img-fluid rounded mb-2" style="max-height:200px;" />` : (s.url_gambar ? `<div class="mb-2">${s.url_gambar}</div>` : "")}
+            ${renderMultiSoalImagesHtml(s.url_gambar, s.pertanyaan_html)}
             ${renderPembahasanOpsiDetail(s, userAns)}
             <div class="row g-2 small mt-2">
               <div class="col-md-6"><div class="p-2 rounded border ${ansBoxCls}"><strong>Jawaban Anda:</strong> ${escapeHtml(formatAnsDisplay(userAns) || "(Kosong)")}</div></div>
@@ -1921,17 +1960,31 @@
       const sizeCss = imgW ? `width:${imgW}; max-width:100%; height:auto;` : "";
 
       if (s.url_gambar && s.url_gambar.trim() !== "") {
-        const val = s.url_gambar.trim();
-        if (val.toLowerCase().startsWith("<svg")) {
+        const imgs = parseStudentSoalImages(s.url_gambar, imgW, imgAl);
+        if (imgs.length === 1 && !String(s.url_gambar).trim().startsWith("[")) {
+          const val = imgs[0].url.trim();
+          if (val.toLowerCase().startsWith("<svg")) {
+            imgEl.classList.add("d-none");
+            svgEl.classList.remove("d-none");
+            svgEl.innerHTML = `<div style="${sizeCss} ${alignCss}">${val}</div>`;
+          } else {
+            svgEl.classList.add("d-none");
+            svgEl.innerHTML = "";
+            imgEl.classList.remove("d-none");
+            imgEl.src = val;
+            imgEl.setAttribute("style", `${sizeCss} ${alignCss}`);
+          }
+        } else {
           imgEl.classList.add("d-none");
           svgEl.classList.remove("d-none");
-          svgEl.innerHTML = `<div style="${sizeCss} ${alignCss}">${val}</div>`;
-        } else {
-          svgEl.classList.add("d-none");
-          svgEl.innerHTML = "";
-          imgEl.classList.remove("d-none");
-          imgEl.src = val;
-          imgEl.setAttribute("style", `${sizeCss} ${alignCss}`);
+          svgEl.innerHTML = imgs.map(im => {
+            const aCss = im.align === "left" ? "display:block; margin:0 auto 8px 0;" : (im.align === "right" ? "display:block; margin:0 0 8px auto;" : "display:block; margin:0 auto 8px;");
+            const sCss = im.width ? `width:${im.width}; max-width:100%; height:auto;` : "";
+            const v = im.url.trim();
+            return v.toLowerCase().startsWith("<svg")
+              ? `<div style="${sCss} ${aCss}">${v}</div>`
+              : `<img src="${escapeHtml(v)}" class="img-fluid rounded" style="${sCss} ${aCss}" />`;
+          }).join("");
         }
         imgContainer.classList.remove("d-none");
       } else {
@@ -1968,9 +2021,14 @@
         container.innerHTML = opsi.map((opt, idx) => {
           const key = opt.key || String.fromCharCode(65 + idx);
           const isSelected = currentAns === key;
+          const optImg = opt.image
+            ? (String(opt.image).trim().toLowerCase().startsWith("<svg")
+                ? `<div class="mt-2" style="max-width:220px;">${opt.image}</div>`
+                : `<div class="mt-2"><img src="${escapeHtml(opt.image)}" class="img-fluid rounded border" style="max-height:140px;" /></div>`)
+            : "";
           return `<div class="opsi-item ${isSelected ? "selected" : ""}" onclick="setAnswer('${s.id_soal}', '${escapeHtml(key)}')">
             <span class="opsi-circle">${isSelected ? "✓" : ""}</span>
-            <div class="soal-content flex-grow-1">${opt.text || ""}</div>
+            <div class="soal-content flex-grow-1">${opt.text || ""}${optImg}</div>
           </div>`;
         }).join("");
       } else if (tipe === "PGK") {
@@ -1980,9 +2038,14 @@
           opsi.map((opt, idx) => {
             const key = opt.key || String.fromCharCode(65 + idx);
             const isSelected = selectedArr.includes(key);
+            const optImg = opt.image
+              ? (String(opt.image).trim().toLowerCase().startsWith("<svg")
+                  ? `<div class="mt-2" style="max-width:220px;">${opt.image}</div>`
+                  : `<div class="mt-2"><img src="${escapeHtml(opt.image)}" class="img-fluid rounded border" style="max-height:140px;" /></div>`)
+              : "";
             return `<div class="opsi-item ${isSelected ? "selected" : ""}" onclick="togglePGK('${s.id_soal}', '${escapeHtml(key)}')">
               <input type="checkbox" class="form-check-input m-0" ${isSelected ? "checked" : ""} style="pointer-events:none;" />
-              <div class="soal-content flex-grow-1">${opt.text || ""}</div>
+              <div class="soal-content flex-grow-1">${opt.text || ""}${optImg}</div>
             </div>`;
           }).join("");
       } else if (tipe === "BS") {
@@ -2209,7 +2272,7 @@
       }
     }
 
-    function downloadSertifikat() {
+    async function downloadSertifikat() {
       const nama = (examState.user && examState.user.nama) || (studentAuth && studentAuth.user && studentAuth.user.nama) || "Siswa";
       const kelas = (examState.user && examState.user.kelas) || (studentAuth && studentAuth.user && studentAuth.user.kelas) || "-";
       const sekolah = (examState.config && examState.config.NAMA_SEKOLAH) || (studentAuth && studentAuth.config && studentAuth.config.NAMA_SEKOLAH) || "CBT PRO";
@@ -2219,82 +2282,149 @@
       const nilai = document.getElementById("done-nilai").textContent || "0";
       const tglStr = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
 
-      const qrPayload = `Sekolah: ${sekolah} | Nama: ${nama} (${kelas}) | Ujian: ${judulUjian} | Nilai: ${nilai} | Tanggal: ${tglStr}`;
-      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(qrPayload)}`;
+      showToast("Membuat gambar sertifikat ukuran A4...", "info");
 
-      const win = window.open("", "_blank");
-      win.document.write(`<!DOCTYPE html><html><head><title>Sertifikat - ${escapeHtml(nama)}</title>
-        <style>
-          @page { size: A4 landscape; margin: 10mm; }
-          * { box-sizing: border-box; }
-          body { font-family: 'Georgia', serif; margin: 0; padding: 18px; background: #eff6ff; color: #0f172a; display: flex; flex-direction: column; align-items: center; }
-          .cert {
-            width: 277mm; height: 188mm; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-            border: 8px double #1d4ed8; outline: 3px solid #f59e0b; outline-offset: -15px;
-            padding: 22mm 24mm; position: relative; display: flex; flex-direction: column; justify-content: space-between;
-            box-shadow: 0 12px 30px rgba(30,58,138,.12);
-          }
-          .cert-hdr { text-align: center; }
-          .cert-school { font-family: Arial, sans-serif; font-size: 13pt; font-weight: 800; letter-spacing: 1.5px; color: #1e3a8a; text-transform: uppercase; }
-          .cert-title { font-size: 28pt; font-weight: 700; color: #1d4ed8; margin: 6px 0 4px; letter-spacing: 2px; }
-          .cert-sub { font-family: Arial, sans-serif; font-size: 11pt; color: #b45309; font-weight: 600; }
-          .cert-body { text-align: center; margin: auto 0; }
-          .cert-label { font-family: Arial, sans-serif; font-size: 10.5pt; color: #475569; margin-bottom: 6px; }
-          .cert-name { font-size: 26pt; font-weight: 700; color: #1e3a8a; border-bottom: 2.5px solid #f59e0b; display: inline-block; padding: 0 28px 6px; margin-bottom: 10px; }
-          .cert-exam { font-family: Arial, sans-serif; font-size: 12pt; color: #334155; margin-bottom: 14px; }
-          .cert-score-box {
-            display: inline-block; background: linear-gradient(135deg, #fefce8, #fef08a);
-            border: 2px solid #eab308; border-radius: 12px; padding: 10px 34px;
-          }
-          .cert-score-lbl { font-family: Arial, sans-serif; font-size: 9pt; font-weight: 700; color: #1e3a8a; letter-spacing: 1px; }
-          .cert-score-val { font-family: Arial, sans-serif; font-size: 28pt; font-weight: 800; color: #1d4ed8; }
-          .cert-foot { display: flex; justify-content: space-between; align-items: flex-end; font-family: Arial, sans-serif; }
-          .cert-qr { text-align: left; display: flex; align-items: center; gap: 10px; }
-          .cert-qr img { width: 92px; height: 92px; border: 1.5px solid #93c5fd; padding: 3px; background: #fff; border-radius: 6px; }
-          .cert-qr-meta { font-size: 8.5pt; color: #334155; line-height: 1.45; max-width: 240px; }
-          .cert-sign { text-align: center; font-size: 10pt; color: #1e293b; min-width: 190px; }
-          @media print {
-            body { background: #fff; padding: 0; }
-            .no-print { display: none; }
-            .cert { box-shadow: none; }
-          }
-        </style></head><body>
-        <div class="no-print" style="margin-bottom:14px;">
-          <button onclick="window.print()" style="padding:10px 22px;background:#1d4ed8;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;">Unduh PDF / Cetak Sertifikat</button>
-        </div>
-        <div class="cert">
-          <div class="cert-hdr">
-            <div class="cert-school">${escapeHtml(sekolah)}</div>
-            <div class="cert-title">SERTIFIKAT HASIL UJIAN</div>
-            <div class="cert-sub">Ujian Berbasis Komputer (Computer Based Test)</div>
-          </div>
-          <div class="cert-body">
-            <div class="cert-label">Diberikan kepada:</div>
-            <div class="cert-name">${escapeHtml(nama)}</div>
-            <div class="cert-exam">Kelas <strong>${escapeHtml(kelas)}</strong> &bull; Telah menyelesaikan <strong>${escapeHtml(judulUjian)}${mapel ? " (" + escapeHtml(mapel) + ")" : ""}</strong></div>
-            <div class="cert-score-box">
-              <div class="cert-score-lbl">NILAI AKHIR</div>
-              <div class="cert-score-val">${escapeHtml(nilai)}</div>
-            </div>
-          </div>
-          <div class="cert-foot">
-            <div class="cert-qr">
-              <img src="${qrUrl}" alt="Barcode Verifikasi" />
-              <div class="cert-qr-meta">
-                <strong style="color:#1d4ed8;">Verifikasi Sertifikat</strong><br/>
-                Nama: ${escapeHtml(nama)}<br/>
-                Sekolah: ${escapeHtml(sekolah)}<br/>
-                Nilai: ${escapeHtml(nilai)} &bull; ${escapeHtml(tglStr)}
-              </div>
-            </div>
-            <div class="cert-sign">
-              <div>${escapeHtml(tglStr)}</div>
-              <div style="margin-top:46px; border-top:1.5px solid #1d4ed8; padding-top:4px; font-weight:700; color:#1e3a8a;">${escapeHtml(namaGuru)}</div>
-            </div>
-          </div>
-        </div>
-        </body></html>`);
-      win.document.close();
+      const W = 1754, H = 1240; // A4 Landscape 150 DPI
+      const canvas = document.createElement("canvas");
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // Latar belakang putih & gradasi biru lembut
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, "#ffffff");
+      bgGrad.addColorStop(1, "#eff6ff");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Bingkai luar Biru & dalam Kuning Emas
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 14;
+      ctx.strokeRect(36, 36, W - 72, H - 72);
+
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(58, 58, W - 116, H - 116);
+
+      ctx.strokeStyle = "#93c5fd";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(72, 72, W - 144, H - 144);
+
+      // Header Sekolah & Judul
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#1e3a8a";
+      ctx.font = "bold 30px Arial, sans-serif";
+      ctx.fillText(sekolah.toUpperCase(), W / 2, 165);
+
+      ctx.fillStyle = "#1d4ed8";
+      ctx.font = "bold 66px Georgia, serif";
+      ctx.fillText("SERTIFIKAT HASIL UJIAN", W / 2, 255);
+
+      ctx.fillStyle = "#b45309";
+      ctx.font = "bold 24px Arial, sans-serif";
+      ctx.fillText("Ujian Berbasis Komputer (Computer Based Test)", W / 2, 305);
+
+      // Garis pemisah header
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(420, 340); ctx.lineTo(W - 420, 340); ctx.stroke();
+
+      // Isi Nama & Ujian
+      ctx.fillStyle = "#475569";
+      ctx.font = "24px Arial, sans-serif";
+      ctx.fillText("Diberikan kepada:", W / 2, 420);
+
+      ctx.fillStyle = "#1e3a8a";
+      ctx.font = "bold 62px Georgia, serif";
+      ctx.fillText(nama, W / 2, 505);
+
+      const nameW = Math.min(920, Math.max(420, ctx.measureText(nama).width + 80));
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo((W - nameW) / 2, 530); ctx.lineTo((W + nameW) / 2, 530); ctx.stroke();
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "28px Arial, sans-serif";
+      const examLine = `Kelas ${kelas}  •  Telah menyelesaikan ${judulUjian}${mapel ? " (" + mapel + ")" : ""}`;
+      ctx.fillText(examLine, W / 2, 595);
+
+      // Kotak Nilai Akhir (Kuning Emas + Teks Biru)
+      const boxW = 340, boxH = 156, boxX = (W - boxW) / 2, boxY = 650;
+      const boxGrad = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+      boxGrad.addColorStop(0, "#fefce8");
+      boxGrad.addColorStop(1, "#fef08a");
+      ctx.fillStyle = boxGrad;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 20);
+      ctx.fill();
+      ctx.strokeStyle = "#eab308";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = "#1e3a8a";
+      ctx.font = "bold 20px Arial, sans-serif";
+      ctx.fillText("NILAI AKHIR", W / 2, boxY + 46);
+
+      ctx.fillStyle = "#1d4ed8";
+      ctx.font = "bold 76px Arial, sans-serif";
+      ctx.fillText(String(nilai), W / 2, boxY + 125);
+
+      // Footer Kiri: QR Code + Meta Verifikasi
+      const qrPayload = `Sekolah: ${sekolah} | Nama: ${nama} (${kelas}) | Ujian: ${judulUjian} | Nilai: ${nilai} | Tanggal: ${tglStr}`;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrPayload)}`;
+      const qrX = 125, qrY = 935, qrS = 165;
+
+      try {
+        const qrImg = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.crossOrigin = "anonymous";
+          im.onload = () => resolve(im);
+          im.onerror = reject;
+          im.src = qrUrl;
+        });
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(qrX - 6, qrY - 6, qrS + 12, qrS + 12);
+        ctx.strokeStyle = "#93c5fd";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(qrX - 6, qrY - 6, qrS + 12, qrS + 12);
+        ctx.drawImage(qrImg, qrX, qrY, qrS, qrS);
+      } catch (e) { /* ignore if offline */ }
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#1d4ed8";
+      ctx.font = "bold 21px Arial, sans-serif";
+      ctx.fillText("Verifikasi Sertifikat", qrX + qrS + 26, qrY + 36);
+      ctx.fillStyle = "#334155";
+      ctx.font = "19px Arial, sans-serif";
+      ctx.fillText(`Nama: ${nama}`, qrX + qrS + 26, qrY + 72);
+      ctx.fillText(`Sekolah: ${sekolah}`, qrX + qrS + 26, qrY + 104);
+      ctx.fillText(`Nilai: ${nilai}  •  ${tglStr}`, qrX + qrS + 26, qrY + 136);
+
+      // Footer Kanan: Tanggal & Nama Guru
+      const signCenterX = W - 290;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "22px Arial, sans-serif";
+      ctx.fillText(tglStr, signCenterX, 955);
+
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(signCenterX - 165, 1068); ctx.lineTo(signCenterX + 165, 1068); ctx.stroke();
+
+      ctx.fillStyle = "#1e3a8a";
+      ctx.font = "bold 24px Arial, sans-serif";
+      ctx.fillText(namaGuru, signCenterX, 1102);
+
+      // Unduh sebagai PNG ukuran A4
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const a = document.createElement("a");
+        const safeName = nama.replace(/[^a-z0-9_-]/gi, "_");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Sertifikat_${safeName}_A4.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        showToast("Sertifikat gambar A4 berhasil diunduh!", "success");
+      }, "image/png");
     }
 
     function returnToDashboard() {
