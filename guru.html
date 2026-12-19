@@ -2304,7 +2304,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     function populateSesiDropdowns() {
       const opts = sesiList.map(s => `<option value="${escapeHtml(s.ID_Sesi)}">${escapeHtml(s.Nama_Ujian)} (${escapeHtml(s.Token)})</option>`).join("");
-      document.getElementById("soal-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
+      const prevSoalSesi = document.getElementById("soal-sesi-select").value;
+      document.getElementById("soal-sesi-select").innerHTML = opts + `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
+      if (prevSoalSesi && Array.from(document.getElementById("soal-sesi-select").options).some(o => o.value === prevSoalSesi)) {
+        document.getElementById("soal-sesi-select").value = prevSoalSesi;
+      }
       document.getElementById("mon-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
       document.getElementById("online-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
       const anaSel = document.getElementById("ana-sesi-select");
@@ -2419,11 +2423,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     // ==================== BANK SOAL ====================
-    function loadSoalTab() { if (sesiList.length) fetchBankSoal(); }
+    function loadSoalTab() {
+      const sel = document.getElementById("soal-sesi-select");
+      if (sel && !sel.value) sel.innerHTML = `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
+      fetchBankSoal();
+    }
 
     async function fetchBankSoal() {
-      const idSesi = document.getElementById("soal-sesi-select").value;
-      if (!idSesi) return;
+      const idSesi = document.getElementById("soal-sesi-select").value || "BANK_UMUM";
       try {
         const res = await callAPI("getBankSoal", { id_sesi: idSesi });
         if (res.status === "ok") {
@@ -2720,7 +2727,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     let activeModalSoalIdx = -1;
 
     function openSoalModal(soal = null, skipShow = false) {
-      if (!document.getElementById("soal-sesi-select").value) return showToast("Pilih Sesi Ujian terlebih dahulu!", "warning");
+      const selSesi = document.getElementById("soal-sesi-select");
+      if (selSesi && !selSesi.value) selSesi.innerHTML = `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
       activeModalSoalIdx = soal ? currentSoalList.findIndex(s => String(s.ID_Soal) === String(soal.ID_Soal)) : -1;
 
       document.getElementById("modal-soal-title").textContent = soal ? `Edit Soal #${soal.Nomor}` : "Tambah Soal Baru";
@@ -3062,7 +3070,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       try {
         const res = await callAPI("saveSoal", {
           ID_Soal: document.getElementById("soal-id").value || undefined,
-          ID_Sesi: document.getElementById("soal-sesi-select").value,
+          ID_Sesi: document.getElementById("soal-sesi-select").value || "BANK_UMUM",
           Nomor: Number(document.getElementById("soal-nomor").value),
           Tipe_Soal: tipe,
           Pertanyaan_HTML: (document.getElementById("soal-folder").value.trim()
@@ -3794,9 +3802,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     // ==================== IMPORT SOAL JSON / EXCEL / CSV ====================
     function openImportSoalModal() {
-      if (!document.getElementById("soal-sesi-select").value) {
-        return showToast("Buat dan pilih Sesi Ujian terlebih dahulu di menu Sesi Ujian!", "warning");
-      }
+      const selSesi = document.getElementById("soal-sesi-select");
+      if (selSesi && !selSesi.value) selSesi.innerHTML = `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
       document.getElementById("import-soal-text").value = "";
       document.getElementById("import-soal-file").value = "";
       new bootstrap.Modal(document.getElementById("modalImportSoal")).show();
@@ -3811,8 +3818,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     async function processImportSoal() {
       const raw = document.getElementById("import-soal-text").value.trim();
-      const idSesi = document.getElementById("soal-sesi-select").value;
-      if (!idSesi) return showToast("Pilih Sesi Ujian terlebih dahulu!", "warning");
+      const idSesi = document.getElementById("soal-sesi-select").value || "BANK_UMUM";
       if (!raw) return showToast("Data import masih kosong.", "warning");
 
       let soalList = [];
@@ -3857,7 +3863,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     // ==================== GENERATE SOAL AI ====================
     let generatedAIList = [];
     function openAISoalModal() {
-      if (!document.getElementById("soal-sesi-select").value) return showToast("Pilih Sesi Ujian terlebih dahulu!", "warning");
+      const selSesi = document.getElementById("soal-sesi-select");
+      if (selSesi && !selSesi.value) selSesi.innerHTML = `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
       document.getElementById("ai-preview-area").classList.add("d-none"); generatedAIList = [];
       document.getElementById("ai-folder").value = activeSoalFolder !== "ALL" ? activeSoalFolder : "";
       updateAIFolderInfo();
