@@ -921,6 +921,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     };
 
     function switchAdminSection(secId, title, btnEl) {
+      sessionStorage.setItem("CBT_ADMIN_ACTIVE_SEC", secId);
       document.querySelectorAll(".admin-section").forEach(el => el.classList.add("d-none"));
       document.getElementById(secId).classList.remove("d-none");
       document.getElementById("topbar-title").textContent = title;
@@ -941,6 +942,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("admin-avatar-top").textContent = initials;
       fetchUsers();
       loadSystemConfig();
+      const savedSec = sessionStorage.getItem("CBT_ADMIN_ACTIVE_SEC");
+      if (savedSec && savedSec !== "sec-users") {
+        const btn = document.querySelector(`.sidebar-link[data-section="${savedSec}"]`);
+        if (btn) btn.click();
+      }
     }
 
     // ==================== USERS ====================

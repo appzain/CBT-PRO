@@ -2004,6 +2004,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     function switchSection(secId, title, btnEl) {
+      sessionStorage.setItem("CBT_GURU_ACTIVE_SEC", secId);
       document.querySelectorAll(".guru-section").forEach(el => el.classList.add("d-none"));
       document.getElementById(secId).classList.remove("d-none");
       document.getElementById("topbar-title").textContent = title;
@@ -2051,6 +2052,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     function logoutGuru() {
       sessionStorage.removeItem("CBT_GURU_USER");
+      sessionStorage.removeItem("CBT_GURU_ACTIVE_SEC");
       location.reload();
     }
 
@@ -2062,8 +2064,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("guru-name-badge").textContent = nama;
       document.getElementById("guru-role-text").textContent = role;
       document.getElementById("guru-avatar").textContent = getInitials(nama);
-      fetchSesiList();
       loadKelasAndSchoolConfig();
+      fetchSesiList().then(() => {
+        const savedSec = sessionStorage.getItem("CBT_GURU_ACTIVE_SEC");
+        if (savedSec && savedSec !== "sec-dashboard") {
+          const btn = document.querySelector(`.sidebar-link[data-section="${savedSec}"]`);
+          if (btn) btn.click();
+        }
+      });
     }
 
     // ==================== SESI UJIAN ====================
