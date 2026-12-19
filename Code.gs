@@ -390,6 +390,10 @@ function getAllSesiCached() {
 
 function getSoalBySesiCached(idSesi) {
   if (!idSesi) return [];
+  if (String(idSesi) === 'ALL') {
+    return sheetToObjects(getSheet(SHEETS.BANK_SOAL))
+      .sort((a, b) => Number(a.Nomor) - Number(b.Nomor));
+  }
   const cacheKey = 'CACHE_SOAL_' + idSesi;
   const cache = CacheService.getScriptCache();
   const cached = cache.get(cacheKey);

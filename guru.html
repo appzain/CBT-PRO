@@ -633,10 +633,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <i class="bi bi-people"></i>
             <span class="nav-label">Data Siswa</span>
           </button>
-          <button type="button" class="sidebar-link" data-section="sec-login-ui" onclick="switchSection('sec-login-ui', 'Tampilan Login Siswa', this); loadLoginUIConfig();">
-            <i class="bi bi-palette"></i>
-            <span class="nav-label">Tampilan Login</span>
-          </button>
           <div class="nav-section">Pemantauan</div>
           <button type="button" class="sidebar-link" data-section="sec-monitoring" onclick="switchSection('sec-monitoring', 'Monitoring & Nilai', this); loadMonitoringTab();">
             <i class="bi bi-activity"></i>
@@ -1317,6 +1313,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             </div>
             <div class="toolbar-panel">
               <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                  <select id="filter-kelas-siswa" class="form-select fw-semibold" onchange="renderSiswaGuruTable()">
+                    <option value="ALL">Semua Kelas</option>
+                  </select>
+                </div>
                 <div class="col-md-6">
                   <div class="input-with-icon">
                     <i class="bi bi-search"></i>
@@ -1345,51 +1346,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             </div>
           </section>
 
-          <!-- SECTION 5: TAMPILAN LOGIN SISWA -->
-          <section id="sec-login-ui" class="guru-section d-none">
-            <div class="page-head">
-              <div>
-                <h6 class="page-head-title">Logo &amp; Teks Halaman Login</h6>
-                <p class="page-head-desc">Atur logo, nama sekolah, dan teks yang tampil di halaman login siswa.</p>
-              </div>
-            </div>
-            <div class="modern-card p-3 p-lg-4" style="max-width: 720px;">
-              <form id="form-login-ui">
-                <div class="form-section-title">Identitas</div>
-                <div class="mb-3">
-                  <label class="form-label">Nama Sekolah / Institusi</label>
-                  <input type="text" id="ui-nama-sekolah" class="form-control" placeholder="SMA NEGERI UNGGULAN - CBT TKA" />
-                </div>
-                <div class="mb-3">
-                  <label class="form-label">Judul Halaman Login</label>
-                  <input type="text" id="ui-login-title" class="form-control" placeholder="CBT TKA PRO" />
-                </div>
-                <div class="mb-3">
-                  <label class="form-label">Teks Subjudul Area Login</label>
-                  <input type="text" id="ui-login-subtitle" class="form-control" placeholder="Tes Kemampuan Akademik Berbasis Komputer" />
-                </div>
-                <div class="form-section-title">Logo Depan</div>
-                <div class="upload-box mb-3">
-                  <label class="form-label">Upload ke Drive atau Paste URL</label>
-                  <div class="input-group input-group-sm mb-2">
-                    <input type="file" id="ui-logo-file" class="form-control" accept="image/*" />
-                    <button type="button" id="btn-upload-logo-login" class="btn btn-outline-primary" onclick="uploadLogoLogin()">Upload Logo</button>
-                  </div>
-                  <div id="ui-logo-progress-wrap" class="d-none mb-2">
-                    <div class="progress" style="height: 8px;">
-                      <div id="ui-logo-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 0%;"></div>
-                    </div>
-                    <div id="ui-logo-progress-text" class="small text-muted mt-1" style="font-size: 11px;">Memproses...</div>
-                  </div>
-                  <input type="text" id="ui-login-logo" class="form-control form-control-sm" placeholder="https://lh3.googleusercontent.com/d/..." />
-                  <img id="ui-logo-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:80px;" />
-                </div>
-                <button type="submit" id="btn-save-login-ui" class="btn btn-primary">
-                  <i class="bi bi-check2"></i> Simpan Tampilan Login
-                </button>
-              </form>
-            </div>
-          </section>
         </main>
       </div>
     </div>
@@ -1798,13 +1754,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header py-2">
-          <h6 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Tabel Excel Data Siswa (Nomor, Nama, Password, Kelas)</h6>
+          <h6 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Tabel Excel Data Siswa</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div class="small text-muted">
-              Klik sel di bawah untuk mengetik, atau <strong>Paste langsung dari Excel (Ctrl+V)</strong> dengan kolom: <code>Nomor | Nama | Password | Kelas</code>
+              <strong>Nomor</strong> otomatis tetap (1, 2, 3...). Klik sel lalu ketik atau <strong>Paste dari Excel (Ctrl+V)</strong> per kolom atau sekaligus (<code>Nama | Username | Password | Kelas</code>).
             </div>
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addExcelSiswaRow(5)">+ 5 Baris</button>
@@ -1816,11 +1772,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <table class="table table-bordered table-sm mb-0 align-middle" id="excel-siswa-table">
               <thead class="table-light text-center small">
                 <tr>
-                  <th style="width:65px;">Nomor</th>
+                  <th style="width:60px;">Nomor</th>
                   <th>Nama Siswa</th>
-                  <th style="width:170px;">Password</th>
+                  <th style="width:180px;">Username</th>
+                  <th style="width:160px;">Password</th>
                   <th style="width:140px;">Kelas</th>
-                  <th style="width:170px;">Username (Auto/Edit)</th>
                   <th style="width:42px;"></th>
                 </tr>
               </thead>
@@ -2003,8 +1959,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       "sec-online": "Pantau siswa yang sedang mengerjakan secara langsung (auto-refresh 1 menit)",
       "sec-aktivitas": "Log Login, Submit Ujian, dan Pelanggaran siswa (hapus otomatis default 60 hari)",
       "sec-analisis": "Analisis ketercapaian Elemen/Bab dan persentase benar/salah per butir soal",
-      "sec-siswa": "Tambah, cari, atau impor data siswa dari Excel",
-      "sec-login-ui": "Atur logo, nama sekolah, dan teks halaman login siswa"
+      "sec-siswa": "Tambah, cari, atau impor data siswa dari Excel"
     };
 
     function toggleSidebar(forceCloseMobile = false) {
@@ -3070,9 +3025,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
       const btn = document.getElementById("btn-save-soal"); btn.disabled = true;
       try {
+        const rawSesiVal = document.getElementById("soal-sesi-select").value;
         const res = await callAPI("saveSoal", {
           ID_Soal: document.getElementById("soal-id").value || undefined,
-          ID_Sesi: document.getElementById("soal-sesi-select").value || "BANK_UMUM",
+          ID_Sesi: (rawSesiVal && rawSesiVal !== "ALL") ? rawSesiVal : "BANK_UMUM",
           Nomor: Number(document.getElementById("soal-nomor").value),
           Tipe_Soal: tipe,
           Pertanyaan_HTML: (document.getElementById("soal-folder").value.trim()
@@ -3820,7 +3776,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     async function processImportSoal() {
       const raw = document.getElementById("import-soal-text").value.trim();
-      const idSesi = document.getElementById("soal-sesi-select").value || "BANK_UMUM";
+      const rawSesiImp = document.getElementById("soal-sesi-select").value;
+      const idSesi = (rawSesiImp && rawSesiImp !== "ALL") ? rawSesiImp : "BANK_UMUM";
       if (!raw) return showToast("Data import masih kosong.", "warning");
 
       let soalList = [];
@@ -3883,9 +3840,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     async function runGenerateAI() {
+      const folderRaw = document.getElementById("ai-folder").value.trim();
       const mapel = document.getElementById("ai-mapel").value.trim();
       const topik = document.getElementById("ai-topik").value.trim();
+      if (!folderRaw) return showToast("Nama Depan / Folder Soal wajib diisi!", "warning");
       if (!mapel || !topik) return showToast("Mata pelajaran dan topik wajib diisi!", "warning");
+      const folderName = normalizeFolderName(folderRaw);
+      const startNo = getNextFolderNumber(folderName);
       const btn = document.getElementById("btn-gen-ai"); btn.disabled = true;
       btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>AI sedang menyusun soal...`;
       try {
@@ -3895,11 +3856,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           tingkat: document.getElementById("ai-tingkat").value, instruksi: document.getElementById("ai-instruksi").value.trim()
         }, { timeoutMs: 60000, retries: 1 });
         if (res.status !== "ok") throw new Error(res.message);
-        generatedAIList = res.data || [];
-        document.getElementById("ai-preview-count").textContent = `${generatedAIList.length} Soal Berhasil Dibuat AI`;
+        generatedAIList = (res.data || []).map((s, idx) => ({ ...s, Nomor: startNo + idx }));
+        document.getElementById("ai-preview-count").textContent = `${generatedAIList.length} Soal Berhasil Dibuat AI (${folderName}-${startNo} s/d ${folderName}-${startNo + generatedAIList.length - 1})`;
         document.getElementById("ai-preview-list").innerHTML = generatedAIList.map((s, i) => `
           <div class="p-2 mb-2 bg-light border rounded">
-            <strong>#${i + 1} [${escapeHtml(s.Tipe_Soal)}]</strong> ${escapeHtml(String(s.Pertanyaan_HTML || "").slice(0, 140))}...
+            <strong>${escapeHtml(folderName)}-${startNo + i} [${escapeHtml(s.Tipe_Soal)}]</strong> ${s.Elemen_Bab ? `<span class="badge bg-primary-subtle text-primary">${escapeHtml(s.Elemen_Bab)}</span>` : ""} ${escapeHtml(String(s.Pertanyaan_HTML || "").slice(0, 140))}...
             <div class="text-success small">Kunci: ${escapeHtml(JSON.stringify(s.Kunci_Jawaban_JSON))}</div>
             <div class="text-muted small mt-1"><strong>Pembahasan:</strong> ${s.Pembahasan_HTML ? escapeHtml(String(s.Pembahasan_HTML).replace(/<[^>]+>/g, " ").slice(0, 180)) : '<span class="text-danger">(kosong)</span>'}</div>
           </div>`).join("");
@@ -3913,7 +3874,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const folderRaw = document.getElementById("ai-folder").value.trim();
       if (!folderRaw) return showToast("Nama Depan / Folder Soal wajib diisi!", "warning");
       const folderName = normalizeFolderName(folderRaw);
-      const idSesi = document.getElementById("soal-sesi-select").value;
+      const rawSesiAi = document.getElementById("soal-sesi-select").value;
+      const idSesi = (rawSesiAi && rawSesiAi !== "ALL") ? rawSesiAi : "BANK_UMUM";
       const startNo = getNextFolderNumber(folderName);
       const payload = generatedAIList.map((s, idx) => ({
         ...s,
@@ -3930,82 +3892,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       finally { btn.disabled = false; }
     }
 
-    // ==================== TAMPILAN LOGIN SISWA ====================
-    async function loadLoginUIConfig() {
-      try {
-        const res = await callAPI("getPublicConfig");
-        if (res.status === "ok" && res.data) {
-          const c = res.data;
-          document.getElementById("ui-nama-sekolah").value = c.NAMA_SEKOLAH || "";
-          document.getElementById("ui-login-title").value = c.LOGIN_TITLE || "";
-          document.getElementById("ui-login-subtitle").value = c.LOGIN_SUBTITLE || "";
-          document.getElementById("ui-login-logo").value = c.LOGIN_LOGO_URL || "";
-          if (c.LOGIN_LOGO_URL) { const p = document.getElementById("ui-logo-preview"); p.src = c.LOGIN_LOGO_URL; p.classList.remove("d-none"); }
-        }
-      } catch (e) { /* ignore */ }
-    }
-
-    async function uploadLogoLogin() {
-      const fi = document.getElementById("ui-logo-file");
-      if (!fi.files.length) return showToast("Pilih gambar logo terlebih dahulu.", "warning");
-      const file = fi.files[0];
-      const btn = document.getElementById("btn-upload-logo-login");
-      const wrap = document.getElementById("ui-logo-progress-wrap");
-      const bar = document.getElementById("ui-logo-progress-bar");
-      const txt = document.getElementById("ui-logo-progress-text");
-      const oldUrl = document.getElementById("ui-login-logo").value.trim();
-
-      const setProg = (pct, msg) => {
-        wrap.classList.remove("d-none");
-        bar.style.width = pct + "%";
-        txt.textContent = msg;
-      };
-
-      btn.disabled = true;
-      setProg(25, "Membaca file gambar...");
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          setProg(65, "Mengunggah ke Google Drive & mengganti logo lama...");
-          const res = await callAPI("uploadGambarSoal", {
-            image_base64: reader.result,
-            mime_type: file.type,
-            prefix: "LOGO_",
-            replace_old_url: oldUrl
-          });
-          if (res.status !== "ok") throw new Error(res.message);
-          setProg(100, "Selesai! Klik Simpan Tampilan Login untuk menerapkan.");
-          document.getElementById("ui-login-logo").value = res.url;
-          const p = document.getElementById("ui-logo-preview"); p.src = res.url; p.classList.remove("d-none");
-          fi.value = "";
-          showToast("Logo berhasil diupload (logo lama di Drive diganti)!", "success");
-        } catch (err) {
-          wrap.classList.add("d-none");
-          showToast(err.message, "danger");
-        } finally {
-          btn.disabled = false;
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-
-    document.getElementById("form-login-ui").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("btn-save-login-ui"); btn.disabled = true;
-      try {
-        const res = await callAPI("saveConfig", {
-          config: {
-            NAMA_SEKOLAH: document.getElementById("ui-nama-sekolah").value.trim(),
-            LOGIN_TITLE: document.getElementById("ui-login-title").value.trim(),
-            LOGIN_SUBTITLE: document.getElementById("ui-login-subtitle").value.trim(),
-            LOGIN_LOGO_URL: document.getElementById("ui-login-logo").value.trim()
-          }
-        });
-        showToast(res.message, res.status === "ok" ? "success" : "danger");
-      } catch (err) { showToast(err.message, "danger"); }
-      finally { btn.disabled = false; }
-    });
-
     // ==================== DATA SISWA & PASTE EXCEL (GURU) ====================
     let siswaGuruList = [];
     async function fetchSiswaGuru() {
@@ -4013,17 +3899,36 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         const res = await callAPI("getUsers");
         if (res.status === "ok") {
           siswaGuruList = (res.data || []).filter(u => String(u.Role).toLowerCase() === "siswa");
+          populateFilterKelasSiswa();
           renderSiswaGuruTable();
         }
       } catch (err) { showToast("Gagal memuat data siswa: " + err.message, "danger"); }
     }
 
+    function populateFilterKelasSiswa() {
+      const sel = document.getElementById("filter-kelas-siswa");
+      if (!sel) return;
+      const prev = sel.value || "ALL";
+      const set = new Set((guruKelasList || []).map(k => String(k).trim()).filter(Boolean));
+      siswaGuruList.forEach(u => { const k = String(u.Kelas || "").trim(); if (k && k !== "-") set.add(k); });
+      const opts = Array.from(set).sort().map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
+      sel.innerHTML = `<option value="ALL">Semua Kelas</option>` + opts;
+      sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : "ALL";
+    }
+
+    function getFilteredSiswaGuru() {
+      const q = (document.getElementById("search-siswa-guru")?.value || "").trim().toLowerCase();
+      const kls = document.getElementById("filter-kelas-siswa")?.value || "ALL";
+      return siswaGuruList.filter(u => {
+        const matchKls = kls === "ALL" || String(u.Kelas || "").trim() === kls;
+        const matchQ = !q || String(u.Username).toLowerCase().includes(q) || String(u.Nama).toLowerCase().includes(q) || String(u.Kelas).toLowerCase().includes(q);
+        return matchKls && matchQ;
+      });
+    }
+
     function renderSiswaGuruTable() {
-      const q = document.getElementById("search-siswa-guru").value.trim().toLowerCase();
       const tbody = document.getElementById("tbody-siswa-guru");
-      const filtered = siswaGuruList.filter(u =>
-        !q || String(u.Username).toLowerCase().includes(q) || String(u.Nama).toLowerCase().includes(q) || String(u.Kelas).toLowerCase().includes(q)
-      );
+      const filtered = getFilteredSiswaGuru();
       if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data siswa.</td></tr>`; return; }
       tbody.innerHTML = filtered.map((u, idx) => `
         <tr>
@@ -4128,63 +4033,80 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       updateExcelSiswaCount();
     }
 
+    function renumberExcelSiswaRows() {
+      document.querySelectorAll("#tbody-excel-siswa tr").forEach((tr, i) => {
+        const noInp = tr.querySelector(".ex-no");
+        if (noInp) noInp.value = i + 1;
+      });
+    }
+
     function addExcelSiswaRow(count = 1, prefill = null) {
       const tbody = document.getElementById("tbody-excel-siswa");
       for (let i = 0; i < count; i++) {
-        const no = prefill && prefill.no ? prefill.no : (tbody.children.length + 1);
+        const no = tbody.children.length + 1;
         const nama = prefill ? (prefill.nama || "") : "";
+        const uname = prefill ? (prefill.uname || "") : "";
         const pass = prefill ? (prefill.pass || "") : "";
         const kelas = prefill ? (prefill.kelas || "") : "";
-        const uname = prefill ? (prefill.uname || "") : "";
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><input type="text" class="form-control form-control-sm border-0 text-center ex-no" value="${escapeHtml(no)}" /></td>
-          <td><input type="text" class="form-control form-control-sm border-0 ex-nama" value="${escapeHtml(nama)}" placeholder="Nama siswa..." oninput="autoFillExcelUsername(this); updateExcelSiswaCount();" onpaste="handleExcelSiswaPaste(event)" /></td>
-          <td><input type="text" class="form-control form-control-sm border-0 font-monospace ex-pass" value="${escapeHtml(pass)}" placeholder="Password" /></td>
-          <td><input type="text" class="form-control form-control-sm border-0 ex-kelas" value="${escapeHtml(kelas)}" placeholder="Kelas" /></td>
-          <td><input type="text" class="form-control form-control-sm border-0 font-monospace text-muted ex-uname" value="${escapeHtml(uname)}" placeholder="Auto dari nama" /></td>
-          <td class="text-center"><button type="button" class="btn btn-xs btn-link text-danger p-0" onclick="this.closest('tr').remove(); updateExcelSiswaCount();"><i class="bi bi-x-lg"></i></button></td>
+          <td><input type="text" class="form-control form-control-sm border-0 text-center bg-light fw-semibold ex-no" value="${no}" readonly tabindex="-1" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 ex-nama" value="${escapeHtml(nama)}" placeholder="Nama siswa..." oninput="updateExcelSiswaCount()" onpaste="handleExcelSiswaPaste(event, 'nama')" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 font-monospace ex-uname" value="${escapeHtml(uname)}" placeholder="Username..." oninput="updateExcelSiswaCount()" onpaste="handleExcelSiswaPaste(event, 'uname')" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 font-monospace ex-pass" value="${escapeHtml(pass)}" placeholder="Password" onpaste="handleExcelSiswaPaste(event, 'pass')" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 ex-kelas" value="${escapeHtml(kelas)}" placeholder="Kelas" onpaste="handleExcelSiswaPaste(event, 'kelas')" /></td>
+          <td class="text-center"><button type="button" class="btn btn-xs btn-link text-danger p-0" onclick="this.closest('tr').remove(); renumberExcelSiswaRows(); updateExcelSiswaCount();"><i class="bi bi-x-lg"></i></button></td>
         `;
-        // Juga izinkan paste dari kolom Nomor
-        tr.querySelector(".ex-no").addEventListener("paste", handleExcelSiswaPaste);
         tbody.appendChild(tr);
       }
     }
 
-    function autoFillExcelUsername(namaInput) {
-      const tr = namaInput.closest("tr");
-      const unameInput = tr.querySelector(".ex-uname");
-      if (!unameInput.dataset.manual) {
-        const clean = namaInput.value.toLowerCase().replace(/[^a-z0-9]/g, "");
-        unameInput.value = clean ? clean.slice(0, 14) : "";
-      }
-    }
-
-    function handleExcelSiswaPaste(e) {
+    function handleExcelSiswaPaste(e, startCol = "nama") {
       const text = (e.clipboardData || window.clipboardData).getData("text");
       if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
       e.preventDefault();
 
       const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
       const tbody = document.getElementById("tbody-excel-siswa");
-      // Hapus baris kosong jika masih awal
-      const hasFilled = Array.from(tbody.querySelectorAll(".ex-nama")).some(inp => inp.value.trim() !== "");
-      if (!hasFilled) tbody.innerHTML = "";
+      const startTr = e.target.closest("tr");
+      let startRowIdx = Array.from(tbody.children).indexOf(startTr);
+      if (startRowIdx < 0) startRowIdx = 0;
 
-      lines.forEach((line, idx) => {
+      const colOrder = ["nama", "uname", "pass", "kelas"];
+      const startColIdx = Math.max(0, colOrder.indexOf(startCol));
+
+      lines.forEach((line, offset) => {
         const sep = line.includes("\t") ? "\t" : (line.includes(";") ? ";" : ",");
         const cols = line.split(sep).map(c => c.trim());
-        if (!cols[0] || ["no", "nomor", "nama", "nama siswa"].includes(cols[0].toLowerCase())) return;
+        if (!cols.length || ["no", "nomor", "nama", "nama siswa", "username"].includes(cols[0].toLowerCase())) return;
 
-        let no = String(tbody.children.length + 1), nama = "", pass = "", kelas = "";
-        if (cols.length >= 4) {
-          no = cols[0]; nama = cols[1]; pass = cols[2] || "123456"; kelas = cols[3] || "-";
-        } else {
-          nama = cols[0]; pass = cols[1] || "123456"; kelas = cols[2] || "-";
+        while (tbody.children.length <= startRowIdx + offset) {
+          addExcelSiswaRow(1);
         }
-        const uname = nama.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 14) + (idx + 1);
-        addExcelSiswaRow(1, { no, nama, pass, kelas, uname });
+        const tr = tbody.children[startRowIdx + offset];
+
+        if (cols.length === 1) {
+          // Paste 1 kolom: isi kolom yang diklik saja secara vertikal
+          const targetInp = tr.querySelector(".ex-" + startCol);
+          if (targetInp) targetInp.value = cols[0];
+        } else if (cols.length >= 5 && /^\d+$/.test(cols[0])) {
+          // Format 5 kolom (Nomor | Nama | Username | Password | Kelas) — Nomor tetap diabaikan/auto 1,2,3
+          tr.querySelector(".ex-nama").value = cols[1] || "";
+          tr.querySelector(".ex-uname").value = cols[2] || "";
+          tr.querySelector(".ex-pass").value = cols[3] || "";
+          tr.querySelector(".ex-kelas").value = cols[4] || "";
+        } else {
+          // Multi kolom mulai dari startColIdx
+          cols.forEach((val, cIdx) => {
+            const key = colOrder[startColIdx + cIdx];
+            if (key) {
+              const inp = tr.querySelector(".ex-" + key);
+              if (inp) inp.value = val;
+            }
+          });
+        }
       });
+      renumberExcelSiswaRows();
       updateExcelSiswaCount();
     }
 
@@ -4196,16 +4118,20 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     async function processImportSiswaGuru() {
       const rows = document.querySelectorAll("#tbody-excel-siswa tr");
       const users = [];
+      let missingUnameRow = 0;
       rows.forEach((tr, idx) => {
         const nama = tr.querySelector(".ex-nama").value.trim();
         if (!nama) return;
+        const uname = tr.querySelector(".ex-uname").value.trim();
+        if (!uname) { missingUnameRow = idx + 1; return; }
         const pass = tr.querySelector(".ex-pass").value.trim() || "123456";
         const kelas = tr.querySelector(".ex-kelas").value.trim() || "-";
-        let uname = tr.querySelector(".ex-uname").value.trim();
-        if (!uname) uname = nama.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 14) + (idx + 1);
         users.push({ Username: uname, Password: pass, Nama: nama, Role: "siswa", Kelas: kelas });
       });
 
+      if (missingUnameRow) {
+        return showToast(`Username pada baris ke-${missingUnameRow} wajib diisi manual atau di-paste!`, "warning");
+      }
       if (!users.length) return showToast("Isi atau paste minimal 1 baris data siswa.", "warning");
       if (siswaGuruList.length + users.length > MAX_SISWA_GURU) {
         const sisa = Math.max(0, MAX_SISWA_GURU - siswaGuruList.length);
@@ -4487,10 +4413,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     function cetakKartuSiswaFiltered() {
-      const q = (document.getElementById("search-siswa-guru")?.value || "").trim().toLowerCase();
-      const list = siswaGuruList.filter(u => !q || String(u.Nama).toLowerCase().includes(q) || String(u.Username).toLowerCase().includes(q) || String(u.Kelas).toLowerCase().includes(q));
+      const kls = document.getElementById("filter-kelas-siswa")?.value || "ALL";
+      const list = getFilteredSiswaGuru();
       if (!list.length) return showToast("Tidak ada data siswa untuk dicetak.", "warning");
-      renderPrintKartuWindow(list, q ? `Hasil Pencarian (${q})` : "Semua Siswa");
+      renderPrintKartuWindow(list, kls !== "ALL" ? `Kelas ${kls}` : "Semua Siswa");
     }
 
     function cetakKartuSiswa(kelasName) {
@@ -4503,37 +4429,53 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const win = window.open("", "_blank");
       win.document.write(`<!DOCTYPE html><html><head><title>Kartu Peserta Ujian - ${escapeHtml(labelTitle)}</title>
         <style>
-          body{font-family:Arial,sans-serif;margin:16px;background:#fff;color:#111;}
-          .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
-          .kartu{border:1.5px solid #1e293b;border-radius:8px;padding:12px 14px;page-break-inside:avoid;}
-          .hdr{border-bottom:1.5px solid #1e293b;padding-bottom:6px;margin-bottom:8px;text-align:center;}
-          .hdr .skl{font-weight:700;font-size:13px;text-transform:uppercase;}
-          .hdr .sub{font-size:11px;color:#475569;}
-          table{width:100%;font-size:12px;border-collapse:collapse;}
-          td{padding:3px 2px;}
-          .lbl{width:85px;color:#475569;}
-          .val{font-weight:700;}
-          @media print{.no-print{display:none;}}
+          @page { size: A4 portrait; margin: 10mm; }
+          * { box-sizing: border-box; }
+          body { font-family: Arial, sans-serif; margin: 0; padding: 10px; background: #fff; color: #111; }
+          .grid { display: grid; grid-template-columns: repeat(2, 85.6mm); gap: 5mm; justify-content: center; }
+          .kartu {
+            width: 85.6mm;
+            height: 53.98mm;
+            border: 1.5px solid #1e293b;
+            border-radius: 3mm;
+            padding: 3.5mm 4mm;
+            page-break-inside: avoid;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+          }
+          .hdr { border-bottom: 1.2px solid #1e293b; padding-bottom: 2mm; margin-bottom: 2mm; text-align: center; }
+          .hdr .skl { font-weight: 700; font-size: 10pt; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .hdr .sub { font-size: 7.5pt; color: #334155; font-weight: 700; letter-spacing: .3px; }
+          table { width: 100%; font-size: 8.5pt; border-collapse: collapse; }
+          td { padding: 1.1mm 0.5mm; vertical-align: top; }
+          .lbl { width: 22mm; color: #475569; }
+          .val { font-weight: 700; word-break: break-word; }
+          .ft { border-top: 1px dashed #94a3b8; padding-top: 1.5mm; font-size: 7pt; color: #64748b; text-align: center; }
+          @media print { .no-print { display: none; } body { padding: 0; } }
         </style></head><body>
-        <div class="no-print" style="margin-bottom:14px;">
-          <button onclick="window.print()" style="padding:8px 16px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">Cetak / Simpan PDF</button>
+        <div class="no-print" style="margin-bottom:12px; text-align:center;">
+          <button onclick="window.print()" style="padding:8px 18px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">Cetak / Simpan PDF (Ukuran KTP 85,6 x 54 mm)</button>
         </div>
         <div class="grid">
           ${list.map((u, i) => `
             <div class="kartu">
               <div class="hdr">
                 <div class="skl">${escapeHtml(schoolNameCache)}</div>
-                <div class="sub">KARTU PESERTA UJIAN CBT TKA</div>
+                <div class="sub">KARTU LOGIN PESERTA CBT TKA</div>
               </div>
               <table>
-                <tr><td class="lbl">No. Urut</td><td class="val">: ${i + 1}</td></tr>
+                <tr><td class="lbl">No. Peserta</td><td class="val">: ${i + 1}</td></tr>
                 <tr><td class="lbl">Nama Siswa</td><td class="val">: ${escapeHtml(u.Nama)}</td></tr>
                 <tr><td class="lbl">Kelas</td><td class="val">: ${escapeHtml(u.Kelas)}</td></tr>
-                <tr><td class="lbl">Username</td><td class="val">: ${escapeHtml(u.Username)}</td></tr>
-                <tr><td class="lbl">Password</td><td class="val">: ${escapeHtml(u.Password)}</td></tr>
+                <tr><td class="lbl">Username</td><td class="val" style="font-family:monospace;">: ${escapeHtml(u.Username)}</td></tr>
+                <tr><td class="lbl">Password</td><td class="val" style="font-family:monospace;">: ${escapeHtml(u.Password)}</td></tr>
               </table>
+              <div class="ft">Simpan kartu ini untuk login ujian</div>
             </div>`).join("")}
-        </div></body></html>`);
+        </div>
+        </body></html>`);
       win.document.close();
     }
 
