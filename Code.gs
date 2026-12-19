@@ -112,6 +112,8 @@ function doPost(e) {
         return jsonResponse(withLock(() => deleteSoalBatch(data)));
       case 'uploadGambarSoal':
         return jsonResponse(uploadGambarSoal(data));
+      case 'deleteGambarSoal':
+        return jsonResponse(withLock(() => deleteGambarSoal(data)));
       case 'importSoalBatch':
         return jsonResponse(withLock(() => importSoalBatch(data)));
       case 'generateSoalAI':
@@ -146,6 +148,8 @@ function doPost(e) {
         return jsonResponse(withLock(() => saveConfig(data)));
       case 'cleanupOldData':
         return jsonResponse(withLock(() => cleanupOldExamData()));
+      case 'getSuperAdminSummary':
+        return jsonResponse(getSuperAdminSummary());
 
       default:
         return jsonResponse({ status: 'error', message: 'Unknown action: ' + action });
@@ -189,7 +193,15 @@ function withLock(fn) {
 }
 
 function getSS() {
-  return SpreadsheetApp.getActiveSpreadsheet();
+  const ssId = '17ikCyTwFLUcQpixjL1G5IlKqnGkfyAlEwVgDwT8MLsU'; // Kosongkan '' jika Code.gs di dalam Spreadsheet
+  if (ssId && ssId.trim() !== '') {
+    return SpreadsheetApp.openById(ssId.trim());
+  }
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (!active) {
+    throw new Error('Spreadsheet tidak ditemukan. Pastikan ssId di fungsi getSS() sudah diisi dengan ID Spreadsheet yang benar.');
+  }
+  return active;
 }
 
 function getSheet(name) {
@@ -296,7 +308,7 @@ function setupDatabase() {
  * Google Sheets, Google Drive, Trigger, dan UrlFetchApp (API AI)
  */
 function authorizeAllPermissions() {
-  SpreadsheetApp.getActiveSpreadsheet().getName();
+  getSS().getName();
   DriveApp.getRootFolder().getName();
   UrlFetchApp.fetch('https://www.google.com', { muteHttpExceptions: true });
   ScriptApp.getProjectTriggers();
@@ -952,9 +964,38 @@ function uploadGambarSoal(data) {
   const folderId = config.DRIVE_FOLDER_SOAL_ID || '';
   const mime = data.mime_type || 'image/png';
   const ext = mime.split('/')[1] || 'png';
-  const filename = 'SOAL_' + Date.now() + '.' + ext;
+  const prefix = String(data.prefix || 'SOAL_').replace(/[^A-Z0-9_-]/gi, '');
+  const filename = prefix + Date.now() + '.' + ext;
   const url = saveBase64ToDrive(data.image_base64, filename, mime, folderId);
+
+  if (data.replace_old_url) {
+    const match = String(data.replace_old_url).match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      try { DriveApp.getFileById(match[1]).setTrashed(true); } catch (e) { /* ignore */ }
+    }
+  }
   return { status: 'ok', url: url };
+}
+
+function deleteGambarSoal(data) {
+  const url = String(data.url || '').trim();
+  const idSoal = String(data.id_soal || '').trim();
+  if (url) {
+    const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      try { DriveApp.getFileById(match[1]).setTrashed(true); } catch (e) { /* ignore */ }
+    }
+  }
+  if (idSoal) {
+    const sheet = getSheet(SHEETS.BANK_SOAL);
+    const rows = sheetToObjects(sheet);
+    const existing = rows.find(r => String(r.ID_Soal) === idSoal);
+    if (existing) {
+      sheet.getRange(existing._rowIndex, 6).setValue('');
+      CacheService.getScriptCache().remove('CACHE_SOAL_' + existing.ID_Sesi);
+    }
+  }
+  return { status: 'ok', message: 'Gambar soal berhasil dihapus dari Drive & Database.' };
 }
 
 function saveSoal(data) {
@@ -1206,6 +1247,10 @@ function getMonitoring(data) {
     const j = jawByUser[uname];
     const jData = j ? safeJsonParse(j.Jawaban_JSON, {}) : {};
     const statusUjian = j ? String(j.Status_Ujian) : 'Belum';
+    let nilaiLive = j ? Number(j.Nilai_Otomatis || 0) : 0;
+    if (j && (statusUjian === 'Mengerjakan' || (nilaiLive === 0 && Object.keys(jData.answers || {}).length > 0))) {
+      nilaiLive = hitungNilaiOtomatis(soalList, jData);
+    }
     return {
       username: uname,
       nama: u.Nama,
@@ -1214,7 +1259,7 @@ function getMonitoring(data) {
       status_ujian: statusUjian,
       current_no: Number(jData.current_no || 0),
       last_seen: jData.last_seen || (j ? j.Waktu_Mulai : ''),
-      nilai: j ? Number(j.Nilai_Otomatis || 0) : 0,
+      nilai: nilaiLive,
       sisa_waktu: j ? Number(j.Sisa_Waktu || 0) : 0
     };
   });
@@ -1576,6 +1621,37 @@ function cleanupOldExamData() {
   return {
     status: 'ok',
     message: `Pembersihan selesai (> ${days} hari): ${deletedJawaban} hasil ujian, ${deletedCapture} foto capture, ${deletedLogs} log aktivitas dihapus.`
+  };
+}
+
+function getSuperAdminSummary() {
+  const config = getConfigMap();
+  const bankRows = sheetToObjects(getSheet(SHEETS.BANK_SOAL));
+  const users = sheetToObjects(getSheet(SHEETS.USERS));
+
+  const guruList = users
+    .filter(u => String(u.Role).toLowerCase() === 'guru')
+    .map(u => ({ id: u.ID, username: u.Username, nama: u.Nama }));
+
+  const siswaList = users
+    .filter(u => String(u.Role).toLowerCase() === 'siswa')
+    .map(u => ({ id: u.ID, username: u.Username, nama: u.Nama, kelas: u.Kelas }));
+
+  const adminList = users
+    .filter(u => String(u.Role).toLowerCase() === 'admin')
+    .map(u => ({ id: u.ID, username: u.Username, password: u.Password, nama: u.Nama }));
+
+  return {
+    status: 'ok',
+    data: {
+      nama_sekolah: config.NAMA_SEKOLAH || 'Sekolah CBT',
+      jumlah_soal: bankRows.length,
+      jumlah_guru: guruList.length,
+      jumlah_siswa: siswaList.length,
+      guru: guruList,
+      siswa: siswaList,
+      admins: adminList
+    }
   };
 }
 

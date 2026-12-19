@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin - Multi Sekolah CBT TKA PRO</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <style>
+    body { background: #f1f5f9; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; }
+    .sa-topbar { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; padding: 14px 20px; }
+    .sa-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+    .stat-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+    .stat-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #64748b; }
+    .stat-val { font-size: 1.65rem; font-weight: 800; color: #0f172a; }
+    .school-card { transition: transform .15s, box-shadow .15s; cursor: pointer; }
+    .school-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15,23,42,.08); }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN SUPER ADMIN -->
+  <div id="sa-login-screen" class="min-vh-100 d-flex align-items-center justify-content-center p-3">
+    <div class="sa-card p-4" style="max-width: 400px; width: 100%;">
+      <div class="text-center mb-3">
+        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width:52px;height:52px;font-size:1.4rem;">
+          <i class="bi bi-shield-lock-fill"></i>
+        </div>
+        <h5 class="fw-bold mb-1">Super Admin CBT</h5>
+        <div class="small text-muted">Pantau banyak sekolah &amp; akses admin terpusat</div>
+      </div>
+      <div id="sa-login-err" class="alert alert-danger py-2 small d-none"></div>
+      <form id="form-sa-login">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Password Super Admin</label>
+          <input type="password" id="sa-pass-input" class="form-control" placeholder="Default: superadmin123" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-semibold">Masuk Super Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD SUPER ADMIN -->
+  <div id="sa-app" class="d-none">
+    <header class="sa-topbar d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-buildings-fill fs-4"></i>
+        <div>
+          <div class="fw-bold lh-1">SUPER ADMIN CBT TKA PRO</div>
+          <div class="small opacity-75" style="font-size:11px;">Monitoring Multi-Sekolah Terpusat</div>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-sm btn-light fw-semibold" onclick="refreshAllSchools()">
+          <i class="bi bi-arrow-clockwise"></i> Refresh Semua
+        </button>
+        <button class="btn btn-sm btn-warning fw-semibold" onclick="openAddSchoolModal()">
+          <i class="bi bi-plus-circle"></i> Tambah Sekolah
+        </button>
+        <button class="btn btn-sm btn-outline-light" onclick="exportSchoolsJSON()" title="Backup daftar sekolah">
+          <i class="bi bi-download"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-light" onclick="document.getElementById('imp-sa-file').click()" title="Import daftar sekolah">
+          <i class="bi bi-upload"></i>
+        </button>
+        <input type="file" id="imp-sa-file" accept=".json" class="d-none" onchange="importSchoolsJSON(event)" />
+        <button class="btn btn-sm btn-danger" onclick="logoutSuperAdmin()">Keluar</button>
+      </div>
+    </header>
+
+    <main class="container-fluid py-4 px-3 px-md-4">
+      <!-- RINGKASAN GLOBAL -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-box">
+            <div class="stat-lbl">Total Sekolah</div>
+            <div class="stat-val text-primary" id="sa-stat-sekolah">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-box">
+            <div class="stat-lbl">Total Soal</div>
+            <div class="stat-val text-success" id="sa-stat-soal">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-box">
+            <div class="stat-lbl">Total Guru</div>
+            <div class="stat-val text-info" id="sa-stat-guru">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-box">
+            <div class="stat-lbl">Total Siswa</div>
+            <div class="stat-val text-warning" id="sa-stat-siswa">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DAFTAR SEKOLAH -->
+      <div id="sa-school-grid" class="row g-3"></div>
+    </main>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT SEKOLAH -->
+  <div class="modal fade" id="modalAddSchool" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">Tambah / Edit Sekolah CBT</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="form-add-school">
+          <div class="modal-body">
+            <input type="hidden" id="sch-idx" />
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Label / Nama Sekolah (Opsional)</label>
+              <input type="text" id="sch-label" class="form-control form-control-sm" placeholder="Otomatis diambil dari server jika kosong" />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">URL API Google Apps Script (`Code.gs`) *</label>
+              <input type="url" id="sch-api" class="form-control form-control-sm" placeholder="https://script.google.com/macros/s/.../exec" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">URL Halaman Admin Sekolah (`admin.html`) *</label>
+              <input type="url" id="sch-admin-url" class="form-control form-control-sm" placeholder="https://sekolah1.github.io/admin.html" required />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-sm btn-primary fw-semibold">Simpan Sekolah</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL SEKOLAH (GURU, SISWA & LOGIN ADMIN) -->
+  <div class="modal fade" id="modalSchoolDetail" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h6 class="modal-title fw-bold" id="det-school-name">Detail Sekolah</h6>
+            <div class="small text-muted" id="det-school-stats">-</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="nav nav-tabs mb-3">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-det-guru">Daftar Guru (<span id="det-cnt-guru">0</span>)</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-det-siswa">Daftar Siswa (<span id="det-cnt-siswa">0</span>)</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-det-admin">Akun Admin Sekolah</button></li>
+          </ul>
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="tab-det-guru">
+              <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle">
+                  <thead class="table-light"><tr><th>No</th><th>Username</th><th>Nama Guru</th></tr></thead>
+                  <tbody id="det-tbody-guru"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="tab-pane fade" id="tab-det-siswa">
+              <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle">
+                  <thead class="table-light"><tr><th>No</th><th>Username</th><th>Nama Siswa</th><th>Kelas</th></tr></thead>
+                  <tbody id="det-tbody-siswa"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="tab-pane fade" id="tab-det-admin">
+              <div id="det-admin-list" class="d-grid gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const SA_PASS_KEY = "CBT_SA_PASS";
+    const SA_SCHOOLS_KEY = "CBT_SA_SCHOOLS";
+    let schools = JSON.parse(localStorage.getItem(SA_SCHOOLS_KEY) || "[]");
+    let schoolCache = {}; // idx -> summary data
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // Login Super Admin
+    if (sessionStorage.getItem("CBT_SA_AUTH") === "1") showApp();
+
+    document.getElementById("form-sa-login").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("sa-pass-input").value;
+      const expected = localStorage.getItem(SA_PASS_KEY) || "superadmin123";
+      if (input !== expected) {
+        const err = document.getElementById("sa-login-err");
+        err.textContent = "Password Super Admin salah.";
+        err.classList.remove("d-none");
+        return;
+      }
+      sessionStorage.setItem("CBT_SA_AUTH", "1");
+      showApp();
+    });
+
+    function logoutSuperAdmin() {
+      sessionStorage.removeItem("CBT_SA_AUTH");
+      location.reload();
+    }
+
+    function showApp() {
+      document.getElementById("sa-login-screen").classList.add("d-none");
+      document.getElementById("sa-app").classList.remove("d-none");
+      refreshAllSchools();
+    }
+
+    async function fetchSchoolSummary(idx) {
+      const s = schools[idx];
+      if (!s || !s.api_url) return;
+      try {
+        const resp = await fetch(s.api_url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "getSuperAdminSummary", data: {} })
+        });
+        const res = await resp.json();
+        if (res.status === "ok" && res.data) {
+          schoolCache[idx] = { ok: true, ...res.data };
+        } else {
+          schoolCache[idx] = { ok: false, error: res.message || "Gagal memuat" };
+        }
+      } catch (err) {
+        schoolCache[idx] = { ok: false, error: "Koneksi gagal" };
+      }
+    }
+
+    async function refreshAllSchools() {
+      renderSchoolGrid(true);
+      await Promise.all(schools.map((_, i) => fetchSchoolSummary(i)));
+      renderSchoolGrid(false);
+    }
+
+    function renderSchoolGrid(loading = false) {
+      const grid = document.getElementById("sa-school-grid");
+      if (!schools.length) {
+        grid.innerHTML = `<div class="col-12"><div class="sa-card p-5 text-center text-muted">Belum ada sekolah terdaftar. Klik <strong>+ Tambah Sekolah</strong> untuk menghubungkan aplikasi CBT sekolah.</div></div>`;
+        updateGlobalStats();
+        return;
+      }
+
+      grid.innerHTML = schools.map((s, idx) => {
+        const d = schoolCache[idx];
+        const nama = (d && d.ok && d.nama_sekolah) ? d.nama_sekolah : (s.label || "Memuat...");
+        const soal = (d && d.ok) ? d.jumlah_soal : "-";
+        const guru = (d && d.ok) ? d.jumlah_guru : "-";
+        const siswa = (d && d.ok) ? d.jumlah_siswa : "-";
+        const statusBadge = loading && !d
+          ? `<span class="badge bg-secondary-subtle text-secondary">Memuat...</span>`
+          : (d && d.ok)
+            ? `<span class="badge bg-success-subtle text-success">Terhubung</span>`
+            : `<span class="badge bg-danger-subtle text-danger">${escapeHtml((d && d.error) || "Offline")}</span>`;
+
+        return `
+          <div class="col-12 col-md-6 col-xl-4">
+            <div class="sa-card p-3 school-card h-100 d-flex flex-column" onclick="openSchoolDetail(${idx})">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <h6 class="fw-bold mb-0">${escapeHtml(nama)}</h6>
+                  <div class="small text-muted text-truncate" style="max-width:240px;">${escapeHtml(s.admin_url)}</div>
+                </div>
+                ${statusBadge}
+              </div>
+              <div class="row g-2 text-center my-2 py-2 bg-light rounded-3">
+                <div class="col-4 border-end">
+                  <div class="fw-bold fs-5 text-success">${soal}</div>
+                  <div class="text-muted" style="font-size:11px;">Soal</div>
+                </div>
+                <div class="col-4 border-end">
+                  <div class="fw-bold fs-5 text-info">${guru}</div>
+                  <div class="text-muted" style="font-size:11px;">Guru</div>
+                </div>
+                <div class="col-4">
+                  <div class="fw-bold fs-5 text-primary">${siswa}</div>
+                  <div class="text-muted" style="font-size:11px;">Siswa</div>
+                </div>
+              </div>
+              <div class="mt-auto pt-2 d-flex gap-2" onclick="event.stopPropagation()">
+                <a href="${escapeHtml(s.admin_url)}" target="_blank" class="btn btn-sm btn-primary flex-grow-1 fw-semibold">
+                  <i class="bi bi-box-arrow-up-right me-1"></i>Login Admin
+                </a>
+                <button class="btn btn-sm btn-outline-secondary" onclick="openAddSchoolModal(${idx})" title="Edit"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteSchool(${idx})" title="Hapus"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+      updateGlobalStats();
+    }
+
+    function updateGlobalStats() {
+      let tSoal = 0, tGuru = 0, tSiswa = 0;
+      Object.values(schoolCache).forEach(d => {
+        if (d && d.ok) {
+          tSoal += Number(d.jumlah_soal || 0);
+          tGuru += Number(d.jumlah_guru || 0);
+          tSiswa += Number(d.jumlah_siswa || 0);
+        }
+      });
+      document.getElementById("sa-stat-sekolah").textContent = schools.length;
+      document.getElementById("sa-stat-soal").textContent = tSoal;
+      document.getElementById("sa-stat-guru").textContent = tGuru;
+      document.getElementById("sa-stat-siswa").textContent = tSiswa;
+    }
+
+    function openAddSchoolModal(idx = null) {
+      const s = idx !== null ? schools[idx] : null;
+      document.getElementById("sch-idx").value = idx !== null ? idx : "";
+      document.getElementById("sch-label").value = s ? (s.label || "") : "";
+      document.getElementById("sch-api").value = s ? s.api_url : "";
+      document.getElementById("sch-admin-url").value = s ? s.admin_url : "";
+      new bootstrap.Modal(document.getElementById("modalAddSchool")).show();
+    }
+
+    document.getElementById("form-add-school").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const idxStr = document.getElementById("sch-idx").value;
+      const item = {
+        label: document.getElementById("sch-label").value.trim(),
+        api_url: document.getElementById("sch-api").value.trim(),
+        admin_url: document.getElementById("sch-admin-url").value.trim()
+      };
+      if (idxStr !== "") schools[Number(idxStr)] = item;
+      else schools.push(item);
+      localStorage.setItem(SA_SCHOOLS_KEY, JSON.stringify(schools));
+      bootstrap.Modal.getInstance(document.getElementById("modalAddSchool")).hide();
+      refreshAllSchools();
+    });
+
+    function deleteSchool(idx) {
+      if (!confirm("Hapus sekolah ini dari daftar Super Admin?")) return;
+      schools.splice(idx, 1);
+      delete schoolCache[idx];
+      localStorage.setItem(SA_SCHOOLS_KEY, JSON.stringify(schools));
+      refreshAllSchools();
+    }
+
+    function openSchoolDetail(idx) {
+      const s = schools[idx];
+      const d = schoolCache[idx];
+      if (!d || !d.ok) return alert("Data sekolah belum termuat atau koneksi gagal.");
+      document.getElementById("det-school-name").textContent = d.nama_sekolah || s.label;
+      document.getElementById("det-school-stats").textContent = `${d.jumlah_soal} Soal • ${d.jumlah_guru} Guru • ${d.jumlah_siswa} Siswa`;
+      document.getElementById("det-cnt-guru").textContent = d.jumlah_guru;
+      document.getElementById("det-cnt-siswa").textContent = d.jumlah_siswa;
+
+      document.getElementById("det-tbody-guru").innerHTML = (d.guru || []).length
+        ? d.guru.map((g, i) => `<tr><td>${i + 1}</td><td class="fw-semibold">${escapeHtml(g.username)}</td><td>${escapeHtml(g.nama)}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="text-center text-muted py-3">Belum ada data guru.</td></tr>`;
+
+      document.getElementById("det-tbody-siswa").innerHTML = (d.siswa || []).length
+        ? d.siswa.map((sw, i) => `<tr><td>${i + 1}</td><td class="fw-semibold">${escapeHtml(sw.username)}</td><td>${escapeHtml(sw.nama)}</td><td><span class="badge bg-primary-subtle text-primary">${escapeHtml(sw.kelas)}</span></td></tr>`).join("")
+        : `<tr><td colspan="4" class="text-center text-muted py-3">Belum ada data siswa.</td></tr>`;
+
+      document.getElementById("det-admin-list").innerHTML = (d.admins || []).length
+        ? d.admins.map(a => `
+          <div class="p-3 border rounded bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <div class="fw-bold">${escapeHtml(a.nama)}</div>
+              <div class="small font-monospace">User: <strong>${escapeHtml(a.username)}</strong> | Pass: <strong>${escapeHtml(a.password)}</strong></div>
+            </div>
+            <a href="${escapeHtml(s.admin_url)}" target="_blank" class="btn btn-sm btn-primary fw-semibold">
+              <i class="bi bi-box-arrow-up-right me-1"></i>Buka Admin Sekolah
+            </a>
+          </div>`).join("")
+        : `<div class="text-muted small">Tidak ada akun admin ditemukan.</div>`;
+
+      new bootstrap.Modal(document.getElementById("modalSchoolDetail")).show();
+    }
+
+    function exportSchoolsJSON() {
+      const blob = new Blob([JSON.stringify(schools, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "daftar_sekolah_superadmin.json";
+      a.click();
+    }
+
+    function importSchoolsJSON(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const arr = JSON.parse(r.result);
+          if (!Array.isArray(arr)) throw new Error("Format JSON tidak valid.");
+          schools = arr;
+          localStorage.setItem(SA_SCHOOLS_KEY, JSON.stringify(schools));
+          refreshAllSchools();
+        } catch (err) { alert(err.message); }
+      };
+      r.readAsText(f);
+    }
+  </script>
+</body>
+</html>
