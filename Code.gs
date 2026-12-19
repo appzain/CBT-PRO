@@ -193,7 +193,7 @@ function withLock(fn) {
 }
 
 function getSS() {
-  const ssId = '17ikCyTwFLUcQpixjL1G5IlKqnGkfyAlEwVgDwT8MLsU'; // Kosongkan '' jika Code.gs di dalam Spreadsheet
+  const ssId = '17ikCyTwFLUcQpixjL1G5IlKqnGkfyAlEwVgDwT8MLsU'; // Kosongkan '' jika Code.gs di dalam Spreadsheet (atau isi ID jika di luar Spreadsheet)
   if (ssId && ssId.trim() !== '') {
     return SpreadsheetApp.openById(ssId.trim());
   }
