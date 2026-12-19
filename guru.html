@@ -3897,36 +3897,52 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         : `<tr><td colspan="7" class="text-center text-muted py-3">-</td></tr>`;
     }
 
+    function formatDurasiDetik(sec) {
+      const s = Math.max(0, Math.round(Number(sec || 0)));
+      if (!s) return "-";
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return m > 0 ? `${m} mnt ${rem} dtk` : `${rem} dtk`;
+    }
+
     function openDetailButir(idSoal) {
       const soal = (analisisData.soal || []).find(s => String(s.ID_Soal) === String(idSoal));
       if (!soal) return;
       const peserta = analisisData.peserta || [];
       const tag = String(soal.Elemen_Bab || extractSoalFolder(soal) || "Umum").trim();
 
+      let totalSec = 0, timedCount = 0;
       const rowsHtml = peserta.map((p, idx) => {
         const answers = (p.jawaban && p.jawaban.answers) || {};
         const manuals = (p.jawaban && p.jawaban.manual_scores) || {};
+        const qTimes = (p.jawaban && p.jawaban.question_times) || {};
+        const durSec = Number(qTimes[idSoal] || 0);
+        if (durSec > 0) { totalSec += durSec; timedCount++; }
         const ev = evalSoalStatus(soal, answers, manuals);
         const jwbRaw = answers[idSoal];
         const jwbStr = (jwbRaw === undefined || jwbRaw === null || jwbRaw === "") ? "(Kosong)" : (typeof jwbRaw === "object" ? JSON.stringify(jwbRaw) : String(jwbRaw));
         const badge = ev.status === "B"
           ? `<span class="badge bg-success">Benar</span>`
           : (ev.status === "S" ? `<span class="badge bg-danger">Salah</span>` : `<span class="badge bg-secondary">Kosong</span>`);
-        return `<tr><td>${idx + 1}</td><td class="fw-semibold">${escapeHtml(p.nama_siswa)}</td><td class="small">${escapeHtml(jwbStr)}</td><td>${badge}</td></tr>`;
+        return `<tr><td>${idx + 1}</td><td class="fw-semibold">${escapeHtml(p.nama_siswa)}</td><td class="small">${escapeHtml(jwbStr)}</td><td class="small font-monospace text-nowrap">${formatDurasiDetik(durSec)}</td><td>${badge}</td></tr>`;
       }).join("");
 
+      const avgSec = timedCount > 0 ? Math.round(totalSec / timedCount) : 0;
       document.getElementById("det-butir-title").textContent = `Detail Soal #${soal.Nomor} (${tag})`;
       document.getElementById("det-butir-body").innerHTML = `
         <div class="p-3 bg-light border rounded mb-3">
-          <div class="small fw-bold text-primary mb-1">${escapeHtml(soal.Tipe_Soal)} • Elemen/Bab: ${escapeHtml(tag)}</div>
-          <div>${String(soal.Pertanyaan_HTML || "").replace(/<!--FOLDER:.*?-->/g, "")}</div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-1">
+            <div class="small fw-bold text-primary">${escapeHtml(soal.Tipe_Soal)} • Elemen/Bab: ${escapeHtml(tag)}</div>
+            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><i class="bi bi-stopwatch me-1"></i>Rata-rata waktu: ${formatDurasiDetik(avgSec)}</span>
+          </div>
+          <div>${String(soal.Pertanyaan_HTML || "").replace(/<!--FOLDER:.*?-->/g, "").replace(/<!--IMG_STYLE:.*?-->/g, "")}</div>
           <div class="mt-2 small text-success fw-bold">Kunci Jawaban: ${escapeHtml(typeof soal.Kunci_Jawaban_JSON === "string" ? soal.Kunci_Jawaban_JSON : JSON.stringify(soal.Kunci_Jawaban_JSON))}</div>
           ${soal.Pembahasan_HTML ? `<div class="mt-1 small text-muted"><strong>Pembahasan:</strong> ${escapeHtml(soal.Pembahasan_HTML)}</div>` : ""}
         </div>
         <div class="table-responsive">
           <table class="table table-sm table-hover align-middle">
-            <thead class="table-light"><tr><th>No</th><th>Nama Siswa</th><th>Jawaban Siswa</th><th>Status</th></tr></thead>
-            <tbody>${rowsHtml || `<tr><td colspan="4" class="text-center text-muted py-3">Belum ada siswa yang menjawab.</td></tr>`}</tbody>
+            <thead class="table-light"><tr><th>No</th><th>Nama Siswa</th><th>Jawaban Siswa</th><th>Waktu Pengerjaan</th><th>Status</th></tr></thead>
+            <tbody>${rowsHtml || `<tr><td colspan="5" class="text-center text-muted py-3">Belum ada siswa yang menjawab.</td></tr>`}</tbody>
           </table>
         </div>`;
       new bootstrap.Modal(document.getElementById("modalDetailButir")).show();

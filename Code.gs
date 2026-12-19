@@ -879,6 +879,7 @@ function syncJawaban(data, isFinish) {
     tab_switches: Number(clientPayload.tab_switches || 0),
     current_no: Number(clientPayload.current_no || existingJson.current_no || 1),
     last_seen: clientPayload.last_seen || new Date().toISOString(),
+    question_times: clientPayload.question_times || existingJson.question_times || {},
     manual_scores: existingJson.manual_scores || {}
   };
 

@@ -1457,26 +1457,155 @@
           <div class="alert alert-primary d-flex justify-content-between align-items-center">
             <span class="fw-bold">Total Nilai Anda:</span><span class="fs-4 fw-bold">${nilai}</span>
           </div>` +
-          soal.map((s, idx) => `
-            <div class="card mb-3 border shadow-sm">
-              <div class="card-header bg-white d-flex justify-content-between">
-                <strong>Soal No. ${idx + 1} (${escapeHtml(s.tipe_soal)})</strong>
-                <span class="badge bg-secondary">Bobot: ${s.bobot}</span>
-              </div>
-              <div class="card-body">
-                <div class="mb-2">${s.pertanyaan_html}</div>
-                ${s.url_gambar ? `<img src="${escapeHtml(s.url_gambar)}" class="img-fluid rounded mb-2" style="max-height:200px;" />` : ""}
-                <div class="row g-2 small mt-2">
-                  <div class="col-md-6"><div class="p-2 rounded border bg-light"><strong>Jawaban Anda:</strong> ${escapeHtml(formatAnsDisplay(answers[s.id_soal]) || "(Kosong)")}</div></div>
-                  <div class="col-md-6"><div class="p-2 rounded border border-success bg-success-subtle"><strong>Kunci Jawaban:</strong> ${escapeHtml(formatAnsDisplay(s.kunci))}</div></div>
-                </div>
-                ${s.pembahasan_html ? `<div class="mt-2 p-2 rounded border border-info bg-info-subtle small"><strong><i class="bi bi-lightbulb-fill me-1"></i>Pembahasan:</strong><br/>${s.pembahasan_html}</div>` : ""}
-              </div>
-            </div>`).join("");
+          soal.map((s, idx) => renderPembahasanCard(s, idx, answers[s.id_soal])).join("");
         renderMath(body);
       } catch (err) {
         body.innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
       }
+    }
+
+    function evalPembahasanStatus(s, jwb) {
+      const tipe = String(s.tipe_soal || "").toUpperCase();
+      const kunci = s.kunci;
+      const isEmpty = jwb === undefined || jwb === null || jwb === "" ||
+        (Array.isArray(jwb) && jwb.length === 0) ||
+        (typeof jwb === "object" && !Array.isArray(jwb) && Object.keys(jwb).length === 0);
+      if (isEmpty) return "K";
+      if (tipe === "PG") {
+        return String(jwb).trim().toUpperCase() === String(kunci).trim().toUpperCase() ? "B" : "S";
+      }
+      if (tipe === "PGK") {
+        const kArr = (Array.isArray(kunci) ? kunci : []).map(x => String(x).trim().toUpperCase()).sort();
+        const jArr = (Array.isArray(jwb) ? jwb : []).map(x => String(x).trim().toUpperCase()).sort();
+        return (kArr.length > 0 && kArr.length === jArr.length && kArr.every((v, i) => v === jArr[i])) ? "B" : "S";
+      }
+      if (tipe === "BS") {
+        const kObj = kunci && typeof kunci === "object" ? kunci : {};
+        const keys = Object.keys(kObj);
+        if (!keys.length) return "S";
+        return keys.every(k => String((jwb || {})[k] || "").toUpperCase() === String(kObj[k]).toUpperCase()) ? "B" : "S";
+      }
+      if (tipe === "MATCH") {
+        const kObj = kunci && typeof kunci === "object" ? kunci : {};
+        const keys = Object.keys(kObj);
+        if (!keys.length) return "S";
+        return keys.every(k => String((jwb || {})[k] || "") === String(kObj[k])) ? "B" : "S";
+      }
+      if (tipe === "ISIAN") {
+        const jStr = String(jwb).trim().toLowerCase();
+        const valids = Array.isArray(kunci)
+          ? kunci.map(x => String(x).trim().toLowerCase())
+          : String(kunci || "").split("|").map(x => x.trim().toLowerCase()).filter(Boolean);
+        return valids.includes(jStr) ? "B" : "S";
+      }
+      if (tipe === "URAIAN") {
+        const jStr = String(jwb).trim().toLowerCase();
+        const kws = Array.isArray(kunci)
+          ? kunci.map(x => String(x).trim().toLowerCase()).filter(Boolean)
+          : String(kunci || "").split(/[|,]/).map(x => x.trim().toLowerCase()).filter(Boolean);
+        if (!kws.length) return "B";
+        return kws.some(kw => jStr.includes(kw)) ? "B" : "S";
+      }
+      return "S";
+    }
+
+    function renderPembahasanOpsiDetail(s, jwb) {
+      const tipe = String(s.tipe_soal || "").toUpperCase();
+      const kunci = s.kunci;
+      const opsi = s.opsi;
+
+      if ((tipe === "PG" || tipe === "PGK") && Array.isArray(opsi) && opsi.length) {
+        const kSet = new Set((Array.isArray(kunci) ? kunci : (kunci ? [kunci] : [])).map(x => String(x).trim().toUpperCase()));
+        const jSet = new Set((Array.isArray(jwb) ? jwb : (jwb ? [jwb] : [])).map(x => String(x).trim().toUpperCase()));
+        return `<div class="d-grid gap-1 my-2">` + opsi.map(o => {
+          const key = String(o.key || "").trim().toUpperCase();
+          const isKey = kSet.has(key);
+          const isPicked = jSet.has(key);
+          let cls = "bg-light border";
+          let tag = "";
+          if (isKey) {
+            cls = "bg-success-subtle border-success text-success-emphasis fw-semibold";
+            tag = isPicked
+              ? `<span class="badge bg-success ms-auto">Jawaban Anda (Benar)</span>`
+              : `<span class="badge bg-success ms-auto">Kunci Benar</span>`;
+          } else if (isPicked) {
+            cls = "bg-danger-subtle border-danger text-danger-emphasis fw-semibold";
+            tag = `<span class="badge bg-danger ms-auto">Jawaban Anda (Salah)</span>`;
+          }
+          return `<div class="p-2 rounded small d-flex align-items-center gap-2 ${cls}">
+            <strong style="min-width:20px;">${escapeHtml(o.key)}.</strong>
+            <span>${escapeHtml(o.text)}</span>${tag}
+          </div>`;
+        }).join("") + `</div>`;
+      }
+
+      if (tipe === "BS" && Array.isArray(opsi) && opsi.length) {
+        const kObj = kunci && typeof kunci === "object" ? kunci : {};
+        const jObj = jwb && typeof jwb === "object" ? jwb : {};
+        return `<div class="table-responsive my-2"><table class="table table-sm table-bordered small mb-0">
+          <thead class="table-light"><tr><th>Pernyataan</th><th class="text-center">Jawaban Anda</th><th class="text-center">Kunci</th></tr></thead>
+          <tbody>` + opsi.map((row, i) => {
+          const rid = String(row.id !== undefined ? row.id : i);
+          const uVal = String(jObj[rid] || "").toUpperCase();
+          const kVal = String(kObj[rid] || "").toUpperCase();
+          const ok = uVal && uVal === kVal;
+          return `<tr>
+            <td>${escapeHtml(row.text)}</td>
+            <td class="text-center fw-bold ${uVal ? (ok ? "table-success text-success" : "table-danger text-danger") : ""}">${uVal || "-"}</td>
+            <td class="text-center fw-bold table-success text-success">${kVal || "-"}</td>
+          </tr>`;
+        }).join("") + `</tbody></table></div>`;
+      }
+
+      if (tipe === "MATCH" && opsi && Array.isArray(opsi.kiri) && Array.isArray(opsi.kanan)) {
+        const kObj = kunci && typeof kunci === "object" ? kunci : {};
+        const jObj = jwb && typeof jwb === "object" ? jwb : {};
+        const knMap = {};
+        opsi.kanan.forEach(kn => { knMap[String(kn.id)] = kn.text; });
+        return `<div class="table-responsive my-2"><table class="table table-sm table-bordered small mb-0">
+          <thead class="table-light"><tr><th>Premis</th><th>Pasangan Anda</th><th>Pasangan Benar</th></tr></thead>
+          <tbody>` + opsi.kiri.map(kr => {
+          const uId = String(jObj[kr.id] || "");
+          const kId = String(kObj[kr.id] || "");
+          const ok = uId && uId === kId;
+          return `<tr>
+            <td><strong>${escapeHtml(kr.id)}.</strong> ${escapeHtml(kr.text)}</td>
+            <td class="${uId ? (ok ? "table-success text-success fw-semibold" : "table-danger text-danger fw-semibold") : "text-muted"}">${uId ? `${escapeHtml(uId)}. ${escapeHtml(knMap[uId] || "")}` : "(Kosong)"}</td>
+            <td class="table-success text-success fw-semibold">${kId ? `${escapeHtml(kId)}. ${escapeHtml(knMap[kId] || "")}` : "-"}</td>
+          </tr>`;
+        }).join("") + `</tbody></table></div>`;
+      }
+      return "";
+    }
+
+    function renderPembahasanCard(s, idx, userAns) {
+      const st = evalPembahasanStatus(s, userAns);
+      const stBadge = st === "B"
+        ? `<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Benar</span>`
+        : (st === "S"
+          ? `<span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Salah</span>`
+          : `<span class="badge bg-secondary">Kosong</span>`);
+      const ansBoxCls = st === "B"
+        ? "border-success bg-success-subtle text-success-emphasis"
+        : (st === "S" ? "border-danger bg-danger-subtle text-danger-emphasis" : "bg-light");
+
+      return `
+        <div class="card mb-3 border shadow-sm">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <strong>Soal No. ${idx + 1} (${escapeHtml(s.tipe_soal)})</strong>
+            <div class="d-flex align-items-center gap-2">${stBadge}<span class="badge bg-secondary">Bobot: ${s.bobot}</span></div>
+          </div>
+          <div class="card-body">
+            <div class="mb-2">${String(s.pertanyaan_html || "").replace(/<!--FOLDER:.*?-->/g, "").replace(/<!--IMG_STYLE:.*?-->/g, "")}</div>
+            ${s.url_gambar && !String(s.url_gambar).trim().toLowerCase().startsWith("<svg") ? `<img src="${escapeHtml(s.url_gambar)}" class="img-fluid rounded mb-2" style="max-height:200px;" />` : (s.url_gambar ? `<div class="mb-2">${s.url_gambar}</div>` : "")}
+            ${renderPembahasanOpsiDetail(s, userAns)}
+            <div class="row g-2 small mt-2">
+              <div class="col-md-6"><div class="p-2 rounded border ${ansBoxCls}"><strong>Jawaban Anda:</strong> ${escapeHtml(formatAnsDisplay(userAns) || "(Kosong)")}</div></div>
+              <div class="col-md-6"><div class="p-2 rounded border border-success bg-success-subtle text-success-emphasis"><strong>Kunci Jawaban:</strong> ${escapeHtml(formatAnsDisplay(s.kunci))}</div></div>
+            </div>
+            ${s.pembahasan_html ? `<div class="mt-2 p-2 rounded border border-info bg-info-subtle small"><strong><i class="bi bi-lightbulb-fill me-1"></i>Pembahasan:</strong><br/>${s.pembahasan_html}</div>` : ""}
+          </div>
+        </div>`;
     }
 
     function openPembahasanFromFinish() {
@@ -1512,11 +1641,13 @@
       const serverAnswers = (progress.jawaban_json && progress.jawaban_json.answers) || {};
       const serverRagu = (progress.jawaban_json && progress.jawaban_json.ragu) || {};
       const serverTab = (progress.jawaban_json && progress.jawaban_json.tab_switches) || 0;
+      const serverQTimes = (progress.jawaban_json && progress.jawaban_json.question_times) || {};
       examState = {
         user, sesi, config: config || {}, soalList,
         idLog: progress.id_log || "",
         answers: (localSaved && localSaved.answers) ? { ...serverAnswers, ...localSaved.answers } : serverAnswers,
         ragu: (localSaved && localSaved.ragu) ? { ...serverRagu, ...localSaved.ragu } : serverRagu,
+        questionTimes: (localSaved && localSaved.questionTimes) ? { ...serverQTimes, ...localSaved.questionTimes } : serverQTimes,
         tabSwitches: Math.max(serverTab, (localSaved && localSaved.tabSwitches) || 0),
         sisaWaktu: localSaved && localSaved.sisaWaktu ? Math.min(progress.sisa_waktu, localSaved.sisaWaktu) : progress.sisa_waktu,
         dirty: false
@@ -1527,7 +1658,8 @@
     function saveToLocal() {
       if (!examState.user || !examState.sesi) return;
       localStorage.setItem(getLocalStorageKey(examState.sesi.id_sesi, examState.user.username), JSON.stringify({
-        answers: examState.answers, ragu: examState.ragu, tabSwitches: examState.tabSwitches,
+        answers: examState.answers, ragu: examState.ragu, questionTimes: examState.questionTimes || {},
+        tabSwitches: examState.tabSwitches,
         sisaWaktu: examState.sisaWaktu, soalOrder: examState.soalList.map(s => s.id_soal)
       }));
     }
@@ -1555,6 +1687,11 @@
       timerInterval = setInterval(() => {
         if (examState.sisaWaktu <= 0) { clearInterval(timerInterval); submitExam(); return; }
         examState.sisaWaktu--;
+        const curSoal = examState.soalList && examState.soalList[currentIndex];
+        if (curSoal) {
+          if (!examState.questionTimes) examState.questionTimes = {};
+          examState.questionTimes[curSoal.id_soal] = Number(examState.questionTimes[curSoal.id_soal] || 0) + 1;
+        }
         if (examState.sisaWaktu % 10 === 0) saveToLocal();
         updateTimerDisplay();
       }, 1000);
@@ -1589,6 +1726,7 @@
           id_sesi: examState.sesi.id_sesi, username: examState.user.username, sisa_waktu: examState.sisaWaktu,
           jawaban_data: {
             answers: examState.answers, ragu: examState.ragu, tab_switches: examState.tabSwitches,
+            question_times: examState.questionTimes || {},
             current_no: currentIndex + 1, last_seen: new Date().toISOString()
           }
         }, { retries: 3, onRetry: () => setSyncBadge("queued") });
@@ -1935,7 +2073,7 @@
       try {
         const res = await callAPI("submitUjian", {
           id_sesi: examState.sesi.id_sesi, username: examState.user.username, sisa_waktu: examState.sisaWaktu,
-          jawaban_data: { answers: examState.answers, ragu: examState.ragu, tab_switches: examState.tabSwitches }
+          jawaban_data: { answers: examState.answers, ragu: examState.ragu, tab_switches: examState.tabSwitches, question_times: examState.questionTimes || {} }
         }, { retries: 5 });
 
         if (res.status === "ok") {
