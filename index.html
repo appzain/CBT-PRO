@@ -216,10 +216,23 @@
       color: #0f172a;
       border: 1px solid #cbd5e1;
       border-radius: 999px;
-      padding: 4px 12px;
+      padding: 3px 10px;
       font-family: 'Courier New', monospace;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+    .exam-top-controls .btn {
+      padding: 3px 9px;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    @media (max-width: 767.98px) {
+      #soal-nomor-badge { font-size: 0.85rem; }
+      .exam-top-controls { gap: 4px !important; }
+      .exam-top-controls .btn { padding: 2px 6px; font-size: 11px; }
+      .exam-top-controls .timer-pill { padding: 2px 7px; font-size: 11px; }
     }
     .timer-pill.timer-warning {
       background: #fee2e2;
@@ -850,27 +863,27 @@
 
     <div class="exam-container">
       <div class="soal-box">
-        <!-- Baris Info Soal (Mirip Screenshot 3) -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-3">
-          <div>
-            <div class="fw-bold" id="soal-nomor-badge">Soal nomor 1</div>
-            <div class="small text-muted">
-              Ukuran font soal:
-              <button type="button" class="font-btn" style="font-size:12px;" onclick="changeFontSize(13, this)">A</button>
-              <button type="button" class="font-btn active" style="font-size:15px;" onclick="changeFontSize(15.5, this)">A</button>
-              <button type="button" class="font-btn" style="font-size:18px;" onclick="changeFontSize(19, this)">A</button>
+        <!-- Baris Info Soal (Sejajar Kiri-Kanan) -->
+        <div class="d-flex justify-content-between align-items-center gap-2 border-bottom pb-2 mb-3 flex-nowrap">
+          <div style="min-width:0;">
+            <div class="fw-bold text-truncate" id="soal-nomor-badge">Soal nomor 1</div>
+            <div class="text-muted text-nowrap" style="font-size:11.5px;">
+              <span class="d-none d-sm-inline">Ukuran font soal:</span><span class="d-inline d-sm-none">Font:</span>
+              <button type="button" class="font-btn" style="font-size:11px;" onclick="changeFontSize(13, this)">A</button>
+              <button type="button" class="font-btn active" style="font-size:14px;" onclick="changeFontSize(15.5, this)">A</button>
+              <button type="button" class="font-btn" style="font-size:17px;" onclick="changeFontSize(19, this)">A</button>
             </div>
           </div>
 
-          <div class="d-flex align-items-center gap-2 flex-wrap">
-            <button type="button" class="btn btn-primary btn-sm fw-bold rounded-pill px-3" onclick="openInfoSoalModal()" title="Informasi Soal & Ujian">
+          <div class="d-flex align-items-center gap-1 flex-nowrap flex-shrink-0 exam-top-controls">
+            <button type="button" class="btn btn-primary btn-sm fw-bold rounded-pill" onclick="openInfoSoalModal()" title="Informasi Soal & Ujian">
               <i class="bi bi-info-circle-fill"></i><span class="d-none d-lg-inline ms-1">INFORMASI SOAL</span>
             </button>
             <div class="timer-pill"><span class="d-none d-lg-inline">Sisa Waktu : </span><span id="timer-display">00:00:00</span></div>
-            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2" onclick="toggleFullscreen()" title="Layar Penuh">
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="toggleFullscreen()" title="Layar Penuh">
               <i class="bi bi-arrows-fullscreen"></i>
             </button>
-            <button type="button" class="btn btn-primary btn-sm fw-bold rounded-pill px-3" onclick="openDaftarSoalModal()">
+            <button type="button" class="btn btn-primary btn-sm fw-bold rounded-pill" onclick="openDaftarSoalModal()">
               <i class="bi bi-grid-3x3-gap-fill me-1"></i>Soal
             </button>
           </div>
