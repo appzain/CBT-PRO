@@ -569,7 +569,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         <ul class="login-features">
           <li><i class="bi bi-check2"></i> Bank soal 6 tipe &amp; generate soal AI</li>
           <li><i class="bi bi-check2"></i> Monitoring real-time &amp; galeri capture</li>
-          <li><i class="bi bi-check2"></i> Koreksi uraian &amp; export nilai CSV</li>
+          <li><i class="bi bi-check2"></i> Detail pengerjaan &amp; export nilai Excel</li>
         </ul>
         <div class="login-aside-foot">&copy; CBT PRO &middot; Portal Guru</div>
       </div>
@@ -910,14 +910,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="page-head">
               <div>
                 <h6 class="page-head-title">Hasil Ujian</h6>
-                <p class="page-head-desc">Pantau progres peserta, foto capture, dan detail pengerjaan siswa.</p>
+                <p class="page-head-desc">Pantau progres peserta, foto capture, dan detail pengerjaan siswa (hapus otomatis default 60 hari).</p>
               </div>
               <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-outline-primary" onclick="fetchMonitoringData()">
                   <i class="bi bi-arrow-clockwise"></i> Refresh Data
                 </button>
-                <button class="btn btn-primary" onclick="exportNilaiCSV()">
-                  <i class="bi bi-file-earmark-spreadsheet"></i> Export Nilai (CSV)
+                <button class="btn btn-success" onclick="exportNilaiExcel()">
+                  <i class="bi bi-file-earmark-excel"></i> Export Nilai (Excel)
                 </button>
               </div>
             </div>
@@ -932,7 +932,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="modern-card overflow-hidden mb-4">
               <div class="card-header">
                 <div class="fw-bold">Status Pengerjaan &amp; Nilai Siswa</div>
-                <div class="small text-muted mt-1">Ringkasan progres, pelanggaran pindah tab, dan nilai akhir peserta.</div>
+                <div class="small text-muted mt-1">Ringkasan progres, pelanggaran pindah tab, dan nilai akhir peserta. Data hasil ujian &amp; foto capture lebih dari 60 hari dihapus otomatis.</div>
               </div>
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -1343,118 +1343,135 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
   <!-- MODAL SESI UJIAN -->
   <div class="modal fade" id="modalSesi" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
-        <div class="modal-header">
+        <div class="modal-header py-2">
           <h5 class="modal-title fw-bold" id="modal-sesi-title">Buat Sesi Ujian</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <form id="form-sesi">
           <div class="modal-body">
             <input type="hidden" id="sesi-id" />
-            <div class="mb-2">
-              <label class="form-label small fw-semibold">Nama Ujian</label>
-              <input type="text" id="sesi-nama" class="form-control" placeholder="Contoh: TKA Saintek Paket 1" required />
-            </div>
-            <div class="mb-2">
-              <label class="form-label small fw-semibold">Mata Pelajaran</label>
-              <input type="text" id="sesi-mapel" class="form-control" placeholder="Contoh: Matematika" required />
-            </div>
-            <div class="row g-2 mb-2">
-              <div class="col-4">
-                <label class="form-label small fw-semibold">Token Ujian</label>
-                <div class="input-group">
-                  <input type="text" id="sesi-token" class="form-control text-uppercase fw-bold" maxlength="10" required />
-                  <button type="button" class="btn btn-outline-secondary" onclick="generateRandomToken()">Acak</button>
+            <div class="row g-3">
+              <!-- KOLOM KIRI: IDENTITAS, TARGET & TOKEN -->
+              <div class="col-12 col-lg-6">
+                <div class="p-3 bg-light rounded border h-100">
+                  <div class="small fw-bold text-primary mb-2"><i class="bi bi-card-heading me-1"></i>Identitas, Target &amp; Token</div>
+                  <div class="mb-2">
+                    <label class="form-label small fw-semibold">Nama Ujian</label>
+                    <input type="text" id="sesi-nama" class="form-control" placeholder="Contoh: TKA Saintek Paket 1" required />
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label small fw-semibold">Mata Pelajaran</label>
+                    <input type="text" id="sesi-mapel" class="form-control" placeholder="Contoh: Matematika" required />
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Target Kelas</label>
+                      <select id="sesi-kelas" class="form-select">
+                        <option value="SEMUA">SEMUA KELAS</option>
+                      </select>
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Folder Soal yang Diujikan *</label>
+                      <select id="sesi-folder" class="form-select" required>
+                        <option value="">-- Pilih Folder Soal --</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-sm-4">
+                      <label class="form-label small fw-semibold">Token Ujian</label>
+                      <div class="input-group">
+                        <input type="text" id="sesi-token" class="form-control text-uppercase fw-bold" maxlength="10" required />
+                        <button type="button" class="btn btn-outline-secondary" onclick="generateRandomToken()">Acak</button>
+                      </div>
+                    </div>
+                    <div class="col-sm-4">
+                      <label class="form-label small fw-semibold">Wajib Token</label>
+                      <select id="sesi-wajib-token" class="form-select">
+                        <option value="0">OFF (Tanpa Token)</option>
+                        <option value="1">ON (Siswa Isi Token)</option>
+                      </select>
+                    </div>
+                    <div class="col-sm-4">
+                      <label class="form-label small fw-semibold">Status</label>
+                      <select id="sesi-status" class="form-select">
+                        <option value="Aktif">Aktif</option>
+                        <option value="Nonaktif">Nonaktif</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div class="col-4">
-                <label class="form-label small fw-semibold">Wajib Token</label>
-                <select id="sesi-wajib-token" class="form-select">
-                  <option value="0">OFF (Tanpa Token)</option>
-                  <option value="1">ON (Siswa Isi Token)</option>
-                </select>
+
+              <!-- KOLOM KANAN: JADWAL, KEAMANAN & PENGACAKAN -->
+              <div class="col-12 col-lg-6">
+                <div class="p-3 bg-light rounded border h-100">
+                  <div class="small fw-bold text-primary mb-2"><i class="bi bi-shield-check me-1"></i>Jadwal, Pengawasan &amp; Pengaturan</div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Mulai Pukul (Opsional)</label>
+                      <input type="datetime-local" id="sesi-mulai" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Berhenti Pukul (Opsional)</label>
+                      <input type="datetime-local" id="sesi-selesai" class="form-control form-control-sm" />
+                    </div>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-sm-4">
+                      <label class="form-label small fw-semibold">Durasi (Menit)</label>
+                      <input type="number" id="sesi-durasi" class="form-control" value="90" min="5" required />
+                    </div>
+                    <div class="col-sm-4">
+                      <label class="form-label small fw-semibold">Akses Foto Kamera</label>
+                      <select id="sesi-akses-foto" class="form-select" onchange="toggleIntervalCaptureField()">
+                        <option value="1">Aktif (Foto)</option>
+                        <option value="0">Tidak Aktif</option>
+                      </select>
+                    </div>
+                    <div class="col-sm-4" id="wrap-sesi-capture">
+                      <label class="form-label small fw-semibold">Interval Capture</label>
+                      <select id="sesi-capture" class="form-select">
+                        <option value="60" selected>60 Detik</option>
+                        <option value="90">90 Detik</option>
+                        <option value="120">120 Detik</option>
+                        <option value="180">180 Detik</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Batas Pengerjaan (0 = Bebas)</label>
+                      <input type="number" id="sesi-max-percobaan" class="form-control" value="1" min="0" title="0 = Bisa dikerjakan terus selama aktif, 1 = 1x, 2 = 2x" />
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Maks. Pelanggaran Tab (0 = Bebas)</label>
+                      <input type="number" id="sesi-max-pelanggaran" class="form-control" value="3" min="0" title="Jika mencapai batas ini, nilai otomatis terkirim" />
+                    </div>
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label small fw-semibold">Password Pembahasan (Opsional)</label>
+                    <input type="text" id="sesi-pass-pembahasan" class="form-control form-control-sm" placeholder="Kosongkan jika siswa boleh langsung buka pembahasan" />
+                  </div>
+                  <div class="d-flex flex-wrap gap-4 pt-1">
+                    <div class="form-check form-switch mb-0">
+                      <input class="form-check-input" type="checkbox" id="sesi-acak-soal" />
+                      <label class="form-check-label small" for="sesi-acak-soal">Acak Urutan Soal</label>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                      <input class="form-check-input" type="checkbox" id="sesi-acak-opsi" />
+                      <label class="form-check-label small" for="sesi-acak-opsi">Acak Opsi Jawaban (PG/PGK)</label>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="col-4">
-                <label class="form-label small fw-semibold">Status</label>
-                <select id="sesi-status" class="form-select">
-                  <option value="Aktif">Aktif</option>
-                  <option value="Nonaktif">Nonaktif</option>
-                </select>
-              </div>
-            </div>
-            <div class="row g-2 mb-2">
-              <div class="col-6">
-                <label class="form-label small fw-semibold">Target Kelas</label>
-                <select id="sesi-kelas" class="form-select">
-                  <option value="SEMUA">SEMUA KELAS</option>
-                </select>
-              </div>
-              <div class="col-6">
-                <label class="form-label small fw-semibold">Folder Soal yang Diujikan *</label>
-                <select id="sesi-folder" class="form-select" required>
-                  <option value="">-- Pilih Folder Soal --</option>
-                </select>
-              </div>
-            </div>
-            <div class="row g-2 mb-2">
-              <div class="col-6">
-                <label class="form-label small fw-semibold">Mulai Pukul (Opsional)</label>
-                <input type="datetime-local" id="sesi-mulai" class="form-control form-control-sm" />
-              </div>
-              <div class="col-6">
-                <label class="form-label small fw-semibold">Berhenti Pukul (Opsional)</label>
-                <input type="datetime-local" id="sesi-selesai" class="form-control form-control-sm" />
-              </div>
-            </div>
-            <div class="row g-2 mb-2">
-              <div class="col-4">
-                <label class="form-label small fw-semibold">Durasi (Menit)</label>
-                <input type="number" id="sesi-durasi" class="form-control" value="90" min="5" required />
-              </div>
-              <div class="col-4">
-                <label class="form-label small fw-semibold">Akses Foto Kamera</label>
-                <select id="sesi-akses-foto" class="form-select" onchange="toggleIntervalCaptureField()">
-                  <option value="1">Aktif (Foto)</option>
-                  <option value="0">Tidak Aktif</option>
-                </select>
-              </div>
-              <div class="col-4" id="wrap-sesi-capture">
-                <label class="form-label small fw-semibold">Interval Capture</label>
-                <select id="sesi-capture" class="form-select">
-                  <option value="60" selected>60 Detik</option>
-                  <option value="90">90 Detik</option>
-                  <option value="120">120 Detik</option>
-                  <option value="180">180 Detik</option>
-                </select>
-              </div>
-            </div>
-            <div class="row g-2 mb-2">
-              <div class="col-6">
-                <label class="form-label small fw-semibold">Batas Pengerjaan (0 = Bebas)</label>
-                <input type="number" id="sesi-max-percobaan" class="form-control" value="1" min="0" title="0 = Bisa dikerjakan terus selama aktif, 1 = 1x, 2 = 2x" />
-              </div>
-              <div class="col-6">
-                <label class="form-label small fw-semibold">Maks. Pelanggaran Tab (0 = Bebas)</label>
-                <input type="number" id="sesi-max-pelanggaran" class="form-control" value="3" min="0" title="Jika mencapai batas ini, nilai otomatis terkirim" />
-              </div>
-            </div>
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">Password Pembahasan (Opsional)</label>
-              <input type="text" id="sesi-pass-pembahasan" class="form-control form-control-sm" placeholder="Kosongkan jika siswa boleh langsung buka pembahasan" />
-            </div>
-            <div class="form-check form-switch mb-2">
-              <input class="form-check-input" type="checkbox" id="sesi-acak-soal" />
-              <label class="form-check-label small" for="sesi-acak-soal">Acak Urutan Soal</label>
-            </div>
-            <div class="form-check form-switch">
-              <input class="form-check-input" type="checkbox" id="sesi-acak-opsi" />
-              <label class="form-check-label small" for="sesi-acak-opsi">Acak Opsi Jawaban (PG/PGK)</label>
             </div>
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer py-2">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" id="btn-save-sesi" class="btn btn-primary fw-bold">Simpan Sesi</button>
+            <button type="submit" id="btn-save-sesi" class="btn btn-primary fw-bold px-4">Simpan Sesi</button>
           </div>
         </form>
       </div>
@@ -4392,14 +4409,26 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       win.document.close();
     }
 
-    function exportNilaiCSV() {
+    function exportNilaiExcel() {
       const list = monitoringData.peserta || [];
       if (!list.length) return showToast("Tidak ada data untuk diexport.", "warning");
-      const rows = [["Username", "Nama Siswa", "Status", "Pindah Tab", "Nilai Akhir", "Waktu Mulai", "Waktu Selesai"]];
-      list.forEach(p => rows.push([p.username, `"${String(p.nama_siswa).replace(/"/g, '""')}"`, p.status, p.jawaban.tab_switches || 0, p.nilai, p.waktu_mulai, p.waktu_selesai]));
-      const blob = new Blob(["\uFEFF" + rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url;
-      a.download = `Rekap_Nilai_${document.getElementById("mon-sesi-select").value}.csv`; a.click(); URL.revokeObjectURL(url);
+      if (typeof XLSX === "undefined") return showToast("Library Excel sedang dimuat, coba lagi sebentar.", "warning");
+      const rows = [["No", "Username", "Nama Siswa", "Status", "Pindah Tab", "Nilai Akhir", "Waktu Mulai", "Waktu Selesai"]];
+      list.forEach((p, idx) => rows.push([
+        idx + 1,
+        p.username,
+        String(p.nama_siswa || ""),
+        p.status,
+        Number((p.jawaban && p.jawaban.tab_switches) || 0),
+        Number(p.nilai || 0),
+        p.waktu_mulai || "",
+        p.waktu_selesai || ""
+      ]));
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Hasil Ujian");
+      const sesiId = document.getElementById("mon-sesi-select").value || "Sesi";
+      XLSX.writeFile(wb, `Rekap_Nilai_${sesiId}.xlsx`);
     }
 
     // ==================== IMPORT SOAL JSON / EXCEL ====================
