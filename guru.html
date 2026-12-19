@@ -1504,6 +1504,39 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   </div>
                 </div>
 
+                <!-- GAMBAR SOAL DI ATAS EDITOR WORD -->
+                <div class="p-2 bg-light rounded border mb-3">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label small fw-semibold mb-0">Gambar Soal (Auto Upload Drive / Paste URL atau &lt;svg&gt;)</label>
+                    <span id="soal-img-upload-status" class="small fw-semibold text-primary d-none"><span class="spinner-border spinner-border-sm me-1"></span>Mengupload...</span>
+                  </div>
+                  <div class="input-group input-group-sm mb-2">
+                    <input type="file" id="soal-file-img" class="form-control" accept="image/*" onchange="uploadImageSoal()" />
+                  </div>
+                  <div class="input-group input-group-sm mb-2">
+                    <input type="text" id="soal-url-gambar" class="form-control bg-white" placeholder="Otomatis terisi saat pilih file, atau paste URL / kode <svg>...</svg>..." oninput="onManualUrlOrSvgInput()" />
+                    <button type="button" id="btn-delete-soal-img" class="btn btn-outline-danger d-none" onclick="deleteImageSoal()" title="Hapus gambar dari Drive & Database">
+                      <i class="bi bi-trash"></i> Hapus Gambar
+                    </button>
+                  </div>
+                  <div id="soal-img-controls" class="d-none d-flex flex-wrap align-items-center gap-1 mb-2">
+                    <span class="small text-muted me-1">Ukuran:</span>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({width:'25%'})">25%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({width:'50%'})">50%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({width:'75%'})">75%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({width:'100%'})">100%</button>
+                    <span class="vr mx-1"></span>
+                    <span class="small text-muted me-1">Geser:</span>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({align:'left'})" title="Geser Kiri"><i class="bi bi-align-start"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({align:'center'})" title="Geser Tengah"><i class="bi bi-align-center"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({align:'right'})" title="Geser Kanan"><i class="bi bi-align-end"></i></button>
+                  </div>
+                  <div id="soal-img-preview-box" class="d-none">
+                    <img id="soal-img-preview" src="" class="img-fluid rounded" style="max-height:140px;" />
+                    <div id="soal-svg-preview" class="d-none"></div>
+                  </div>
+                </div>
+
                 <div class="mb-2">
                   <div class="d-flex justify-content-between align-items-center mb-1">
                     <label class="form-label small fw-semibold mb-0">Pertanyaan (Editor Word)</label>
@@ -1544,22 +1577,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   <!-- EDITOR CONTENTEDITABLE -->
                   <div id="soal-editor" contenteditable="true" class="form-control rounded-0 rounded-bottom" style="min-height: 140px; max-height: 220px; overflow-y: auto; font-size: 13.5px;" oninput="syncSoalEditor()"></div>
                   <textarea id="soal-pertanyaan" class="d-none"></textarea>
-                </div>
-
-                <div class="p-2 bg-light rounded border mb-3">
-                  <label class="form-label small fw-semibold mb-1">Gambar Soal (Upload ke Google Drive)</label>
-                  <div class="input-group input-group-sm mb-2">
-                    <input type="file" id="soal-file-img" class="form-control" accept="image/*" />
-                    <button type="button" id="btn-upload-img" class="btn btn-outline-primary" onclick="uploadImageSoal()">Upload ke Drive</button>
-                    <button type="button" class="btn btn-outline-success" onclick="insertUploadedImgToEditor()" title="Sisipkan ke dalam teks soal agar bisa digeser">Sisip ke Teks</button>
-                  </div>
-                  <div class="input-group input-group-sm mb-2">
-                    <input type="text" id="soal-url-gambar" class="form-control bg-white" placeholder="Link terkunci (otomatis terisi setelah upload)..." readonly />
-                    <button type="button" id="btn-delete-soal-img" class="btn btn-outline-danger d-none" onclick="deleteImageSoal()" title="Hapus gambar dari Drive & Database">
-                      <i class="bi bi-trash"></i> Hapus Gambar
-                    </button>
-                  </div>
-                  <img id="soal-img-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:120px;" />
                 </div>
 
                 <div id="soal-builder-area" class="mb-3" oninput="updateSoalPreview()" onchange="updateSoalPreview()"></div>
@@ -2387,9 +2404,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     async function fetchBankSoal() {
-      const idSesi = document.getElementById("soal-sesi-select").value || "BANK_UMUM";
+      const idSesi = document.getElementById("soal-sesi-select").value || "ALL";
       try {
-        const res = await callAPI("getBankSoal", { id_sesi: idSesi });
+        const res = await callAPI("getBankSoal", {
+          id_sesi: idSesi,
+          requester_username: guruUser ? guruUser.username : ""
+        });
         if (res.status === "ok") {
           currentSoalList = res.data || [];
           activeSoalFolder = "";
@@ -2476,19 +2496,31 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         return;
       }
 
-      // Kelompokkan ke dalam Folder Kartu
-      const folderCounts = {};
+      // Kelompokkan ke dalam Folder Kartu (termasuk watermark pembuat & status Publik/Privat)
+      const folderMeta = {};
       currentSoalList.forEach(s => {
         const f = extractSoalFolder(s);
-        folderCounts[f] = (folderCounts[f] || 0) + 1;
+        if (!folderMeta[f]) {
+          folderMeta[f] = {
+            count: 0,
+            owner: String(s.Pembuat_Guru || "").trim(),
+            ownerName: String(s.Pembuat_Nama || s.Pembuat_Guru || "").trim(),
+            vis: String(s.Visibilitas || "PRIVAT").toUpperCase()
+          };
+        }
+        folderMeta[f].count++;
+        if (String(s.Visibilitas || "").toUpperCase() === "PUBLIK") folderMeta[f].vis = "PUBLIK";
       });
-      const folders = Object.keys(folderCounts).sort();
-      if (activeSoalFolder && activeSoalFolder !== "ALL" && !folderCounts[activeSoalFolder]) activeSoalFolder = "";
+      const folders = Object.keys(folderMeta).sort();
+      if (activeSoalFolder && activeSoalFolder !== "ALL" && !folderMeta[activeSoalFolder]) activeSoalFolder = "";
+
+      const selectedSesi = document.getElementById("soal-sesi-select")?.value || "";
+      const myUname = guruUser ? String(guruUser.username || "").trim() : "";
 
       if (folderGrid) {
         folderGrid.innerHTML = `
-          <div class="col-6 col-md-3 col-xl-2">
-            <div class="modern-card p-2 px-3 d-flex align-items-center gap-2 ${activeSoalFolder === "ALL" ? "border-primary bg-primary-subtle" : ""}" style="cursor:pointer;" onclick="selectSoalFolder('ALL')">
+          <div class="col-6 col-md-4 col-xl-3">
+            <div class="modern-card p-2 px-3 h-100 d-flex align-items-center gap-2 ${activeSoalFolder === "ALL" ? "border-primary bg-primary-subtle" : ""}" style="cursor:pointer;" onclick="selectSoalFolder('ALL')">
               <i class="bi bi-collection-fill text-primary fs-5"></i>
               <div class="lh-sm text-truncate">
                 <div class="fw-bold small text-truncate">Semua Soal</div>
@@ -2496,16 +2528,41 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               </div>
             </div>
           </div>` +
-          folders.map(f => `
-            <div class="col-6 col-md-3 col-xl-2">
-              <div class="modern-card p-2 px-3 d-flex align-items-center gap-2 ${activeSoalFolder === f ? "border-primary bg-primary-subtle" : ""}" style="cursor:pointer;" onclick="selectSoalFolder('${escapeHtml(f)}')">
-                <i class="bi bi-folder-fill text-warning fs-5"></i>
-                <div class="lh-sm text-truncate">
-                  <div class="fw-bold small text-truncate">${escapeHtml(f)}</div>
-                  <div class="text-muted" style="font-size:11px;">${folderCounts[f]} Soal</div>
+          folders.map(f => {
+            const m = folderMeta[f];
+            const isMine = !m.owner || m.owner === myUname;
+            const isPublik = m.vis === "PUBLIK";
+            const canUseToSesi = selectedSesi && selectedSesi !== "ALL" && selectedSesi !== "BANK_UMUM";
+            return `
+            <div class="col-6 col-md-4 col-xl-3">
+              <div class="modern-card p-2 px-3 h-100 d-flex flex-column justify-content-between gap-2 ${activeSoalFolder === f ? "border-primary bg-primary-subtle" : ""}" style="cursor:pointer;" onclick="selectSoalFolder('${escapeHtml(f)}')">
+                <div class="d-flex align-items-start justify-content-between gap-2">
+                  <div class="d-flex align-items-center gap-2 text-truncate">
+                    <i class="bi bi-folder-fill text-warning fs-5"></i>
+                    <div class="lh-sm text-truncate">
+                      <div class="fw-bold small text-truncate">${escapeHtml(f)}</div>
+                      <div class="text-muted" style="font-size:11px;">${m.count} Soal${m.ownerName ? ` &bull; ${escapeHtml(m.ownerName)}` : ""}</div>
+                    </div>
+                  </div>
+                  <span class="badge ${isPublik ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border"}" style="font-size:10px;">
+                    <i class="bi ${isPublik ? "bi-globe2" : "bi-lock-fill"} me-1"></i>${isPublik ? "Publik" : "Privat"}
+                  </span>
+                </div>
+                <div class="d-flex gap-1 pt-1 border-top" onclick="event.stopPropagation()">
+                  ${isMine ? `
+                    <button type="button" class="btn btn-xs btn-outline-${isPublik ? "secondary" : "success"} py-0 px-2 flex-grow-1" style="font-size:11px;"
+                      onclick="toggleFolderVisibility('${escapeHtml(f)}', '${isPublik ? "PRIVAT" : "PUBLIK"}')">
+                      <i class="bi ${isPublik ? "bi-lock" : "bi-globe2"} me-1"></i>${isPublik ? "Jadikan Privat" : "Jadikan Publik"}
+                    </button>` : `<span class="small text-muted flex-grow-1" style="font-size:10.5px;">Dari guru lain (Publik)</span>`}
+                  ${canUseToSesi ? `
+                    <button type="button" class="btn btn-xs btn-primary py-0 px-2" style="font-size:11px;"
+                      onclick="useFolderInSesi('${escapeHtml(f)}', '${escapeHtml(m.owner)}')" title="Salin soal folder ini ke sesi ujian aktif">
+                      <i class="bi bi-plus-lg"></i> Pakai di Sesi
+                    </button>` : ""}
                 </div>
               </div>
-            </div>`).join("");
+            </div>`;
+          }).join("");
       }
 
       if (!activeSoalFolder) {
@@ -2539,17 +2596,22 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         document.getElementById("btn-soal-next").disabled = soalCurrentPage >= totalPages;
       }
 
-      container.innerHTML = pagedSoal.map(s => `
+      container.innerHTML = pagedSoal.map(s => {
+        const owner = String(s.Pembuat_Guru || "").trim();
+        const isMine = !owner || owner === myUname;
+        const ownerLabel = s.Pembuat_Nama || owner || "";
+        return `
         <div class="soal-card">
           <div class="soal-card-main" role="button" tabindex="0" aria-expanded="false"
                onclick="toggleSoalCard(this)"
                onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();toggleSoalCard(this);}">
-            <input type="checkbox" class="form-check-input chk-soal-item m-0" value="${escapeHtml(s.ID_Soal)}" onclick="event.stopPropagation()" onchange="updateBulkDeleteBtn()" title="Pilih soal" />
+            ${isMine ? `<input type="checkbox" class="form-check-input chk-soal-item m-0" value="${escapeHtml(s.ID_Soal)}" onclick="event.stopPropagation()" onchange="updateBulkDeleteBtn()" title="Pilih soal" />` : `<span style="width:16px;"></span>`}
             <span class="soal-num">${escapeHtml(s.Nomor)}</span>
             <div class="soal-card-body">
               <div class="soal-card-meta">
                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">${escapeHtml(extractSoalFolder(s))}-${escapeHtml(s.Nomor)}</span>
                 ${s.Elemen_Bab ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle">${escapeHtml(s.Elemen_Bab)}</span>` : ""}
+                ${ownerLabel ? `<span class="badge bg-light text-secondary border" title="Watermark Guru Pembuat"><i class="bi bi-person-badge me-1"></i>${escapeHtml(ownerLabel)}</span>` : ""}
                 <span class="soal-type">${escapeHtml(s.Tipe_Soal)}</span>
                 <span class="soal-flag"><i class="bi bi-award"></i>Bobot ${escapeHtml(s.Bobot)}</span>
                 ${s.URL_Gambar ? `<span class="soal-flag"><i class="bi bi-image"></i>Ada gambar</span>` : ""}
@@ -2557,14 +2619,53 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <div class="soal-preview">${escapeHtml(trimSoalText(s.Pertanyaan_HTML, 140))}</div>
             </div>
             <div class="soal-card-actions" onclick="event.stopPropagation()">
-              <button class="btn btn-sm btn-outline-primary" onclick='openSoalModal(${JSON.stringify(s).replace(/'/g, "&#39;")})' title="Edit soal"><i class="bi bi-pencil"></i></button>
-              <button class="btn btn-sm btn-outline-danger" onclick="deleteSoal('${escapeHtml(s.ID_Soal)}')" title="Hapus soal"><i class="bi bi-trash"></i></button>
+              ${isMine ? `
+                <button class="btn btn-sm btn-outline-primary" onclick='openSoalModal(${JSON.stringify(s).replace(/'/g, "&#39;")})' title="Edit soal"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteSoal('${escapeHtml(s.ID_Soal)}')" title="Hapus soal"><i class="bi bi-trash"></i></button>
+              ` : `<span class="badge bg-info-subtle text-info-emphasis me-1" style="font-size:10px;">Read-Only</span>`}
               <span class="soal-chevron"><i class="bi bi-chevron-down"></i></span>
             </div>
           </div>
           <div class="soal-detail d-none">${buildSoalDetailHTML(s)}</div>
-        </div>
-      `).join("");
+        </div>`;
+      }).join("");
+    }
+
+    function toggleFolderVisibility(folderName, newVis) {
+      const myUname = guruUser ? guruUser.username : "";
+      currentSoalList.forEach(s => {
+        if (extractSoalFolder(s) === folderName && (!s.Pembuat_Guru || s.Pembuat_Guru === myUname)) {
+          s.Visibilitas = newVis;
+        }
+      });
+      renderSoalTable();
+      showToast(`Folder "${folderName}" diubah ke ${newVis}. Menyinkronkan...`, "info");
+      callAPI("setFolderVisibility", {
+        folder_name: folderName,
+        visibilitas: newVis,
+        requester_username: myUname
+      }, { silent: true }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+      }).catch(err => showToast("Gagal mengubah visibilitas folder: " + err.message, "danger"));
+    }
+
+    async function useFolderInSesi(folderName, ownerUname) {
+      const targetSesi = document.getElementById("soal-sesi-select").value;
+      if (!targetSesi || targetSesi === "ALL" || targetSesi === "BANK_UMUM") {
+        return showToast("Pilih Sesi Ujian tujuan terlebih dahulu di dropdown atas!", "warning");
+      }
+      if (!confirm(`Masukkan semua soal dari folder "${folderName}" ke sesi ujian yang dipilih?`)) return;
+      try {
+        const res = await callAPI("copyFolderToSesi", {
+          folder_name: folderName,
+          owner_username: ownerUname || "",
+          target_id_sesi: targetSesi,
+          requester_username: guruUser ? guruUser.username : ""
+        });
+        if (res.status !== "ok") throw new Error(res.message);
+        showToast(res.message, "success");
+        fetchBankSoal();
+      } catch (err) { showToast(err.message, "danger"); }
     }
 
     function toggleSoalCard(mainEl) {
@@ -2699,14 +2800,19 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("soal-folder").value = defaultFolder;
       document.getElementById("soal-nomor").value = soal ? soal.Nomor : (defaultFolder ? getNextFolderNumber(defaultFolder) : 1);
       updateSoalKodeBadge();
-      const htmlVal = rawHtml.replace(/<!--FOLDER:.*?-->/g, "");
+      const styleM = rawHtml.match(/<!--IMG_STYLE:(.*?)-->/);
+      if (styleM && styleM[1]) {
+        const [w, al] = styleM[1].split("|");
+        mainImgStyle = { width: w || "100%", align: al || "center" };
+      } else {
+        mainImgStyle = { width: "100%", align: "center" };
+      }
+      const htmlVal = rawHtml.replace(/<!--FOLDER:.*?-->/g, "").replace(/<!--IMG_STYLE:.*?-->/g, "");
       document.getElementById("soal-pertanyaan").value = htmlVal;
       document.getElementById("soal-editor").innerHTML = htmlVal;
       document.getElementById("soal-pembahasan").value = soal ? (soal.Pembahasan_HTML || "") : "";
       document.getElementById("soal-url-gambar").value = soal ? (soal.URL_Gambar || "") : "";
-      const prev = document.getElementById("soal-img-preview");
-      if (soal && soal.URL_Gambar) { prev.src = soal.URL_Gambar; prev.classList.remove("d-none"); }
-      else prev.classList.add("d-none");
+      renderMainImgPreviewBox();
       updateSoalPreview();
       syncSoalImageLockState();
 
@@ -2823,6 +2929,59 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       execSoalCmd("insertText", ` $${latex}$ `);
     }
 
+    let mainImgStyle = { width: "100%", align: "center" };
+
+    function getMainImgAlignCss(align) {
+      if (align === "left") return "display:block; margin:6px auto 6px 0;";
+      if (align === "right") return "display:block; margin:6px 0 6px auto;";
+      return "display:block; margin:6px auto;";
+    }
+
+    function setMainImgStyle(patch) {
+      mainImgStyle = { ...mainImgStyle, ...patch };
+      renderMainImgPreviewBox();
+      updateSoalPreview();
+    }
+
+    function renderMainImgPreviewBox() {
+      const val = document.getElementById("soal-url-gambar").value.trim();
+      const box = document.getElementById("soal-img-preview-box");
+      const ctrl = document.getElementById("soal-img-controls");
+      const img = document.getElementById("soal-img-preview");
+      const svgBox = document.getElementById("soal-svg-preview");
+      if (!box || !img || !svgBox) return;
+
+      if (!val) {
+        box.classList.add("d-none");
+        if (ctrl) ctrl.classList.add("d-none");
+        img.src = "";
+        svgBox.innerHTML = "";
+        return;
+      }
+
+      box.classList.remove("d-none");
+      if (ctrl) ctrl.classList.remove("d-none");
+      const styleStr = `width:${mainImgStyle.width}; max-width:100%; height:auto; ${getMainImgAlignCss(mainImgStyle.align)}`;
+
+      if (val.toLowerCase().startsWith("<svg")) {
+        img.classList.add("d-none");
+        svgBox.classList.remove("d-none");
+        svgBox.innerHTML = `<div style="${styleStr}">${val}</div>`;
+      } else {
+        svgBox.classList.add("d-none");
+        svgBox.innerHTML = "";
+        img.classList.remove("d-none");
+        img.src = val;
+        img.setAttribute("style", styleStr + " max-height:220px; object-fit:contain;");
+      }
+    }
+
+    function onManualUrlOrSvgInput() {
+      renderMainImgPreviewBox();
+      updateSoalPreview();
+      syncSoalImageLockState();
+    }
+
     function updateSoalPreview() {
       const prevEl = document.getElementById("soal-live-preview");
       if (!prevEl) return;
@@ -2830,7 +2989,17 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const badge = document.getElementById("preview-tipe-badge");
       if (badge) badge.textContent = tipe;
       const html = document.getElementById("soal-editor").innerHTML;
-      const imgUrl = document.getElementById("soal-url-gambar").value.trim();
+      const imgVal = document.getElementById("soal-url-gambar").value.trim();
+
+      let mediaHtml = "";
+      if (imgVal) {
+        const styleStr = `width:${mainImgStyle.width}; max-width:100%; height:auto; ${getMainImgAlignCss(mainImgStyle.align)}`;
+        if (imgVal.toLowerCase().startsWith("<svg")) {
+          mediaHtml = `<div class="mb-2" style="${styleStr}">${imgVal}</div>`;
+        } else {
+          mediaHtml = `<div class="mb-2"><img src="${escapeHtml(imgVal)}" class="img-fluid rounded" style="${styleStr}" /></div>`;
+        }
+      }
 
       let opsiHtml = "";
       if (tipe === "PG" || tipe === "PGK") {
@@ -2851,7 +3020,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       }
 
       prevEl.innerHTML =
-        (imgUrl ? `<div class="text-center mb-2"><img src="${escapeHtml(imgUrl)}" class="img-fluid rounded" style="max-height:160px;"/></div>` : "") +
+        mediaHtml +
         (html || `<div class="text-muted fst-italic">Ketik pertanyaan di sebelah kiri untuk melihat pratinjau...</div>`) +
         opsiHtml;
       renderMath(prevEl);
@@ -2938,34 +3107,40 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     function syncSoalImageLockState() {
-      const hasUrl = Boolean(document.getElementById("soal-url-gambar").value.trim());
+      const urlInp = document.getElementById("soal-url-gambar");
+      const hasUrl = Boolean(urlInp && urlInp.value.trim());
       const fi = document.getElementById("soal-file-img");
-      const btnUp = document.getElementById("btn-upload-img");
       const btnDel = document.getElementById("btn-delete-soal-img");
       if (fi) fi.disabled = hasUrl;
-      if (btnUp) btnUp.disabled = hasUrl;
+      if (urlInp) urlInp.readOnly = hasUrl;
       if (btnDel) btnDel.classList.toggle("d-none", !hasUrl);
     }
 
     async function uploadImageSoal() {
       const fi = document.getElementById("soal-file-img");
-      if (!fi.files.length) return showToast("Pilih file gambar terlebih dahulu.", "warning");
-      const file = fi.files[0]; const btn = document.getElementById("btn-upload-img");
-      btn.disabled = true; btn.textContent = "Mengupload...";
+      if (!fi.files.length) return;
+      const file = fi.files[0];
+      const st = document.getElementById("soal-img-upload-status");
+      if (st) st.classList.remove("d-none");
+      fi.disabled = true;
       const reader = new FileReader();
       reader.onload = async () => {
         try {
-          const res = await callAPI("uploadGambarSoal", { image_base64: reader.result, mime_type: file.type });
+          const res = await callAPI("uploadGambarSoal", { image_base64: reader.result, mime_type: file.type }, { silent: true });
           if (res.status !== "ok") throw new Error(res.message);
           document.getElementById("soal-url-gambar").value = res.url;
-          const prev = document.getElementById("soal-img-preview"); prev.src = res.url; prev.classList.remove("d-none");
           fi.value = "";
+          renderMainImgPreviewBox();
           updateSoalPreview();
-      syncSoalImageLockState();
           syncSoalImageLockState();
-          showToast("Gambar berhasil diupload ke Google Drive!", "success");
-        } catch (err) { showToast("Gagal upload: " + err.message, "danger"); }
-        finally { btn.textContent = "Upload ke Drive"; syncSoalImageLockState(); }
+          showToast("Gambar otomatis terupload ke Google Drive!", "success");
+        } catch (err) {
+          fi.value = "";
+          showToast("Gagal upload: " + err.message, "danger");
+        } finally {
+          if (st) st.classList.add("d-none");
+          syncSoalImageLockState();
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -2973,19 +3148,18 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     async function deleteImageSoal() {
       const url = document.getElementById("soal-url-gambar").value.trim();
       if (!url) return;
-      if (!confirm("Hapus gambar soal ini dari Google Drive dan database?")) return;
+      if (!confirm("Hapus gambar soal ini?")) return;
       const idSoal = document.getElementById("soal-id").value;
       document.getElementById("soal-url-gambar").value = "";
-      const prev = document.getElementById("soal-img-preview");
-      prev.src = ""; prev.classList.add("d-none");
+      renderMainImgPreviewBox();
       updateSoalPreview();
       syncSoalImageLockState();
-      syncSoalImageLockState();
+      if (url.toLowerCase().startsWith("<svg")) return;
       showToast("Gambar dihapus. Menyinkronkan di latar belakang...", "info");
-      callAPI("deleteGambarSoal", { url, id_soal: idSoal }).then(res => {
+      callAPI("deleteGambarSoal", { url, id_soal: idSoal }, { silent: true }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
         if (idSoal) {
-          const item = soalList.find(s => String(s.ID_Soal) === String(idSoal));
+          const item = currentSoalList.find(s => String(s.ID_Soal) === String(idSoal));
           if (item) item.URL_Gambar = "";
         }
       }).catch(err => showToast("Gagal hapus gambar di server: " + err.message, "danger"));
@@ -3033,12 +3207,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           Tipe_Soal: tipe,
           Pertanyaan_HTML: (document.getElementById("soal-folder").value.trim()
             ? `<!--FOLDER:${normalizeFolderName(document.getElementById("soal-folder").value)}-->`
-            : "") + document.getElementById("soal-pertanyaan").value,
+            : "") + `<!--IMG_STYLE:${mainImgStyle.width}|${mainImgStyle.align}-->` + document.getElementById("soal-pertanyaan").value,
           URL_Gambar: document.getElementById("soal-url-gambar").value.trim(),
           Opsi_JSON: opsiJson, Kunci_Jawaban_JSON: kunciJson,
           Bobot: Number(document.getElementById("soal-bobot").value),
           Elemen_Bab: document.getElementById("soal-elemen").value.trim(),
-          Pembahasan_HTML: document.getElementById("soal-pembahasan").value
+          Pembahasan_HTML: document.getElementById("soal-pembahasan").value,
+          Pembuat_Guru: guruUser ? guruUser.username : ""
         });
         if (res.status !== "ok") throw new Error(res.message);
         bootstrap.Modal.getInstance(document.getElementById("modalSoal")).hide();
@@ -3811,7 +3986,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (!soalList.length) return showToast("Tidak ada baris soal yang valid.", "warning");
       const btn = document.getElementById("btn-import-soal"); btn.disabled = true;
       try {
-        const res = await callAPI("importSoalBatch", { id_sesi: idSesi, soal_list: soalList });
+        const res = await callAPI("importSoalBatch", { id_sesi: idSesi, soal_list: soalList, pembuat_guru: guruUser ? guruUser.username : "" });
         if (res.status !== "ok") throw new Error(res.message);
         bootstrap.Modal.getInstance(document.getElementById("modalImportSoal")).hide();
         showToast(res.message, "success"); fetchBankSoal();
@@ -3884,7 +4059,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       }));
       const btn = document.getElementById("btn-save-ai"); btn.disabled = true;
       try {
-        const res = await callAPI("importSoalBatch", { id_sesi: idSesi, soal_list: payload });
+        const res = await callAPI("importSoalBatch", { id_sesi: idSesi, soal_list: payload, pembuat_guru: guruUser ? guruUser.username : "" });
         if (res.status !== "ok") throw new Error(res.message);
         bootstrap.Modal.getInstance(document.getElementById("modalAISoal")).hide();
         showToast(res.message, "success"); fetchBankSoal();

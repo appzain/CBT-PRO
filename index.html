@@ -1623,15 +1623,47 @@
       currentIndex = index;
       const s = examState.soalList[index];
       document.getElementById("soal-nomor-badge").textContent = `Soal nomor ${index + 1}`;
+      const rawQHtml = s.pertanyaan_html || "";
+      const styleM = rawQHtml.match(/<!--IMG_STYLE:(.*?)-->/);
+      let imgW = "", imgAl = "center";
+      if (styleM && styleM[1]) {
+        const parts = styleM[1].split("|");
+        imgW = parts[0] || "";
+        imgAl = parts[1] || "center";
+      }
       const qEl = document.getElementById("soal-pertanyaan");
-      qEl.innerHTML = s.pertanyaan_html || "";
+      qEl.innerHTML = rawQHtml.replace(/<!--FOLDER:.*?-->/g, "").replace(/<!--IMG_STYLE:.*?-->/g, "");
       renderMath(qEl);
 
       const imgContainer = document.getElementById("soal-gambar-container");
+      const imgEl = document.getElementById("soal-gambar");
+      let svgEl = document.getElementById("soal-svg-inline");
+      if (!svgEl) {
+        svgEl = document.createElement("div");
+        svgEl.id = "soal-svg-inline";
+        imgContainer.appendChild(svgEl);
+      }
+      const alignCss = imgAl === "left" ? "display:block; margin:0 auto 8px 0;" : (imgAl === "right" ? "display:block; margin:0 0 8px auto;" : "display:block; margin:0 auto 8px;");
+      const sizeCss = imgW ? `width:${imgW}; max-width:100%; height:auto;` : "";
+
       if (s.url_gambar && s.url_gambar.trim() !== "") {
-        document.getElementById("soal-gambar").src = s.url_gambar;
+        const val = s.url_gambar.trim();
+        if (val.toLowerCase().startsWith("<svg")) {
+          imgEl.classList.add("d-none");
+          svgEl.classList.remove("d-none");
+          svgEl.innerHTML = `<div style="${sizeCss} ${alignCss}">${val}</div>`;
+        } else {
+          svgEl.classList.add("d-none");
+          svgEl.innerHTML = "";
+          imgEl.classList.remove("d-none");
+          imgEl.src = val;
+          imgEl.setAttribute("style", `${sizeCss} ${alignCss}`);
+        }
         imgContainer.classList.remove("d-none");
-      } else imgContainer.classList.add("d-none");
+      } else {
+        imgContainer.classList.add("d-none");
+        svgEl.innerHTML = "";
+      }
 
       document.getElementById("btn-ragu-circle").classList.toggle("ragu-active", Boolean(examState.ragu[s.id_soal]));
       document.getElementById("btn-prev").disabled = index === 0;
