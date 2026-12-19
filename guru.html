@@ -2653,6 +2653,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     <button type="button" class="btn btn-xs btn-outline-${isPublik ? "secondary" : "success"} py-0 px-2 flex-grow-1" style="font-size:11px;"
                       onclick="toggleFolderVisibility('${escapeHtml(f)}', '${isPublik ? "PRIVAT" : "PUBLIK"}')">
                       <i class="bi ${isPublik ? "bi-lock" : "bi-globe2"} me-1"></i>${isPublik ? "Jadikan Privat" : "Jadikan Publik"}
+                    </button>
+                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size:11px;"
+                      onclick="renameSoalFolderUI('${escapeHtml(f)}')" title="Edit Nama Folder">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" style="font-size:11px;"
+                      onclick="deleteSoalFolderUI('${escapeHtml(f)}')" title="Hapus Folder & Isinya">
+                      <i class="bi bi-trash"></i>
                     </button>` : `<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-truncate w-100 text-start" style="font-size:10.5px;"><i class="bi bi-person-badge-fill me-1"></i>Milik: ${escapeHtml(m.ownerName || m.owner)}</span>`}
                 </div>
               </div>
@@ -2742,6 +2750,59 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       }, { silent: true }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
       }).catch(err => showToast("Gagal mengubah visibilitas folder: " + err.message, "danger"));
+    }
+
+    function renameSoalFolderUI(oldFolder) {
+      const rawNew = prompt(`Ubah nama folder "${oldFolder}" menjadi:`, oldFolder);
+      if (rawNew === null) return;
+      const newFolder = normalizeFolderName(rawNew);
+      if (!newFolder || newFolder === oldFolder) return;
+
+      const myUname = guruUser ? guruUser.username : "";
+      currentSoalList.forEach(s => {
+        if (extractSoalFolder(s) === oldFolder && (!s.Pembuat_Guru || s.Pembuat_Guru === myUname)) {
+          let html = String(s.Pertanyaan_HTML || "");
+          if (/<!--FOLDER:.*?-->/.test(html)) html = html.replace(/<!--FOLDER:.*?-->/g, `<!--FOLDER:${newFolder}-->`);
+          else html = `<!--FOLDER:${newFolder}-->` + html;
+          s.Pertanyaan_HTML = html;
+        }
+      });
+      if (activeSoalFolder === oldFolder) activeSoalFolder = newFolder;
+      renderSoalTable();
+      showToast(`Folder diubah menjadi "${newFolder}". Menyinkronkan...`, "info");
+      callAPI("renameSoalFolder", {
+        old_folder: oldFolder,
+        new_folder: newFolder,
+        requester_username: myUname
+      }, { silent: true }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+        fetchSesiList();
+      }).catch(err => {
+        showToast("Gagal mengubah nama folder di server: " + err.message, "danger");
+        fetchBankSoal();
+      });
+    }
+
+    function deleteSoalFolderUI(folderName) {
+      const myUname = guruUser ? guruUser.username : "";
+      const count = currentSoalList.filter(s => extractSoalFolder(s) === folderName && (!s.Pembuat_Guru || s.Pembuat_Guru === myUname)).length;
+      if (!confirm(`Hapus folder "${folderName}" beserta ${count} soal di dalamnya?`)) return;
+
+      const prevList = [...currentSoalList];
+      currentSoalList = currentSoalList.filter(s => !(extractSoalFolder(s) === folderName && (!s.Pembuat_Guru || s.Pembuat_Guru === myUname)));
+      if (activeSoalFolder === folderName) activeSoalFolder = "";
+      renderSoalTable();
+      showToast(`Folder "${folderName}" dihapus. Menyinkronkan di latar belakang...`, "info");
+      callAPI("deleteSoalFolder", {
+        folder_name: folderName,
+        requester_username: myUname
+      }, { silent: true }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+      }).catch(err => {
+        currentSoalList = prevList;
+        renderSoalTable();
+        showToast("Gagal menghapus folder di server: " + err.message, "danger");
+      });
     }
 
     async function useFolderInSesi(folderName, ownerUname) {
