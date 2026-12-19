@@ -668,23 +668,14 @@
             <button type="submit" id="btn-login" class="login-btn-pill login-btn-primary">
               Login
             </button>
-            <button type="button" class="login-btn-pill login-btn-refresh" onclick="refreshLoginPage()">
-              Refresh
+            <button type="button" id="btn-login-install-app" data-pwa-install class="login-btn-pill login-btn-refresh d-none" onclick="triggerPWAInstall()">
+              <i class="bi bi-phone-fill me-1"></i>Instal App CBT
             </button>
           </div>
         </form>
 
-        <!-- NOTIF INSTAL APP CBT (OTOMATIS HILANG JIKA SUDAH TERINSTAL) -->
-        <div id="login-pwa-banner" data-pwa-install class="d-none mt-3 p-2 px-3 rounded-3 border border-primary-subtle bg-primary-subtle d-flex align-items-center justify-content-between gap-2">
-          <div class="small lh-sm text-primary-emphasis">
-            <div class="fw-bold"><i class="bi bi-phone-fill me-1"></i>Instal App CBT</div>
-            <div style="font-size:11px;">Pasang aplikasi agar lebih cepat &amp; layar penuh</div>
-          </div>
-          <button type="button" class="btn btn-sm btn-primary fw-semibold flex-shrink-0" onclick="triggerPWAInstall()">Instal</button>
-        </div>
-
         <div class="login-footer">
-          <div class="mb-1">Copyright &copy; <span id="login-year">2026</span> <strong>CBT PRO</strong></div>
+          <div class="mb-1" id="login-footer-copyright">Copyright &copy; <span id="login-year">2026</span> <strong>CBT PRO</strong></div>
           <div>
             <a href="guru.html" class="text-decoration-none text-muted me-2">Portal Guru</a> &bull;
             <a href="admin.html" class="text-decoration-none text-muted ms-2">Portal Admin</a>
@@ -1248,6 +1239,10 @@
     function applyLoginBranding(cfg) {
       if (cfg.LOGIN_TITLE) document.getElementById("login-title-text").textContent = cfg.LOGIN_TITLE;
       if (cfg.LOGIN_SUBTITLE) document.getElementById("login-subtitle-text").textContent = cfg.LOGIN_SUBTITLE;
+      if (cfg.FOOTER_COPYRIGHT) {
+        const fc = document.getElementById("login-footer-copyright");
+        if (fc) fc.textContent = cfg.FOOTER_COPYRIGHT;
+      }
       const rawLogo = (cfg._logoBase64 && cfg._logoBase64.startsWith("data:")) ? cfg._logoBase64 : cfg.LOGIN_LOGO_URL;
       if (rawLogo && String(rawLogo).trim() !== "") {
         let logoUrl = String(rawLogo).trim();

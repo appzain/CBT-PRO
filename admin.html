@@ -771,6 +771,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   <label class="form-label">Teks Subjudul Area Login</label>
                   <input type="text" id="ui-login-subtitle" class="form-control" placeholder="Tes Kemampuan Akademik Berbasis Komputer" />
                 </div>
+                <div class="mb-3">
+                  <label class="form-label">Teks Copyright Footer</label>
+                  <input type="text" id="ui-footer-copyright" class="form-control" placeholder="Copyright © 2026 CBT PRO" />
+                </div>
                 <div class="form-section-title">Logo Depan</div>
                 <div class="upload-box mb-3">
                   <label class="form-label">Auto Upload ke Drive / Paste URL atau &lt;svg&gt; (Maks. 500 KB)</label>
@@ -1347,6 +1351,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           document.getElementById("ui-nama-sekolah").value = c.NAMA_SEKOLAH || "";
           document.getElementById("ui-login-title").value = c.LOGIN_TITLE || "";
           document.getElementById("ui-login-subtitle").value = c.LOGIN_SUBTITLE || "";
+          document.getElementById("ui-footer-copyright").value = c.FOOTER_COPYRIGHT || "";
           document.getElementById("ui-login-logo").value = c.LOGIN_LOGO_URL || "";
           renderLoginLogoPreview();
           syncLoginLogoLockState();
@@ -1465,6 +1470,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             NAMA_SEKOLAH: document.getElementById("ui-nama-sekolah").value.trim(),
             LOGIN_TITLE: document.getElementById("ui-login-title").value.trim(),
             LOGIN_SUBTITLE: document.getElementById("ui-login-subtitle").value.trim(),
+            FOOTER_COPYRIGHT: document.getElementById("ui-footer-copyright").value.trim(),
             LOGIN_LOGO_URL: document.getElementById("ui-login-logo").value.trim()
           }
         });

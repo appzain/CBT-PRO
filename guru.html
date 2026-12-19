@@ -2421,15 +2421,15 @@
             <span class="nav-label">Data Siswa</span>
           </button>
           <div class="nav-section">Pemantauan</div>
-          <button type="button" class="sidebar-link" data-section="sec-monitoring"
-            onclick="switchSection('sec-monitoring', 'Hasil Ujian', this); loadMonitoringTab();">
-            <i class="bi bi-activity"></i>
-            <span class="nav-label">Hasil Ujian</span>
-          </button>
           <button type="button" class="sidebar-link" data-section="sec-online"
             onclick="switchSection('sec-online', 'Monitoring Online (Live 1 Menit)', this); loadOnlineMonitoringTab();">
             <i class="bi bi-broadcast-pin"></i>
             <span class="nav-label">Monitoring Online</span>
+          </button>
+          <button type="button" class="sidebar-link" data-section="sec-monitoring"
+            onclick="switchSection('sec-monitoring', 'Hasil Ujian', this); loadMonitoringTab();">
+            <i class="bi bi-activity"></i>
+            <span class="nav-label">Hasil Ujian</span>
           </button>
           <button type="button" class="sidebar-link" data-section="sec-aktivitas"
             onclick="switchSection('sec-aktivitas', 'Aktivitas Siswa', this); loadAktivitasTab();">
@@ -6730,7 +6730,10 @@
     function getFilteredSiswaGuru() {
       const q = (document.getElementById("search-siswa-guru")?.value || "").trim().toLowerCase();
       const kls = document.getElementById("filter-kelas-siswa")?.value || "ALL";
+      const gUname = String(guruUser && guruUser.username ? guruUser.username : "").trim().toLowerCase();
       return siswaGuruList.filter(u => {
+        const owner = String(u.Pembuat_Guru || "").trim().toLowerCase();
+        if (gUname && owner && owner !== gUname) return false;
         const matchKls = kls === "ALL" || String(u.Kelas || "").trim() === kls;
         const matchQ = !q || String(u.Username).toLowerCase().includes(q) || String(u.Nama).toLowerCase().includes(q) || String(u.Kelas).toLowerCase().includes(q);
         return matchKls && matchQ;
@@ -6760,6 +6763,12 @@
 
     const MAX_SISWA_GURU = 35;
 
+    function getMySiswaList() {
+      const gUname = String(guruUser && guruUser.username ? guruUser.username : "").trim().toLowerCase();
+      if (!gUname) return siswaGuruList || [];
+      return (siswaGuruList || []).filter(u => String(u.Pembuat_Guru || "").trim().toLowerCase() === gUname);
+    }
+
     function populateSiswaKelasDropdown(selected = "") {
       const sel = document.getElementById("sg-kelas");
       if (!sel) return;
@@ -6773,8 +6782,9 @@
     }
 
     function openSiswaModal(u = null) {
-      if (!u && siswaGuruList.length >= MAX_SISWA_GURU) {
-        return showToast(`Batas maksimal ${MAX_SISWA_GURU} siswa untuk guru sudah tercapai.`, "warning");
+      const myCount = getMySiswaList().length;
+      if (!u && myCount >= MAX_SISWA_GURU) {
+        return showToast(`Batas maksimal ${MAX_SISWA_GURU} siswa per guru sudah tercapai (saat ini: ${myCount} siswa).`, "warning");
       }
       document.getElementById("modal-siswa-title").textContent = u ? "Edit Siswa" : "Tambah Siswa Baru";
       document.getElementById("sg-id").value = u ? u.ID : "";
@@ -6796,8 +6806,9 @@
         alert(msg);
         return showToast(msg, "warning");
       }
-      if (!editId && siswaGuruList.length >= MAX_SISWA_GURU) {
-        return showToast(`Batas maksimal ${MAX_SISWA_GURU} siswa sudah tercapai.`, "warning");
+      const myCount = getMySiswaList().length;
+      if (!editId && myCount >= MAX_SISWA_GURU) {
+        return showToast(`Batas maksimal ${MAX_SISWA_GURU} siswa per guru sudah tercapai (saat ini: ${myCount} siswa).`, "warning");
       }
       const btn = document.getElementById("btn-save-sg"); btn.disabled = true;
       try {
@@ -6807,7 +6818,8 @@
           Password: document.getElementById("sg-password").value.trim(),
           Nama: document.getElementById("sg-nama").value.trim(),
           Role: "siswa",
-          Kelas: document.getElementById("sg-kelas").value.trim()
+          Kelas: document.getElementById("sg-kelas").value.trim(),
+          Pembuat_Guru: guruUser ? guruUser.username : ""
         });
         if (res.status !== "ok") throw new Error(res.message);
         bootstrap.Modal.getInstance(document.getElementById("modalSiswaGuru")).hide();
@@ -6971,13 +6983,15 @@
         return showToast(msg, "warning");
       }
 
-      if (siswaGuruList.length + users.length > MAX_SISWA_GURU) {
-        const sisa = Math.max(0, MAX_SISWA_GURU - siswaGuruList.length);
-        return showToast(`Maksimal ${MAX_SISWA_GURU} siswa! Saat ini sudah ${siswaGuruList.length} siswa (sisa kuota: ${sisa} siswa).`, "warning");
+      const myCount = getMySiswaList().length;
+      if (myCount + users.length > MAX_SISWA_GURU) {
+        const sisa = Math.max(0, MAX_SISWA_GURU - myCount);
+        return showToast(`Maksimal ${MAX_SISWA_GURU} siswa per guru! Saat ini Anda sudah punya ${myCount} siswa (sisa kuota: ${sisa} siswa).`, "warning");
       }
       const btn = document.getElementById("btn-import-sg"); btn.disabled = true;
       try {
-        const res = await callAPI("importUsers", { users });
+        const gUname = guruUser ? guruUser.username : "";
+        const res = await callAPI("importUsers", { users, pembuat_guru: gUname });
         if (res.status !== "ok") throw new Error(res.message);
         bootstrap.Modal.getInstance(document.getElementById("modalImportSiswaGuru")).hide();
         showToast(res.message, "success"); fetchSiswaGuru();

@@ -21,7 +21,7 @@ const SHEETS = {
 };
 
 const HEADERS = {
-  Users: ['ID', 'Username', 'Password', 'Nama', 'Role', 'Kelas', 'Status_Login', 'Session_Token'],
+  Users: ['ID', 'Username', 'Password', 'Nama', 'Role', 'Kelas', 'Status_Login', 'Session_Token', 'Pembuat_Guru'],
   Bank_Soal: ['ID_Soal', 'ID_Sesi', 'Nomor', 'Tipe_Soal', 'Pertanyaan_HTML', 'URL_Gambar', 'Opsi_JSON', 'Kunci_Jawaban_JSON', 'Bobot', 'Pembahasan_HTML', 'Elemen_Bab', 'Pembuat_Guru', 'Visibilitas'],
   Sesi_Ujian: ['ID_Sesi', 'Nama_Ujian', 'Mapel', 'Token', 'Durasi_Menit', 'Waktu_Mulai', 'Waktu_Selesai', 'Status', 'Interval_Capture_Detik', 'Acak_Soal', 'Acak_Opsi', 'Pembuat_Guru', 'Target_Kelas', 'Max_Percobaan', 'Password_Pembahasan', 'Max_Pelanggaran', 'Folder_Soal', 'Wajib_Token'],
   Jawaban_Siswa: ['ID_Log', 'ID_Sesi', 'Username', 'Nama_Siswa', 'Jawaban_JSON', 'Nilai_Otomatis', 'Status_Ujian', 'Waktu_Mulai', 'Waktu_Selesai', 'Sisa_Waktu'],
@@ -422,6 +422,7 @@ function getPublicConfigMap() {
     LOGIN_LOGO_URL: full.LOGIN_LOGO_URL || '',
     LOGIN_TITLE: full.LOGIN_TITLE || 'CBT TKA PRO',
     LOGIN_SUBTITLE: full.LOGIN_SUBTITLE || 'Tes Kemampuan Akademik Berbasis Komputer',
+    FOOTER_COPYRIGHT: full.FOOTER_COPYRIGHT || 'Copyright © 2026 CBT PRO',
     PWA_ICON_URL: full.PWA_ICON_URL || '',
     DRIVE_FOLDER_SOAL_ID: full.DRIVE_FOLDER_SOAL_ID || '',
     DRIVE_FOLDER_CAPTURE_ID: full.DRIVE_FOLDER_CAPTURE_ID || '',
@@ -1683,6 +1684,23 @@ function saveUser(data) {
     return { status: 'error', message: 'Username "' + uname + '" sudah ada dalam database, silakan ganti dengan yang lain.' };
   }
 
+  if (sheet.getLastColumn() < 9) {
+    sheet.getRange(1, 9).setValue('Pembuat_Guru');
+  }
+  const pembuatGuru = String(data.Pembuat_Guru || '').trim();
+  if (!isEdit && pembuatGuru && String(data.Role || 'siswa').toLowerCase() === 'siswa') {
+    const guruCount = rows.filter(r =>
+      String(r.Role || '').toLowerCase() === 'siswa' &&
+      String(r.Pembuat_Guru || '').trim().toLowerCase() === pembuatGuru.toLowerCase()
+    ).length;
+    if (guruCount >= 35) {
+      return { status: 'error', message: 'Batas maksimal 35 siswa per guru sudah tercapai.' };
+    }
+  }
+
+  const existing = isEdit ? rows.find(r => String(r.ID) === String(id)) : null;
+  if (isEdit && !existing) return { status: 'error', message: 'User tidak ditemukan.' };
+
   const rowValues = [
     id,
     String(data.Username || '').trim(),
@@ -1690,13 +1708,12 @@ function saveUser(data) {
     String(data.Nama || '').trim(),
     String(data.Role || 'siswa').toLowerCase(),
     String(data.Kelas || '-').trim(),
-    data.Status_Login || 'LOGOUT',
-    data.Session_Token || ''
+    data.Status_Login || (existing ? existing.Status_Login : 'LOGOUT'),
+    data.Session_Token !== undefined ? data.Session_Token : (existing ? existing.Session_Token : ''),
+    pembuatGuru || (existing ? (existing.Pembuat_Guru || '') : '')
   ];
 
   if (isEdit) {
-    const existing = rows.find(r => String(r.ID) === String(id));
-    if (!existing) return { status: 'error', message: 'User tidak ditemukan.' };
     sheet.getRange(existing._rowIndex, 1, 1, rowValues.length).setValues([rowValues]);
   } else {
     sheet.appendRow(rowValues);
@@ -1719,7 +1736,21 @@ function importUsers(data) {
   if (!list.length) return { status: 'error', message: 'Data import kosong.' };
 
   const sheet = getSheet(SHEETS.USERS);
-  const existingUsernames = new Set(sheetToObjects(sheet).map(u => String(u.Username || '').trim().toLowerCase()));
+  if (sheet.getLastColumn() < 9) {
+    sheet.getRange(1, 9).setValue('Pembuat_Guru');
+  }
+  const allRows = sheetToObjects(sheet);
+  const existingUsernames = new Set(allRows.map(u => String(u.Username || '').trim().toLowerCase()));
+  const batchGuru = String(data.pembuat_guru || '').trim();
+  if (batchGuru) {
+    const curGuruCount = allRows.filter(r =>
+      String(r.Role || '').toLowerCase() === 'siswa' &&
+      String(r.Pembuat_Guru || '').trim().toLowerCase() === batchGuru.toLowerCase()
+    ).length;
+    if (curGuruCount + list.length > 35) {
+      return { status: 'error', message: 'Batas maksimal 35 siswa per guru! Sisa kuota Anda: ' + Math.max(0, 35 - curGuruCount) + ' siswa.' };
+    }
+  }
   const seenInBatch = new Set();
   const dupNames = [];
   const toAppend = [];
@@ -1741,7 +1772,8 @@ function importUsers(data) {
       String(u.Role || 'siswa').toLowerCase(),
       String(u.Kelas || '-').trim(),
       'LOGOUT',
-      ''
+      '',
+      String(u.Pembuat_Guru || batchGuru || '').trim()
     ]);
   });
 
@@ -1753,10 +1785,10 @@ function importUsers(data) {
   }
 
   if (toAppend.length > 0) {
-    sheet.getRange(sheet.getLastRow() + 1, 1, toAppend.length, 8).setValues(toAppend);
+    sheet.getRange(sheet.getLastRow() + 1, 1, toAppend.length, 9).setValues(toAppend);
   }
 
-  return { status: 'ok', message: toAppend.length + ' user berhasil diimport (duplikat dilewati).' };
+  return { status: 'ok', message: toAppend.length + ' user berhasil diimport.' };
 }
 
 function changePassword(data) {
