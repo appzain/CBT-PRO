@@ -861,7 +861,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div class="small text-muted">
-              <strong>Nomor</strong> tetap (1, 2, 3...). Klik sel lalu ketik atau <strong>Paste dari Excel (Ctrl+V)</strong> per kolom atau sekaligus (<code>Username | Password | Nama Lengkap | Role | Kelas</code>).
+              <strong>Nomor</strong> tetap (1, 2, 3...). Klik sel lalu ketik atau <strong>Paste dari Excel (Ctrl+V)</strong> per kolom atau sekaligus (<code>Username | Password | Nama Lengkap | Kelas | Role</code>).
             </div>
             <div class="d-flex flex-wrap gap-2 align-items-center">
               <select id="admin-excel-bulk-role" class="form-select form-select-sm w-auto" onchange="setBulkAdminExcelRole(this.value)" title="Ubah Role semua baris">
@@ -883,8 +883,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   <th style="width:170px;">Username</th>
                   <th style="width:150px;">Password</th>
                   <th>Nama Lengkap</th>
-                  <th style="width:120px;">Role</th>
                   <th style="width:130px;">Kelas</th>
+                  <th style="width:120px;">Role</th>
                   <th style="width:40px;"></th>
                 </tr>
               </thead>
@@ -1170,14 +1170,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <td><input type="text" class="form-control form-control-sm border-0 font-monospace ax-uname" value="${escapeHtml(uname)}" placeholder="Username..." oninput="updateAdminExcelCount()" onpaste="handleAdminExcelPaste(event, 'uname')" /></td>
           <td><input type="text" class="form-control form-control-sm border-0 font-monospace ax-pass" value="${escapeHtml(pass)}" placeholder="Password" onpaste="handleAdminExcelPaste(event, 'pass')" /></td>
           <td><input type="text" class="form-control form-control-sm border-0 ax-nama" value="${escapeHtml(nama)}" placeholder="Nama lengkap..." oninput="updateAdminExcelCount()" onpaste="handleAdminExcelPaste(event, 'nama')" /></td>
+          <td><input type="text" class="form-control form-control-sm border-0 ax-kelas" value="${escapeHtml(kelas)}" placeholder="Kelas / -" onpaste="handleAdminExcelPaste(event, 'kelas')" /></td>
           <td>
-            <select class="form-select form-select-sm border-0 ax-role">
+            <select class="form-select form-select-sm border-0 ax-role" onpaste="handleAdminExcelPaste(event, 'role')">
               <option value="siswa" ${role === "siswa" ? "selected" : ""}>siswa</option>
               <option value="guru" ${role === "guru" ? "selected" : ""}>guru</option>
               <option value="admin" ${role === "admin" ? "selected" : ""}>admin</option>
             </select>
           </td>
-          <td><input type="text" class="form-control form-control-sm border-0 ax-kelas" value="${escapeHtml(kelas)}" placeholder="Kelas / -" onpaste="handleAdminExcelPaste(event, 'kelas')" /></td>
           <td class="text-center"><button type="button" class="btn btn-xs btn-link text-danger p-0" onclick="this.closest('tr').remove(); renumberAdminExcelRows(); updateAdminExcelCount();"><i class="bi bi-x-lg"></i></button></td>
         `;
         tbody.appendChild(tr);
@@ -1195,7 +1195,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       let startRowIdx = Array.from(tbody.children).indexOf(startTr);
       if (startRowIdx < 0) startRowIdx = 0;
 
-      const colOrder = ["uname", "pass", "nama", "role", "kelas"];
+      const colOrder = ["uname", "pass", "nama", "kelas", "role"];
       const startColIdx = Math.max(0, colOrder.indexOf(startCol));
 
       lines.forEach((line, offset) => {
@@ -1212,13 +1212,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           const targetEl = tr.querySelector(".ax-" + startCol);
           if (targetEl) targetEl.value = cols[0];
         } else if (cols.length >= 6 && /^\d+$/.test(cols[0])) {
-          // Format 6 kolom: No | Username | Password | Nama | Role | Kelas
+          // Format 6 kolom: No | Username | Password | Nama | Kelas | Role
           tr.querySelector(".ax-uname").value = cols[1] || "";
           tr.querySelector(".ax-pass").value = cols[2] || "";
           tr.querySelector(".ax-nama").value = cols[3] || "";
-          const rVal = (cols[4] || "siswa").toLowerCase();
+          tr.querySelector(".ax-kelas").value = cols[4] || "-";
+          const rVal = (cols[5] || "siswa").toLowerCase();
           tr.querySelector(".ax-role").value = ["siswa", "guru", "admin"].includes(rVal) ? rVal : "siswa";
-          tr.querySelector(".ax-kelas").value = cols[5] || "-";
         } else {
           cols.forEach((val, cIdx) => {
             const key = colOrder[startColIdx + cIdx];
