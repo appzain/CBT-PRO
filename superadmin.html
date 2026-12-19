@@ -339,20 +339,27 @@
       const s = schools[idx];
       if (!s || !s.api_url) return;
       try {
-        const resp = await fetch(s.api_url, {
+        const baseUrl = String(s.api_url).trim();
+        const sep = baseUrl.includes("?") ? "&" : "?";
+        const resp = await fetch(`${baseUrl}${sep}_cb=${Date.now()}`, {
           method: "POST",
+          mode: "cors",
+          redirect: "follow",
           cache: "no-store",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "getSuperAdminSummary", data: { _t: Date.now() } })
         });
-        const res = await resp.json();
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const text = await resp.text();
+        let res;
+        try { res = JSON.parse(text); } catch (e) { throw new Error("Respons server bukan JSON (cek Deploy Apps Script: Anyone)"); }
         if (res.status === "ok" && res.data) {
           schoolCache[idx] = { ok: true, ...res.data };
         } else {
           schoolCache[idx] = { ok: false, error: res.message || "Gagal memuat" };
         }
       } catch (err) {
-        schoolCache[idx] = { ok: false, error: "Koneksi gagal" };
+        schoolCache[idx] = { ok: false, error: err.message || "Koneksi gagal" };
       }
     }
 
@@ -404,6 +411,7 @@
                 <div>
                   <h6 class="fw-bold mb-0">${escapeHtml(nama)}</h6>
                   <div class="small text-muted text-truncate" style="max-width:240px;">${escapeHtml(s.admin_url)}</div>
+                  ${d && d.ok && d.server_time ? `<div class="text-muted" style="font-size:10.5px;">Live server: ${new Date(d.server_time).toLocaleTimeString("id-ID")}</div>` : ""}
                 </div>
                 ${statusBadge}
               </div>
@@ -484,8 +492,13 @@
     let activeDetailIdx = -1;
 
     async function callSchoolAPI(apiUrl, action, data = {}) {
-      const resp = await fetch(apiUrl, {
+      const baseUrl = String(apiUrl || "").trim();
+      const sep = baseUrl.includes("?") ? "&" : "?";
+      const resp = await fetch(`${baseUrl}${sep}_cb=${Date.now()}`, {
         method: "POST",
+        mode: "cors",
+        redirect: "follow",
+        cache: "no-store",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action, data })
       });
