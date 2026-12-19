@@ -870,6 +870,18 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 </button>
               </div>
             </div>
+            <ul class="nav nav-pills mb-3 gap-2" id="bank-soal-tabs">
+              <li class="nav-item">
+                <button type="button" class="nav-link active fw-semibold btn-sm py-1 px-3" onclick="switchBankSoalTab('PRIBADI', this)">
+                  <i class="bi bi-person-lock me-1"></i>Bank Soal Pribadi (<span id="cnt-tab-pribadi">0</span>)
+                </button>
+              </li>
+              <li class="nav-item">
+                <button type="button" class="nav-link fw-semibold btn-sm py-1 px-3" onclick="switchBankSoalTab('GURU_LAIN', this)">
+                  <i class="bi bi-people-fill me-1"></i>Bank Soal Guru Lain (<span id="cnt-tab-gurulain">0</span>)
+                </button>
+              </li>
+            </ul>
             <div id="soal-folder-grid" class="row g-2 mb-3"></div>
             <div class="soal-list-head d-none" id="soal-list-head">
               <label class="d-inline-flex align-items-center gap-2 mb-0" style="font-size:.8rem; font-weight:600; color:var(--text-2); cursor:pointer;">
@@ -1639,13 +1651,21 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-sm btn-outline-success fw-semibold" onclick="downloadTemplateSoalExcel()">
+              <i class="bi bi-file-earmark-spreadsheet me-1"></i>Unduh Template Excel (.csv)
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" onclick="downloadTemplateSoalJSON()">
+              <i class="bi bi-filetype-json me-1"></i>Unduh Template JSON (.json)
+            </button>
+          </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold">Upload File JSON / CSV (misal: <code>simulasi_matematika_50.json</code>)</label>
             <input type="file" id="import-soal-file" class="form-control form-control-sm" accept=".json,.csv,.txt" onchange="handleImportFile(this)" />
           </div>
           <div class="alert alert-info small">
-            Atau copy baris dari Excel (Tab-separated) / CSV dengan urutan 11 kolom:<br />
-            <code>Nomor | Tipe (PG/PGK/ISIAN/URAIAN) | Pertanyaan | Opsi A | Opsi B | Opsi C | Opsi D | Opsi E | Kunci (A atau A,C) | Bobot | Pembahasan</code>
+            Atau copy baris dari Excel (Tab-separated) / CSV dengan urutan kolom:<br />
+            <code>Nomor | Tipe (PG/PGK/ISIAN/URAIAN) | Pertanyaan | Opsi A | Opsi B | Opsi C | Opsi D | Opsi E | Kunci | Bobot | Pembahasan | Elemen/Bab | Folder</code>
           </div>
           <textarea id="import-soal-text" class="form-control font-monospace small" rows="8" placeholder="Paste data Excel/CSV di sini, atau pilih file .json di atas..."></textarea>
         </div>
@@ -2471,8 +2491,18 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     let activeSoalFolder = "";
+    let activeBankTab = "PRIBADI";
     let soalCurrentPage = 1;
     const SOAL_PAGE_SIZE = 30;
+
+    function switchBankSoalTab(tab, btnEl) {
+      activeBankTab = tab;
+      activeSoalFolder = "";
+      soalCurrentPage = 1;
+      document.querySelectorAll("#bank-soal-tabs .nav-link").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderSoalTable();
+    }
 
     function normalizeFolderName(raw) {
       const s = String(raw || "").trim();
@@ -2544,9 +2574,35 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         return;
       }
 
+      const myUname = guruUser ? String(guruUser.username || "").trim() : "";
+      const isSoalMine = (s) => {
+        const ow = String(s.Pembuat_Guru || "").trim();
+        return !ow || ow === myUname;
+      };
+      const pribadiList = currentSoalList.filter(isSoalMine);
+      const guruLainList = currentSoalList.filter(s => !isSoalMine(s));
+      const cntPribEl = document.getElementById("cnt-tab-pribadi");
+      const cntLainEl = document.getElementById("cnt-tab-gurulain");
+      if (cntPribEl) cntPribEl.textContent = pribadiList.length;
+      if (cntLainEl) cntLainEl.textContent = guruLainList.length;
+
+      const tabSoalList = activeBankTab === "GURU_LAIN" ? guruLainList : pribadiList;
+
+      if (!tabSoalList.length) {
+        if (folderGrid) folderGrid.innerHTML = "";
+        if (listHead) listHead.classList.add("d-none");
+        if (pagBox) pagBox.classList.add("d-none");
+        container.innerHTML = `<div class="soal-empty">
+          <i class="bi bi-journal-x"></i>
+          ${activeBankTab === "GURU_LAIN" ? "Belum ada bank soal publik dari guru lain." : "Belum ada soal pribadi Anda."}<br>
+          <span style="font-size:11.5px;">${activeBankTab === "GURU_LAIN" ? "Guru lain dapat membagikan folder soal dengan mengklik Jadikan Publik." : "Klik \"Tambah Soal\" atau \"Generate Soal AI\" untuk membuat soal baru."}</span>
+        </div>`;
+        return;
+      }
+
       // Kelompokkan ke dalam Folder Kartu (termasuk watermark pembuat & status Publik/Privat)
       const folderMeta = {};
-      currentSoalList.forEach(s => {
+      tabSoalList.forEach(s => {
         const f = extractSoalFolder(s);
         if (!folderMeta[f]) {
           folderMeta[f] = {
@@ -2562,8 +2618,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const folders = Object.keys(folderMeta).sort();
       if (activeSoalFolder && activeSoalFolder !== "ALL" && !folderMeta[activeSoalFolder]) activeSoalFolder = "";
 
-      const myUname = guruUser ? String(guruUser.username || "").trim() : "";
-
       if (folderGrid) {
         folderGrid.innerHTML = `
           <div class="col-6 col-md-4 col-xl-3">
@@ -2571,7 +2625,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <i class="bi bi-collection-fill text-primary fs-5"></i>
               <div class="lh-sm text-truncate">
                 <div class="fw-bold small text-truncate">Semua Soal</div>
-                <div class="text-muted" style="font-size:11px;">${currentSoalList.length} Soal</div>
+                <div class="text-muted" style="font-size:11px;">${tabSoalList.length} Soal</div>
               </div>
             </div>
           </div>` +
@@ -2587,7 +2641,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     <i class="bi bi-folder-fill text-warning fs-5"></i>
                     <div class="lh-sm text-truncate">
                       <div class="fw-bold small text-truncate">${escapeHtml(f)}</div>
-                      <div class="text-muted" style="font-size:11px;">${m.count} Soal${m.ownerName ? ` &bull; ${escapeHtml(m.ownerName)}` : ""}</div>
+                      <div class="text-muted" style="font-size:11px;">${m.count} Soal</div>
                     </div>
                   </div>
                   <span class="badge ${isPublik ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border"}" style="font-size:10px;">
@@ -2599,7 +2653,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     <button type="button" class="btn btn-xs btn-outline-${isPublik ? "secondary" : "success"} py-0 px-2 flex-grow-1" style="font-size:11px;"
                       onclick="toggleFolderVisibility('${escapeHtml(f)}', '${isPublik ? "PRIVAT" : "PUBLIK"}')">
                       <i class="bi ${isPublik ? "bi-lock" : "bi-globe2"} me-1"></i>${isPublik ? "Jadikan Privat" : "Jadikan Publik"}
-                    </button>` : `<span class="small text-muted flex-grow-1" style="font-size:10.5px;">Dari guru lain (Publik)</span>`}
+                    </button>` : `<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-truncate w-100 text-start" style="font-size:10.5px;"><i class="bi bi-person-badge-fill me-1"></i>Milik: ${escapeHtml(m.ownerName || m.owner)}</span>`}
                 </div>
               </div>
             </div>`;
@@ -2619,8 +2673,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
       if (listHead) listHead.classList.remove("d-none");
       const filteredSoal = activeSoalFolder === "ALL"
-        ? currentSoalList
-        : currentSoalList.filter(s => extractSoalFolder(s) === activeSoalFolder);
+        ? tabSoalList
+        : tabSoalList.filter(s => extractSoalFolder(s) === activeSoalFolder);
 
       const totalItems = filteredSoal.length;
       const totalPages = Math.max(1, Math.ceil(totalItems / SOAL_PAGE_SIZE));
@@ -4027,9 +4081,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             [3, 4, 5, 6, 7].forEach((idx, i) => { if (cols[idx]) opsi.push({ key: keys[i], text: cols[idx] }); });
             kunci = tipe === "PGK" ? kunciRaw.split(/[,|]/).map(x => x.trim().toUpperCase()).filter(Boolean) : kunciRaw.toUpperCase();
           }
+          const fTag = cols[12] ? `<!--FOLDER:${normalizeFolderName(cols[12])}-->` : "";
           soalList.push({
-            Nomor: Number(cols[0]) || autoNo++, Tipe_Soal: tipe, Pertanyaan_HTML: cols[2], URL_Gambar: "",
-            Opsi_JSON: opsi, Kunci_Jawaban_JSON: kunci, Bobot: Number(cols[9]) || 2, Pembahasan_HTML: cols[10] || ""
+            Nomor: Number(cols[0]) || autoNo++, Tipe_Soal: tipe, Pertanyaan_HTML: fTag + cols[2], URL_Gambar: "",
+            Opsi_JSON: opsi, Kunci_Jawaban_JSON: kunci, Bobot: Number(cols[9]) || 2, Pembahasan_HTML: cols[10] || "",
+            Elemen_Bab: cols[11] || ""
           });
         });
       }
@@ -4043,6 +4099,60 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         showToast(res.message, "success"); fetchBankSoal();
       } catch (err) { showToast(err.message, "danger"); }
       finally { btn.disabled = false; }
+    }
+
+    function downloadTemplateSoalExcel() {
+      const header = ["Nomor", "Tipe", "Pertanyaan", "Opsi_A", "Opsi_B", "Opsi_C", "Opsi_D", "Opsi_E", "Kunci", "Bobot", "Pembahasan", "Elemen_Bab", "Folder"];
+      const sample1 = ["1", "PG", "Hasil dari 12 + 8 x 2 adalah ...", "24", "28", "32", "40", "20", "B", "2", "Perkalian dikerjakan lebih dulu: 8 x 2 = 16, lalu 12 + 16 = 28.", "Bilangan Bulat", "MTK 1"];
+      const sample2 = ["2", "PGK", "Manakah yang termasuk bilangan prima?", "2", "4", "5", "9", "11", "A,C,E", "2", "Bilangan prima hanya habis dibagi 1 dan dirinya sendiri: 2, 5, dan 11.", "Bilangan", "MTK 1"];
+      const csv = "\uFEFF" + [header, sample1, sample2].map(r => r.join(";")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "template_bank_soal_cbt.csv";
+      a.click();
+    }
+
+    function downloadTemplateSoalJSON() {
+      const sample = [
+        {
+          Nomor: 1,
+          Tipe_Soal: "PG",
+          Pertanyaan_HTML: "<!--FOLDER:IPA 1-->Proses pembuatan makanan pada tumbuhan hijau dengan bantuan cahaya matahari disebut ...",
+          URL_Gambar: "",
+          Opsi_JSON: [
+            { key: "A", text: "Respirasi" },
+            { key: "B", text: "Fotosintesis" },
+            { key: "C", text: "Transpirasi" },
+            { key: "D", text: "Adaptasi" }
+          ],
+          Kunci_Jawaban_JSON: "B",
+          Bobot: 2,
+          Elemen_Bab: "Makhluk Hidup",
+          Pembahasan_HTML: "Fotosintesis adalah proses tumbuhan hijau mengubah air dan CO2 menjadi glukosa dengan bantuan cahaya matahari."
+        },
+        {
+          Nomor: 2,
+          Tipe_Soal: "PGK",
+          Pertanyaan_HTML: "<!--FOLDER:IPA 1-->Pilih dua planet yang termasuk planet dalam (terestrial)!",
+          URL_Gambar: "",
+          Opsi_JSON: [
+            { key: "A", text: "Merkurius" },
+            { key: "B", text: "Jupiter" },
+            { key: "C", text: "Venus" },
+            { key: "D", text: "Saturnus" }
+          ],
+          Kunci_Jawaban_JSON: ["A", "C"],
+          Bobot: 2,
+          Elemen_Bab: "Tata Surya",
+          Pembahasan_HTML: "Planet dalam terdiri dari Merkurius, Venus, Bumi, dan Mars."
+        }
+      ];
+      const blob = new Blob([JSON.stringify(sample, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "template_bank_soal_cbt.json";
+      a.click();
     }
 
     // ==================== GENERATE SOAL AI ====================
