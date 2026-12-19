@@ -958,12 +958,17 @@
         <i class="bi bi-house-door-fill me-2"></i> KEMBALI KE DASHBOARD
       </button>
       <div class="row g-2">
-        <div class="col-6">
+        <div class="col-4">
+          <button type="button" class="btn btn-outline-warning text-dark w-100 py-2 fw-semibold rounded-3" onclick="downloadSertifikat()">
+            <i class="bi bi-award-fill text-warning me-1"></i> Sertifikat
+          </button>
+        </div>
+        <div class="col-4">
           <button type="button" class="btn btn-outline-secondary w-100 py-2 fw-semibold rounded-3" onclick="openPembahasanFromFinish()">
             <i class="bi bi-book-half text-warning me-1"></i> Pembahasan
           </button>
         </div>
-        <div class="col-6">
+        <div class="col-4">
           <button type="button" class="btn btn-outline-danger w-100 py-2 fw-semibold rounded-3" onclick="logoutSiswa()">
             <i class="bi bi-box-arrow-right me-1"></i> Keluar
           </button>
@@ -1927,6 +1932,93 @@
         showToast("Gagal mengirim jawaban: " + err.message, "danger");
         if (btn) { btn.disabled = false; btn.textContent = "SELESAI TES"; }
       }
+    }
+
+    function downloadSertifikat() {
+      const nama = (examState.user && examState.user.nama) || (studentAuth && studentAuth.user && studentAuth.user.nama) || "Siswa";
+      const kelas = (examState.user && examState.user.kelas) || (studentAuth && studentAuth.user && studentAuth.user.kelas) || "-";
+      const sekolah = (examState.config && examState.config.NAMA_SEKOLAH) || (studentAuth && studentAuth.config && studentAuth.config.NAMA_SEKOLAH) || "CBT TKA PRO";
+      const judulUjian = (examState.sesi && examState.sesi.nama_ujian) || "Ujian CBT TKA";
+      const mapel = (examState.sesi && examState.sesi.mapel) || "";
+      const nilai = document.getElementById("done-nilai").textContent || "0";
+      const tglStr = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+
+      const qrPayload = `Sekolah: ${sekolah} | Nama: ${nama} (${kelas}) | Ujian: ${judulUjian} | Nilai: ${nilai} | Tanggal: ${tglStr}`;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(qrPayload)}`;
+
+      const win = window.open("", "_blank");
+      win.document.write(`<!DOCTYPE html><html><head><title>Sertifikat - ${escapeHtml(nama)}</title>
+        <style>
+          @page { size: A4 landscape; margin: 10mm; }
+          * { box-sizing: border-box; }
+          body { font-family: 'Georgia', serif; margin: 0; padding: 18px; background: #f1f5f9; color: #0f172a; display: flex; flex-direction: column; align-items: center; }
+          .cert {
+            width: 277mm; height: 188mm; background: #fff;
+            border: 8px double #b45309; outline: 2px solid #f59e0b; outline-offset: -14px;
+            padding: 22mm 24mm; position: relative; display: flex; flex-direction: column; justify-content: space-between;
+            box-shadow: 0 12px 30px rgba(0,0,0,.1);
+          }
+          .cert-hdr { text-align: center; }
+          .cert-school { font-family: Arial, sans-serif; font-size: 13pt; font-weight: 800; letter-spacing: 1.5px; color: #1e3a8a; text-transform: uppercase; }
+          .cert-title { font-size: 28pt; font-weight: 700; color: #92400e; margin: 6px 0 4px; letter-spacing: 2px; }
+          .cert-sub { font-family: Arial, sans-serif; font-size: 11pt; color: #475569; }
+          .cert-body { text-align: center; my: auto; }
+          .cert-label { font-family: Arial, sans-serif; font-size: 10.5pt; color: #64748b; margin-bottom: 6px; }
+          .cert-name { font-size: 26pt; font-weight: 700; color: #0f172a; border-bottom: 2px solid #cbd5e1; display: inline-block; padding: 0 28px 6px; margin-bottom: 10px; }
+          .cert-exam { font-family: Arial, sans-serif; font-size: 12pt; color: #334155; margin-bottom: 14px; }
+          .cert-score-box {
+            display: inline-block; background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border: 2px solid #f59e0b; border-radius: 12px; padding: 10px 32px;
+          }
+          .cert-score-lbl { font-family: Arial, sans-serif; font-size: 9pt; font-weight: 700; color: #92400e; letter-spacing: 1px; }
+          .cert-score-val { font-family: Arial, sans-serif; font-size: 28pt; font-weight: 800; color: #b45309; }
+          .cert-foot { display: flex; justify-content: space-between; align-items: flex-end; font-family: Arial, sans-serif; }
+          .cert-qr { text-align: left; display: flex; align-items: center; gap: 10px; }
+          .cert-qr img { width: 92px; height: 92px; border: 1px solid #cbd5e1; padding: 3px; background: #fff; border-radius: 6px; }
+          .cert-qr-meta { font-size: 8.5pt; color: #475569; line-height: 1.45; max-width: 240px; }
+          .cert-sign { text-align: center; font-size: 10pt; color: #334155; }
+          @media print {
+            body { background: #fff; padding: 0; }
+            .no-print { display: none; }
+            .cert { box-shadow: none; }
+          }
+        </style></head><body>
+        <div class="no-print" style="margin-bottom:14px;">
+          <button onclick="window.print()" style="padding:10px 22px;background:#b45309;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;">Unduh PDF / Cetak Sertifikat</button>
+        </div>
+        <div class="cert">
+          <div class="cert-hdr">
+            <div class="cert-school">${escapeHtml(sekolah)}</div>
+            <div class="cert-title">SERTIFIKAT HASIL UJIAN</div>
+            <div class="cert-sub">Tes Kemampuan Akademik Berbasis Komputer (CBT TKA)</div>
+          </div>
+          <div class="cert-body">
+            <div class="cert-label">Diberikan kepada:</div>
+            <div class="cert-name">${escapeHtml(nama)}</div>
+            <div class="cert-exam">Kelas <strong>${escapeHtml(kelas)}</strong> &bull; Telah menyelesaikan <strong>${escapeHtml(judulUjian)}${mapel ? " (" + escapeHtml(mapel) + ")" : ""}</strong></div>
+            <div class="cert-score-box">
+              <div class="cert-score-lbl">NILAI AKHIR</div>
+              <div class="cert-score-val">${escapeHtml(nilai)}</div>
+            </div>
+          </div>
+          <div class="cert-foot">
+            <div class="cert-qr">
+              <img src="${qrUrl}" alt="Barcode Verifikasi" />
+              <div class="cert-qr-meta">
+                <strong>Verifikasi Sertifikat</strong><br/>
+                Nama: ${escapeHtml(nama)}<br/>
+                Sekolah: ${escapeHtml(sekolah)}<br/>
+                Nilai: ${escapeHtml(nilai)} &bull; ${escapeHtml(tglStr)}
+              </div>
+            </div>
+            <div class="cert-sign">
+              <div>${escapeHtml(tglStr)}</div>
+              <div style="margin-top:46px; border-top:1px solid #475569; padding-top:4px; font-weight:700;">Panitia Pelaksana CBT</div>
+            </div>
+          </div>
+        </div>
+        </body></html>`);
+      win.document.close();
     }
 
     function returnToDashboard() {
