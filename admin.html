@@ -1087,12 +1087,20 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     document.getElementById("form-user").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const editId = document.getElementById("u-id").value || "";
+      const uname = document.getElementById("u-username").value.trim();
+      const dupLocal = usersList.find(u => String(u.Username || "").trim().toLowerCase() === uname.toLowerCase() && String(u.ID) !== String(editId));
+      if (dupLocal) {
+        const msg = `Username "${uname}" sudah ada dalam database, silakan ganti dengan yang lain.`;
+        alert(msg);
+        return showToast(msg, "warning");
+      }
       const btn = document.getElementById("btn-save-user");
       btn.disabled = true;
       try {
         const res = await callAPI("saveUser", {
-          ID: document.getElementById("u-id").value || undefined,
-          Username: document.getElementById("u-username").value.trim(),
+          ID: editId || undefined,
+          Username: uname,
           Password: document.getElementById("u-password").value.trim(),
           Nama: document.getElementById("u-nama").value.trim(),
           Role: document.getElementById("u-role").value,
@@ -1103,6 +1111,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         showToast(res.message, "success");
         fetchUsers();
       } catch (err) {
+        if (String(err.message || "").toLowerCase().includes("sudah ada")) alert(err.message);
         showToast(err.message, "danger");
       } finally {
         btn.disabled = false;
@@ -1263,6 +1272,22 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (missingRow) return showToast(`Username dan Nama Lengkap pada baris ke-${missingRow} wajib diisi!`, "warning");
       if (!users.length) return showToast("Isi atau paste minimal 1 baris data user.", "warning");
 
+      const existingSet = new Set(usersList.map(u => String(u.Username || "").trim().toLowerCase()));
+      const seenBatch = new Set();
+      const dupNames = [];
+      users.forEach(u => {
+        const low = u.Username.toLowerCase();
+        if (existingSet.has(low) || seenBatch.has(low)) {
+          if (!dupNames.includes(u.Username)) dupNames.push(u.Username);
+        }
+        seenBatch.add(low);
+      });
+      if (dupNames.length) {
+        const msg = `Username "${dupNames.join('", "')}" sudah ada dalam database, silakan ganti dengan yang lain.`;
+        alert(msg);
+        return showToast(msg, "warning");
+      }
+
       const btn = document.getElementById("btn-do-import");
       btn.disabled = true;
       try {
@@ -1272,6 +1297,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         showToast(res.message, "success");
         fetchUsers();
       } catch (err) {
+        if (String(err.message || "").toLowerCase().includes("sudah ada")) alert(err.message);
         showToast(err.message, "danger");
       } finally {
         btn.disabled = false;

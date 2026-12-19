@@ -16,6 +16,7 @@
   <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
 .has-session #login-view{display:none!important;}
 /* ============================================================
@@ -706,7 +707,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <i class="bi bi-chevron-down small text-muted ms-1"></i>
               </button>
               <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
-                <li><button class="dropdown-item" type="button" onclick="openNamaSekolahModal()"><i class="bi bi-building-gear me-2 text-primary"></i>Pengaturan Nama Sekolah</button></li>
                 <li><button class="dropdown-item" type="button" onclick="openGantiPassGuru()"><i class="bi bi-key me-2 text-warning"></i>Ganti Password</button></li>
                 <li><hr class="dropdown-divider" /></li>
                 <li><button class="dropdown-item text-danger" type="button" onclick="logoutGuru()"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
@@ -1623,32 +1623,32 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     </div>
   </div>
 
-  <!-- MODAL IMPORT SOAL JSON / EXCEL / CSV -->
+  <!-- MODAL IMPORT SOAL JSON / EXCEL -->
   <div class="modal fade" id="modalImportSoal" tabindex="-1">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Import Soal (JSON / Excel / CSV)</h5>
+          <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Import Soal (JSON / Excel)</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="d-flex flex-wrap gap-2 mb-3">
             <button type="button" class="btn btn-sm btn-outline-success fw-semibold" onclick="downloadTemplateSoalExcel()">
-              <i class="bi bi-file-earmark-spreadsheet me-1"></i>Unduh Template Excel (.csv)
+              <i class="bi bi-file-earmark-spreadsheet me-1"></i>Unduh Template Excel (.xlsx)
             </button>
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" onclick="downloadTemplateSoalJSON()">
               <i class="bi bi-filetype-json me-1"></i>Unduh Template JSON (.json)
             </button>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Upload File JSON / CSV (misal: <code>simulasi_matematika_50.json</code>)</label>
-            <input type="file" id="import-soal-file" class="form-control form-control-sm" accept=".json,.csv,.txt" onchange="handleImportFile(this)" />
+            <label class="form-label small fw-semibold">Upload File JSON / Excel (.xlsx / .xls)</label>
+            <input type="file" id="import-soal-file" class="form-control form-control-sm" accept=".json,.xlsx,.xls" onchange="handleImportFile(this)" />
           </div>
           <div class="alert alert-info small">
-            Atau copy baris dari Excel (Tab-separated) / CSV dengan urutan kolom:<br />
+            Atau copy-paste baris langsung dari Excel dengan urutan kolom:<br />
             <code>Nomor | Tipe (PG/PGK/ISIAN/URAIAN) | Pertanyaan | Opsi A | Opsi B | Opsi C | Opsi D | Opsi E | Kunci | Bobot | Pembahasan | Elemen/Bab | Folder</code>
           </div>
-          <textarea id="import-soal-text" class="form-control font-monospace small" rows="8" placeholder="Paste data Excel/CSV di sini, atau pilih file .json di atas..."></textarea>
+          <textarea id="import-soal-text" class="form-control font-monospace small" rows="8" placeholder="Paste data dari Excel di sini, atau pilih file .xlsx / .json di atas..."></textarea>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
@@ -1879,30 +1879,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body" id="det-butir-body"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL PENGATURAN NAMA SEKOLAH (PROFIL GURU) -->
-  <div class="modal fade" id="modalNamaSekolah" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header py-2">
-          <h6 class="modal-title fw-bold"><i class="bi bi-building-gear me-2 text-primary"></i>Pengaturan Nama Sekolah</h6>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <form id="form-nama-sekolah">
-          <div class="modal-body">
-            <div class="mb-2">
-              <label class="form-label small fw-semibold">Nama Sekolah / Institusi (Tampil di Kartu Siswa & Portal)</label>
-              <input type="text" id="profil-nama-sekolah" class="form-control" required />
-            </div>
-          </div>
-          <div class="modal-footer py-2">
-            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" id="btn-save-sekolah" class="btn btn-sm btn-primary fw-bold">Simpan</button>
-          </div>
-        </form>
       </div>
     </div>
   </div>
@@ -4426,7 +4402,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       a.download = `Rekap_Nilai_${document.getElementById("mon-sesi-select").value}.csv`; a.click(); URL.revokeObjectURL(url);
     }
 
-    // ==================== IMPORT SOAL JSON / EXCEL / CSV ====================
+    // ==================== IMPORT SOAL JSON / EXCEL ====================
     function openImportSoalModal() {
       document.getElementById("import-soal-text").value = "";
       document.getElementById("import-soal-file").value = "";
@@ -4435,9 +4411,35 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     function handleImportFile(input) {
       if (!input.files || !input.files.length) return;
+      const file = input.files[0];
+      const name = String(file.name || "").toLowerCase();
+      if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+        if (typeof XLSX === "undefined") {
+          showToast("Library Excel sedang dimuat, coba lagi sebentar.", "warning");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            const tsv = rows
+              .filter(r => r.some(c => String(c || "").trim() !== ""))
+              .map(r => r.map(c => String(c ?? "").replace(/[\r\n\t]+/g, " ").trim()).join("\t"))
+              .join("\n");
+            document.getElementById("import-soal-text").value = tsv;
+            showToast(`File Excel berhasil dibaca (${rows.length} baris).`, "success");
+          } catch (err) {
+            showToast("Gagal membaca file Excel: " + err.message, "danger");
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => { document.getElementById("import-soal-text").value = reader.result; };
-      reader.readAsText(input.files[0]);
+      reader.readAsText(file);
     }
 
     async function processImportSoal() {
@@ -4488,14 +4490,16 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     function downloadTemplateSoalExcel() {
       const header = ["Nomor", "Tipe", "Pertanyaan", "Opsi_A", "Opsi_B", "Opsi_C", "Opsi_D", "Opsi_E", "Kunci", "Bobot", "Pembahasan", "Elemen_Bab", "Folder"];
-      const sample1 = ["1", "PG", "Hasil dari 12 + 8 x 2 adalah ...", "24", "28", "32", "40", "20", "B", "2", "Perkalian dikerjakan lebih dulu: 8 x 2 = 16, lalu 12 + 16 = 28.", "Bilangan Bulat", "MTK 1"];
-      const sample2 = ["2", "PGK", "Manakah yang termasuk bilangan prima?", "2", "4", "5", "9", "11", "A,C,E", "2", "Bilangan prima hanya habis dibagi 1 dan dirinya sendiri: 2, 5, dan 11.", "Bilangan", "MTK 1"];
-      const csv = "\uFEFF" + [header, sample1, sample2].map(r => r.join(";")).join("\r\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "template_bank_soal_cbt.csv";
-      a.click();
+      const sample1 = [1, "PG", "Hasil dari 12 + 8 x 2 adalah ...", "24", "28", "32", "40", "20", "B", 2, "Perkalian dikerjakan lebih dulu: 8 x 2 = 16, lalu 12 + 16 = 28.", "Bilangan Bulat", "MTK 1"];
+      const sample2 = [2, "PGK", "Manakah yang termasuk bilangan prima?", "2", "4", "5", "9", "11", "A,C,E", 2, "Bilangan prima hanya habis dibagi 1 dan dirinya sendiri: 2, 5, dan 11.", "Bilangan", "MTK 1"];
+      if (typeof XLSX === "undefined") {
+        showToast("Library Excel sedang dimuat, coba lagi sebentar.", "warning");
+        return;
+      }
+      const ws = XLSX.utils.aoa_to_sheet([header, sample1, sample2]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Template Soal");
+      XLSX.writeFile(wb, "template_bank_soal_cbt.xlsx");
     }
 
     function downloadTemplateSoalJSON() {
@@ -4696,6 +4700,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     document.getElementById("form-siswa-guru").addEventListener("submit", async (e) => {
       e.preventDefault();
       const editId = document.getElementById("sg-id").value;
+      const uname = document.getElementById("sg-username").value.trim();
+      const dupLocal = siswaGuruList.find(u => String(u.Username || "").trim().toLowerCase() === uname.toLowerCase() && String(u.ID) !== String(editId || ""));
+      if (dupLocal) {
+        const msg = `Username "${uname}" sudah ada dalam database, silakan ganti dengan yang lain.`;
+        alert(msg);
+        return showToast(msg, "warning");
+      }
       if (!editId && siswaGuruList.length >= MAX_SISWA_GURU) {
         return showToast(`Batas maksimal ${MAX_SISWA_GURU} siswa sudah tercapai.`, "warning");
       }
@@ -4703,7 +4714,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       try {
         const res = await callAPI("saveUser", {
           ID: editId || undefined,
-          Username: document.getElementById("sg-username").value.trim(),
+          Username: uname,
           Password: document.getElementById("sg-password").value.trim(),
           Nama: document.getElementById("sg-nama").value.trim(),
           Role: "siswa",
@@ -4714,7 +4725,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         showToast(res.message, "success");
         await fetchSiswaGuru();
         if (activeViewedKelas) viewKelasSiswa(activeViewedKelas);
-      } catch (err) { showToast(err.message, "danger"); }
+      } catch (err) {
+        if (String(err.message || "").toLowerCase().includes("sudah ada")) alert(err.message);
+        showToast(err.message, "danger");
+      }
       finally { btn.disabled = false; }
     });
 
@@ -4851,6 +4865,23 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         return showToast(`Username pada baris ke-${missingUnameRow} wajib diisi manual atau di-paste!`, "warning");
       }
       if (!users.length) return showToast("Isi atau paste minimal 1 baris data siswa.", "warning");
+
+      const existingSet = new Set(siswaGuruList.map(u => String(u.Username || "").trim().toLowerCase()));
+      const seenBatch = new Set();
+      const dupNames = [];
+      users.forEach(u => {
+        const low = u.Username.toLowerCase();
+        if (existingSet.has(low) || seenBatch.has(low)) {
+          if (!dupNames.includes(u.Username)) dupNames.push(u.Username);
+        }
+        seenBatch.add(low);
+      });
+      if (dupNames.length) {
+        const msg = `Username "${dupNames.join('", "')}" sudah ada dalam database, silakan ganti dengan yang lain.`;
+        alert(msg);
+        return showToast(msg, "warning");
+      }
+
       if (siswaGuruList.length + users.length > MAX_SISWA_GURU) {
         const sisa = Math.max(0, MAX_SISWA_GURU - siswaGuruList.length);
         return showToast(`Maksimal ${MAX_SISWA_GURU} siswa! Saat ini sudah ${siswaGuruList.length} siswa (sisa kuota: ${sisa} siswa).`, "warning");
@@ -4861,7 +4892,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         if (res.status !== "ok") throw new Error(res.message);
         bootstrap.Modal.getInstance(document.getElementById("modalImportSiswaGuru")).hide();
         showToast(res.message, "success"); fetchSiswaGuru();
-      } catch (err) { showToast(err.message, "danger"); }
+      } catch (err) {
+        if (String(err.message || "").toLowerCase().includes("sudah ada")) alert(err.message);
+        showToast(err.message, "danger");
+      }
       finally { btn.disabled = false; }
     }
 
@@ -5196,27 +5230,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         </body></html>`);
       win.document.close();
     }
-
-    function openNamaSekolahModal() {
-      document.getElementById("profil-nama-sekolah").value = schoolNameCache || "";
-      new bootstrap.Modal(document.getElementById("modalNamaSekolah")).show();
-    }
-
-    document.getElementById("form-nama-sekolah").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("btn-save-sekolah"); btn.disabled = true;
-      const newName = document.getElementById("profil-nama-sekolah").value.trim();
-      try {
-        const res = await callAPI("saveConfig", { config: { NAMA_SEKOLAH: newName } });
-        if (res.status !== "ok") throw new Error(res.message);
-        schoolNameCache = newName;
-        const lbl = document.getElementById("kelas-nama-sekolah");
-        if (lbl) lbl.textContent = newName;
-        bootstrap.Modal.getInstance(document.getElementById("modalNamaSekolah")).hide();
-        showToast("Nama sekolah berhasil diperbarui!", "success");
-      } catch (err) { showToast(err.message, "danger"); }
-      finally { btn.disabled = false; }
-    });
   </script>
 </body>
 </html>
