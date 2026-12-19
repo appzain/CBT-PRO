@@ -22,8 +22,8 @@ const SHEETS = {
 
 const HEADERS = {
   Users: ['ID', 'Username', 'Password', 'Nama', 'Role', 'Kelas', 'Status_Login', 'Session_Token'],
-  Bank_Soal: ['ID_Soal', 'ID_Sesi', 'Nomor', 'Tipe_Soal', 'Pertanyaan_HTML', 'URL_Gambar', 'Opsi_JSON', 'Kunci_Jawaban_JSON', 'Bobot', 'Pembahasan_HTML', 'Elemen_Bab'],
-  Sesi_Ujian: ['ID_Sesi', 'Nama_Ujian', 'Mapel', 'Token', 'Durasi_Menit', 'Waktu_Mulai', 'Waktu_Selesai', 'Status', 'Interval_Capture_Detik', 'Acak_Soal', 'Acak_Opsi', 'Pembuat_Guru', 'Target_Kelas', 'Max_Percobaan', 'Password_Pembahasan', 'Max_Pelanggaran'],
+  Bank_Soal: ['ID_Soal', 'ID_Sesi', 'Nomor', 'Tipe_Soal', 'Pertanyaan_HTML', 'URL_Gambar', 'Opsi_JSON', 'Kunci_Jawaban_JSON', 'Bobot', 'Pembahasan_HTML', 'Elemen_Bab', 'Pembuat_Guru', 'Visibilitas'],
+  Sesi_Ujian: ['ID_Sesi', 'Nama_Ujian', 'Mapel', 'Token', 'Durasi_Menit', 'Waktu_Mulai', 'Waktu_Selesai', 'Status', 'Interval_Capture_Detik', 'Acak_Soal', 'Acak_Opsi', 'Pembuat_Guru', 'Target_Kelas', 'Max_Percobaan', 'Password_Pembahasan', 'Max_Pelanggaran', 'Folder_Soal', 'Wajib_Token'],
   Jawaban_Siswa: ['ID_Log', 'ID_Sesi', 'Username', 'Nama_Siswa', 'Jawaban_JSON', 'Nilai_Otomatis', 'Status_Ujian', 'Waktu_Mulai', 'Waktu_Selesai', 'Sisa_Waktu'],
   Log_Capture: ['Timestamp', 'ID_Sesi', 'Username', 'Nama_Siswa', 'URL_Foto_Drive', 'ID_Log'],
   Log_Aktivitas: ['Timestamp', 'ID_Sesi', 'Username', 'Nama_Siswa', 'Aksi', 'Detail'],
@@ -45,6 +45,7 @@ function doGet(e) {
  * Endpoint utama (POST) - Anti-CORS menggunakan text/plain dari frontend
  */
 function doPost(e) {
+  const _rtStart = Date.now();
   try {
     if (!e || !e.postData || !e.postData.contents) {
       return jsonResponse({ status: 'error', message: 'Empty request body' });
@@ -70,6 +71,8 @@ function doPost(e) {
       // --- AUTHENTICATION ---
       case 'loginSiswa':
         return jsonResponse(withLock(() => loginSiswa(data)));
+      case 'refreshStudentSessions':
+        return jsonResponse(refreshStudentSessions(data));
       case 'logoutSiswa':
         return jsonResponse(withLock(() => logoutSiswa(data)));
       case 'loginStaff':
@@ -103,7 +106,11 @@ function doPost(e) {
 
       // --- GURU: BANK SOAL ---
       case 'getBankSoal':
-        return jsonResponse({ status: 'ok', data: getSoalBySesiCached(data.id_sesi) });
+        return jsonResponse({ status: 'ok', data: getBankSoalForGuru(data) });
+      case 'setFolderVisibility':
+        return jsonResponse(withLock(() => setFolderVisibility(data)));
+      case 'copyFolderToSesi':
+        return jsonResponse(withLock(() => copyFolderToSesi(data)));
       case 'saveSoal':
         return jsonResponse(withLock(() => saveSoal(data)));
       case 'deleteSoal':
@@ -159,6 +166,53 @@ function doPost(e) {
       status: 'error',
       message: err.message || 'Internal Server Error'
     });
+  } finally {
+    recordDailyRuntime(Date.now() - _rtStart);
+  }
+}
+
+function getTodayRuntimeKey() {
+  const d = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
+  return 'RT_MS_' + d;
+}
+
+function recordDailyRuntime(elapsedMs) {
+  try {
+    if (!elapsedMs || elapsedMs <= 0) return;
+    const props = PropertiesService.getScriptProperties();
+    const key = getTodayRuntimeKey();
+    const cur = Number(props.getProperty(key) || 0);
+    props.setProperty(key, String(cur + elapsedMs));
+  } catch (e) { /* ignore */ }
+}
+
+function detectRuntimeQuotaMinutes(config) {
+  if (config && config.RUNTIME_QUOTA_MIN && Number(config.RUNTIME_QUOTA_MIN) > 0) {
+    return Number(config.RUNTIME_QUOTA_MIN);
+  }
+  try {
+    const email = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+    if (email && !email.endsWith('@gmail.com') && !email.endsWith('@googlemail.com')) {
+      return 360; // Akun Google Workspace (6 jam/hari)
+    }
+  } catch (e) { /* ignore */ }
+  return 90; // Akun Google Gratis (90 menit/hari)
+}
+
+function getDailyRuntimeStats(config) {
+  const quotaMin = detectRuntimeQuotaMinutes(config);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const usedMs = Number(props.getProperty(getTodayRuntimeKey()) || 0);
+    const usedMin = Math.round((usedMs / 60000) * 100) / 100;
+    const remainingMin = Math.max(0, Math.round((quotaMin - usedMin) * 100) / 100);
+    return {
+      quota_menit: quotaMin,
+      terpakai_menit: usedMin,
+      sisa_menit: remainingMin
+    };
+  } catch (e) {
+    return { quota_menit: quotaMin, terpakai_menit: 0, sisa_menit: quotaMin };
   }
 }
 
@@ -269,11 +323,17 @@ function setupDatabase() {
     if (bankSheet.getLastColumn() < 11) {
       bankSheet.getRange(1, 11).setValue('Elemen_Bab').setFontWeight('bold').setBackground('#e2e8f0');
     }
+    if (bankSheet.getLastColumn() < 12) {
+      bankSheet.getRange(1, 12).setValue('Pembuat_Guru').setFontWeight('bold').setBackground('#e2e8f0');
+    }
+    if (bankSheet.getLastColumn() < 13) {
+      bankSheet.getRange(1, 13).setValue('Visibilitas').setFontWeight('bold').setBackground('#e2e8f0');
+    }
   }
   const sesiSheet = ss.getSheetByName(SHEETS.SESI_UJIAN);
-  if (sesiSheet && sesiSheet.getLastColumn() < 16) {
+  if (sesiSheet && sesiSheet.getLastColumn() < 18) {
     const extraCols = [
-      [13, 'Target_Kelas'], [14, 'Max_Percobaan'], [15, 'Password_Pembahasan'], [16, 'Max_Pelanggaran']
+      [13, 'Target_Kelas'], [14, 'Max_Percobaan'], [15, 'Password_Pembahasan'], [16, 'Max_Pelanggaran'], [17, 'Folder_Soal'], [18, 'Wajib_Token']
     ];
     extraCols.forEach(([colIdx, label]) => {
       if (sesiSheet.getLastColumn() < colIdx) {
@@ -400,8 +460,15 @@ function getSoalBySesiCached(idSesi) {
   if (cached) return JSON.parse(cached);
 
   const allSoal = sheetToObjects(getSheet(SHEETS.BANK_SOAL));
+  const sesiObj = getAllSesiCached().find(x => String(x.ID_Sesi) === String(idSesi));
+  const targetFolder = sesiObj && sesiObj.Folder_Soal ? String(sesiObj.Folder_Soal).trim() : '';
+
   const filtered = allSoal
-    .filter(s => String(s.ID_Sesi) === String(idSesi))
+    .filter(s => {
+      if (String(s.ID_Sesi) === String(idSesi)) return true;
+      if (targetFolder && extractFolderTagBackend(s.Pertanyaan_HTML) === targetFolder) return true;
+      return false;
+    })
     .sort((a, b) => Number(a.Nomor) - Number(b.Nomor));
 
   putCacheSafe(cacheKey, filtered);
@@ -500,10 +567,14 @@ function loginSiswa(data) {
       const sesiCapRaw = (s.Interval_Capture_Detik !== '' && s.Interval_Capture_Detik !== undefined)
         ? Number(s.Interval_Capture_Detik)
         : 60;
+      const guruUname = String(s.Pembuat_Guru || '').trim();
+      const guruObj = users.find(u => String(u.Username) === guruUname);
+      const namaGuru = guruObj ? guruObj.Nama : guruUname;
       return {
         id_sesi: s.ID_Sesi,
         nama_ujian: s.Nama_Ujian,
         mapel: s.Mapel,
+        nama_guru: namaGuru,
         durasi_menit: Number(s.Durasi_Menit || 60),
         jumlah_soal: getSoalBySesiCached(s.ID_Sesi).length,
         waktu_mulai: s.Waktu_Mulai || '',
@@ -513,6 +584,7 @@ function loginSiswa(data) {
         max_percobaan: maxPercobaan,
         attempt_count: finishedCount,
         max_pelanggaran: Number(s.Max_Pelanggaran || 0),
+        wajib_token: s.Wajib_Token === true || String(s.Wajib_Token).toUpperCase() === 'TRUE',
         has_pembahasan_password: Boolean(s.Password_Pembahasan && String(s.Password_Pembahasan).trim() !== ''),
         status_pengerjaan: statusPengerjaan
       };
@@ -555,6 +627,54 @@ function loginSiswa(data) {
   };
 }
 
+function refreshStudentSessions(data) {
+  const username = String(data.username || '').trim();
+  const users = sheetToObjects(getSheet(SHEETS.USERS));
+  const user = users.find(u => String(u.Username) === username);
+  if (!user) return { status: 'error', message: 'User tidak ditemukan.' };
+
+  const allSesi = getAllSesiCached();
+  const jawRows = sheetToObjects(getSheet(SHEETS.JAWABAN_SISWA))
+    .filter(j => String(j.Username) === username);
+
+  const activeSessions = allSesi
+    .filter(s => String(s.Status) === 'Aktif' && isKelasAllowed(s.Target_Kelas, user.Kelas))
+    .map(s => {
+      const sesiJaw = jawRows.filter(j => String(j.ID_Sesi) === String(s.ID_Sesi));
+      const ongoing = sesiJaw.find(j => String(j.Status_Ujian) === 'Mengerjakan');
+      const finishedCount = sesiJaw.filter(j => String(j.Status_Ujian) === 'Selesai').length;
+      const maxPercobaan = Number(s.Max_Percobaan || 0);
+      let statusPengerjaan = 'Belum Mulai';
+      if (ongoing) statusPengerjaan = 'Mengerjakan';
+      else if (maxPercobaan > 0 && finishedCount >= maxPercobaan) statusPengerjaan = 'Selesai';
+      const sesiCapRaw = (s.Interval_Capture_Detik !== '' && s.Interval_Capture_Detik !== undefined) ? Number(s.Interval_Capture_Detik) : 60;
+      const guruUname = String(s.Pembuat_Guru || '').trim();
+      const guruObj = users.find(u => String(u.Username) === guruUname);
+      const namaGuru = guruObj ? guruObj.Nama : guruUname;
+      return {
+        id_sesi: s.ID_Sesi,
+        nama_ujian: s.Nama_Ujian,
+        mapel: s.Mapel,
+        nama_guru: namaGuru,
+        durasi_menit: Number(s.Durasi_Menit || 60),
+        jumlah_soal: getSoalBySesiCached(s.ID_Sesi).length,
+        waktu_mulai: s.Waktu_Mulai || '',
+        waktu_selesai: s.Waktu_Selesai || '',
+        akses_foto: sesiCapRaw > 0,
+        interval_capture: sesiCapRaw,
+        max_percobaan: maxPercobaan,
+        attempt_count: finishedCount,
+        max_pelanggaran: Number(s.Max_Pelanggaran || 0),
+        wajib_token: s.Wajib_Token === true || String(s.Wajib_Token).toUpperCase() === 'TRUE',
+        has_pembahasan_password: Boolean(s.Password_Pembahasan && String(s.Password_Pembahasan).trim() !== ''),
+        status_pengerjaan: statusPengerjaan
+      };
+    })
+    .reverse();
+
+  return { status: 'ok', active_sessions: activeSessions };
+}
+
 function logoutSiswa(data) {
   const username = String(data.username || '').trim();
   const usersSheet = getSheet(SHEETS.USERS);
@@ -575,6 +695,15 @@ function mulaiUjianSiswa(data) {
   const sesi = allSesi.find(s => String(s.ID_Sesi) === idSesi && String(s.Status) === 'Aktif');
   if (!sesi) {
     return { status: 'error', message: 'Sesi ujian tidak ditemukan atau sudah tidak aktif.' };
+  }
+
+  const wajibToken = sesi.Wajib_Token === true || String(sesi.Wajib_Token).toUpperCase() === 'TRUE';
+  if (wajibToken) {
+    const inputTok = String(data.token || '').trim().toUpperCase();
+    const realTok = String(sesi.Token || '').trim().toUpperCase();
+    if (!inputTok || inputTok !== realTok) {
+      return { status: 'error', message: 'Token ujian tidak valid! Silakan masukkan token yang benar.' };
+    }
   }
 
   const nowMs = Date.now();
@@ -625,6 +754,10 @@ function mulaiUjianSiswa(data) {
 
   const soalRes = getSoalSiswa({ id_sesi: idSesi });
 
+  const guruUname = String(sesi.Pembuat_Guru || '').trim();
+  const guruObj = users.find(u => String(u.Username) === guruUname);
+  const namaGuru = guruObj ? guruObj.Nama : guruUname;
+
   return {
     status: 'ok',
     data: {
@@ -632,6 +765,7 @@ function mulaiUjianSiswa(data) {
         id_sesi: sesi.ID_Sesi,
         nama_ujian: sesi.Nama_Ujian,
         mapel: sesi.Mapel,
+        nama_guru: namaGuru,
         durasi_menit: Number(sesi.Durasi_Menit),
         akses_foto: ((sesi.Interval_Capture_Detik !== '' && sesi.Interval_Capture_Detik !== undefined) ? Number(sesi.Interval_Capture_Detik) : 60) > 0,
         interval_capture: (sesi.Interval_Capture_Detik !== '' && sesi.Interval_Capture_Detik !== undefined) ? Number(sesi.Interval_Capture_Detik) : 60,
@@ -919,8 +1053,27 @@ function isKelasAllowed(targetKelas, userKelas) {
   return allowedList.includes(uKelas);
 }
 
+function ensureHeaders(sheet, expectedHeaders) {
+  if (!sheet || !expectedHeaders || !expectedHeaders.length) return;
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < expectedHeaders.length) {
+    for (let c = lastCol + 1; c <= expectedHeaders.length; c++) {
+      sheet.getRange(1, c).setValue(expectedHeaders[c - 1]).setFontWeight('bold').setBackground('#e2e8f0');
+    }
+  } else {
+    // Pastikan kolom yang kosong di baris header tetap terisi nama header yang benar
+    const hdrRow = sheet.getRange(1, 1, 1, expectedHeaders.length).getValues()[0];
+    expectedHeaders.forEach((h, idx) => {
+      if (!hdrRow[idx] || String(hdrRow[idx]).trim() === '') {
+        sheet.getRange(1, idx + 1).setValue(h).setFontWeight('bold').setBackground('#e2e8f0');
+      }
+    });
+  }
+}
+
 function saveSesi(data) {
   const sheet = getSheet(SHEETS.SESI_UJIAN);
+  ensureHeaders(sheet, HEADERS.Sesi_Ujian);
   const rows = sheetToObjects(sheet);
   const isEdit = Boolean(data.ID_Sesi);
   const idSesi = isEdit ? data.ID_Sesi : generateId('SESI');
@@ -941,7 +1094,9 @@ function saveSesi(data) {
     String(data.Target_Kelas || 'SEMUA').trim(),
     Number(data.Max_Percobaan !== undefined ? data.Max_Percobaan : 1),
     String(data.Password_Pembahasan || '').trim(),
-    Number(data.Max_Pelanggaran !== undefined ? data.Max_Pelanggaran : 0)
+    Number(data.Max_Pelanggaran !== undefined ? data.Max_Pelanggaran : 0),
+    String(data.Folder_Soal || '').trim(),
+    Boolean(data.Wajib_Token)
   ];
 
   if (isEdit) {
@@ -953,6 +1108,7 @@ function saveSesi(data) {
   }
 
   CacheService.getScriptCache().remove('CACHE_SESI_ALL');
+  CacheService.getScriptCache().remove('CACHE_SOAL_' + idSesi);
   return { status: 'ok', message: 'Sesi ujian berhasil disimpan.', id_sesi: idSesi };
 }
 
@@ -1007,8 +1163,21 @@ function deleteGambarSoal(data) {
   return { status: 'ok', message: 'Gambar soal berhasil dihapus dari Drive & Database.' };
 }
 
+function clearRelatedSesiCache(idSesi, folderTag) {
+  const cache = CacheService.getScriptCache();
+  if (idSesi) cache.remove('CACHE_SOAL_' + idSesi);
+  if (folderTag) {
+    getAllSesiCached().forEach(s => {
+      if (String(s.Folder_Soal || '').trim() === folderTag) {
+        cache.remove('CACHE_SOAL_' + s.ID_Sesi);
+      }
+    });
+  }
+}
+
 function saveSoal(data) {
   const sheet = getSheet(SHEETS.BANK_SOAL);
+  ensureHeaders(sheet, HEADERS.Bank_Soal);
   const rows = sheetToObjects(sheet);
   const isEdit = Boolean(data.ID_Soal);
   const idSoal = isEdit ? data.ID_Soal : generateId('SOAL');
@@ -1024,7 +1193,9 @@ function saveSoal(data) {
     typeof data.Kunci_Jawaban_JSON === 'string' ? data.Kunci_Jawaban_JSON : JSON.stringify(data.Kunci_Jawaban_JSON || ''),
     Number(data.Bobot || 1),
     data.Pembahasan_HTML || '',
-    String(data.Elemen_Bab || '').trim()
+    String(data.Elemen_Bab || '').trim(),
+    String(data.Pembuat_Guru || '').trim(),
+    String(data.Visibilitas || 'PRIVAT').toUpperCase() === 'PUBLIK' ? 'PUBLIK' : 'PRIVAT'
   ];
 
   if (isEdit) {
@@ -1035,7 +1206,7 @@ function saveSoal(data) {
     sheet.appendRow(rowValues);
   }
 
-  CacheService.getScriptCache().remove('CACHE_SOAL_' + data.ID_Sesi);
+  clearRelatedSesiCache(data.ID_Sesi, extractFolderTagBackend(data.Pertanyaan_HTML));
   return { status: 'ok', message: 'Soal berhasil disimpan.', id_soal: idSoal };
 }
 
@@ -1047,6 +1218,7 @@ function importSoalBatch(data) {
   }
 
   const sheet = getSheet(SHEETS.BANK_SOAL);
+  ensureHeaders(sheet, HEADERS.Bank_Soal);
   const rowsToAppend = list.map((s, idx) => [
     generateId('SOAL'),
     idSesi,
@@ -1058,11 +1230,14 @@ function importSoalBatch(data) {
     typeof s.Kunci_Jawaban_JSON === 'string' ? s.Kunci_Jawaban_JSON : JSON.stringify(s.Kunci_Jawaban_JSON || ''),
     Number(s.Bobot || 1),
     s.Pembahasan_HTML || '',
-    String(s.Elemen_Bab || s.elemen_bab || s.Elemen || s.Bab || s.Tag_Materi || '').trim()
+    String(s.Elemen_Bab || s.elemen_bab || s.Elemen || s.Bab || s.Tag_Materi || '').trim(),
+    String(s.Pembuat_Guru || data.pembuat_guru || '').trim(),
+    String(s.Visibilitas || data.visibilitas || 'PRIVAT').toUpperCase() === 'PUBLIK' ? 'PUBLIK' : 'PRIVAT'
   ]);
 
-  sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, 11).setValues(rowsToAppend);
-  CacheService.getScriptCache().remove('CACHE_SOAL_' + idSesi);
+  sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, 13).setValues(rowsToAppend);
+  const fSet = new Set(list.map(s => extractFolderTagBackend(s.Pertanyaan_HTML)));
+  fSet.forEach(f => clearRelatedSesiCache(idSesi, f));
   return { status: 'ok', message: `${rowsToAppend.length} soal berhasil diimport ke Bank Soal.` };
 }
 
@@ -1666,9 +1841,126 @@ function getSuperAdminSummary() {
       guru: guruList,
       siswa: siswaList,
       admins: adminList,
+      runtime: getDailyRuntimeStats(config),
       server_time: new Date().toISOString()
     }
   };
+}
+
+function extractFolderTagBackend(pertanyaanHtml) {
+  const html = String(pertanyaanHtml || '');
+  const m = html.match(/<!--FOLDER:(.*?)-->/);
+  if (m && m[1]) return m[1].trim();
+  const plain = html.replace(/<[^>]+>/g, '').trim();
+  const pm = plain.match(/^([A-Za-z0-9 ]{2,20}?)\s*-\s*\d+\b/);
+  return pm && pm[1] ? pm[1].trim() : 'Umum';
+}
+
+function getBankSoalForGuru(data) {
+  const idSesi = String(data.id_sesi || 'ALL');
+  const reqUser = String(data.requester_username || '').trim();
+  const baseRows = getSoalBySesiCached(idSesi);
+
+  // Jika memilih sesi tertentu, tetap tampilkan juga folder PUBLIK milik guru lain agar bisa dipakai
+  let rows = baseRows;
+  if (idSesi !== 'ALL' && reqUser) {
+    const allSoal = sheetToObjects(getSheet(SHEETS.BANK_SOAL));
+    const existingIds = new Set(baseRows.map(r => String(r.ID_Soal)));
+    const publicOthers = allSoal.filter(s =>
+      !existingIds.has(String(s.ID_Soal)) &&
+      String(s.Visibilitas || '').toUpperCase() === 'PUBLIK' &&
+      String(s.Pembuat_Guru || '').trim() !== reqUser
+    );
+    rows = baseRows.concat(publicOthers);
+  }
+
+  // Filter: soal milik guru lain yang PRIVAT tidak terlihat di Bank Soal guru lain
+  // (kecuali sudah masuk ke ID_Sesi tertentu yang sedang dibuka di sesi ujian itu? Tidak, untuk Bank Soal tetap disembunyikan dari guru lain jika PRIVAT)
+  const users = sheetToObjects(getSheet(SHEETS.USERS));
+  const namaMap = {};
+  users.forEach(u => { namaMap[String(u.Username)] = u.Nama; });
+
+  return rows
+    .filter(s => {
+      const owner = String(s.Pembuat_Guru || '').trim();
+      const vis = String(s.Visibilitas || 'PRIVAT').toUpperCase();
+      if (!reqUser || !owner || owner === reqUser) return true;
+      return vis === 'PUBLIK';
+    })
+    .map(s => ({
+      ...s,
+      Pembuat_Nama: s.Pembuat_Guru ? (namaMap[String(s.Pembuat_Guru)] || s.Pembuat_Guru) : ''
+    }));
+}
+
+function setFolderVisibility(data) {
+  const folderName = String(data.folder_name || '').trim();
+  const owner = String(data.requester_username || '').trim();
+  const vis = String(data.visibilitas || 'PRIVAT').toUpperCase() === 'PUBLIK' ? 'PUBLIK' : 'PRIVAT';
+  if (!folderName) return { status: 'error', message: 'Nama folder kosong.' };
+
+  const sheet = getSheet(SHEETS.BANK_SOAL);
+  const rows = sheetToObjects(sheet);
+  let updated = 0;
+  const sesiSet = new Set();
+
+  rows.forEach(r => {
+    const f = extractFolderTagBackend(r.Pertanyaan_HTML);
+    const rOwner = String(r.Pembuat_Guru || '').trim();
+    if (f === folderName && (!rOwner || !owner || rOwner === owner)) {
+      if (!rOwner && owner) sheet.getRange(r._rowIndex, 12).setValue(owner);
+      sheet.getRange(r._rowIndex, 13).setValue(vis);
+      sesiSet.add(String(r.ID_Sesi));
+      updated++;
+    }
+  });
+
+  sesiSet.forEach(idS => CacheService.getScriptCache().remove('CACHE_SOAL_' + idS));
+  return { status: 'ok', message: `Folder "${folderName}" diubah ke ${vis} (${updated} soal).` };
+}
+
+function copyFolderToSesi(data) {
+  const folderName = String(data.folder_name || '').trim();
+  const ownerFilter = String(data.owner_username || '').trim();
+  const targetSesi = String(data.target_id_sesi || '').trim();
+  const requester = String(data.requester_username || '').trim();
+  if (!folderName || !targetSesi || targetSesi === 'ALL') {
+    return { status: 'error', message: 'Pilih Sesi Ujian tujuan terlebih dahulu (bukan "Semua Soal").' };
+  }
+
+  const sheet = getSheet(SHEETS.BANK_SOAL);
+  const allRows = sheetToObjects(sheet);
+  const sources = allRows.filter(r => {
+    if (extractFolderTagBackend(r.Pertanyaan_HTML) !== folderName) return false;
+    const rOwner = String(r.Pembuat_Guru || '').trim();
+    if (ownerFilter && rOwner !== ownerFilter) return false;
+    return rOwner === requester || String(r.Visibilitas || '').toUpperCase() === 'PUBLIK' || !rOwner;
+  });
+
+  if (!sources.length) return { status: 'error', message: 'Tidak ada soal yang bisa disalin dari folder ini.' };
+
+  const existingInTarget = allRows.filter(r => String(r.ID_Sesi) === targetSesi);
+  let nextNo = existingInTarget.length ? Math.max(...existingInTarget.map(r => Number(r.Nomor) || 0)) + 1 : 1;
+
+  const rowsToAppend = sources.map(s => [
+    generateId('SOAL'),
+    targetSesi,
+    nextNo++,
+    s.Tipe_Soal || 'PG',
+    s.Pertanyaan_HTML || '',
+    s.URL_Gambar || '',
+    typeof s.Opsi_JSON === 'string' ? s.Opsi_JSON : JSON.stringify(s.Opsi_JSON || []),
+    typeof s.Kunci_Jawaban_JSON === 'string' ? s.Kunci_Jawaban_JSON : JSON.stringify(s.Kunci_Jawaban_JSON || ''),
+    Number(s.Bobot || 1),
+    s.Pembahasan_HTML || '',
+    s.Elemen_Bab || '',
+    s.Pembuat_Guru || requester,
+    'PRIVAT'
+  ]);
+
+  sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, 13).setValues(rowsToAppend);
+  CacheService.getScriptCache().remove('CACHE_SOAL_' + targetSesi);
+  return { status: 'ok', message: `${rowsToAppend.length} soal dari folder "${folderName}" berhasil dimasukkan ke sesi ujian.` };
 }
 
 function safeJsonParse(str, fallback) {

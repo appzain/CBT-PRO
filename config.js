@@ -208,13 +208,15 @@ function isPWAInstalled() {
 }
 
 function updatePWAInstallButton() {
-  const btn = document.getElementById("btn-pwa-install");
-  if (!btn) return;
-  if (isPWAInstalled() || !deferredPWAPrompt) {
-    btn.classList.add("d-none");
-  } else {
-    btn.classList.remove("d-none");
-  }
+  const shouldHide = isPWAInstalled() || !deferredPWAPrompt;
+  const targets = [
+    document.getElementById("btn-pwa-install"),
+    ...document.querySelectorAll("[data-pwa-install]")
+  ].filter(Boolean);
+  targets.forEach(el => {
+    if (shouldHide) el.classList.add("d-none");
+    else el.classList.remove("d-none");
+  });
 }
 
 window.addEventListener("beforeinstallprompt", (e) => {

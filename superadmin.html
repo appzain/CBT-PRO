@@ -398,6 +398,12 @@
         const soal = (d && d.ok) ? d.jumlah_soal : "-";
         const guru = (d && d.ok) ? d.jumlah_guru : "-";
         const siswa = (d && d.ok) ? d.jumlah_siswa : "-";
+        const rt = (d && d.ok && d.runtime) ? d.runtime : null;
+        const rtUsed = rt ? Number(rt.terpakai_menit || 0) : 0;
+        const rtQuota = rt ? Number(rt.quota_menit || 90) : 90;
+        const rtSisa = rt ? Number(rt.sisa_menit ?? Math.max(0, rtQuota - rtUsed)) : 90;
+        const rtPct = Math.min(100, Math.round((rtUsed / rtQuota) * 100));
+        const rtBarCls = rtPct >= 85 ? "bg-danger" : (rtPct >= 60 ? "bg-warning" : "bg-primary");
         const statusBadge = loading && !d
           ? `<span class="badge bg-secondary-subtle text-secondary">Memuat...</span>`
           : (d && d.ok)
@@ -429,6 +435,16 @@
                   <div class="text-muted" style="font-size:11px;">Siswa</div>
                 </div>
               </div>
+              ${rt ? `
+              <div class="mb-2 px-1">
+                <div class="d-flex justify-content-between align-items-center" style="font-size:11px;">
+                  <span class="text-muted"><i class="bi bi-cpu me-1"></i>Runtime Hari Ini: <strong class="text-dark">${rtUsed} mnt</strong></span>
+                  <span class="fw-semibold ${rtPct >= 85 ? "text-danger" : "text-success"}">Sisa ${rtSisa} / ${rtQuota} mnt</span>
+                </div>
+                <div class="progress mt-1" style="height:5px;">
+                  <div class="progress-bar ${rtBarCls}" style="width:${rtPct}%;"></div>
+                </div>
+              </div>` : ""}
               <div class="mt-auto pt-2 d-flex gap-2" onclick="event.stopPropagation()">
                 <a href="${escapeHtml(s.admin_url)}" target="_blank" class="btn btn-sm btn-primary flex-grow-1 fw-semibold">
                   <i class="bi bi-box-arrow-up-right me-1"></i>Login Admin
