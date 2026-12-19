@@ -109,6 +109,10 @@ function doPost(e) {
         return jsonResponse({ status: 'ok', data: getBankSoalForGuru(data) });
       case 'setFolderVisibility':
         return jsonResponse(withLock(() => setFolderVisibility(data)));
+      case 'renameSoalFolder':
+        return jsonResponse(withLock(() => renameSoalFolder(data)));
+      case 'deleteSoalFolder':
+        return jsonResponse(withLock(() => deleteSoalFolder(data)));
       case 'copyFolderToSesi':
         return jsonResponse(withLock(() => copyFolderToSesi(data)));
       case 'saveSoal':
@@ -1088,7 +1092,9 @@ function saveSesi(data) {
     data.Waktu_Mulai || '',
     data.Waktu_Selesai || '',
     data.Status || 'Nonaktif',
-    (data.Interval_Capture_Detik !== undefined && data.Interval_Capture_Detik !== '') ? Number(data.Interval_Capture_Detik) : 60,
+    (data.Interval_Capture_Detik !== undefined && data.Interval_Capture_Detik !== '')
+      ? (Number(data.Interval_Capture_Detik) <= 0 ? 0 : Math.max(60, Number(data.Interval_Capture_Detik)))
+      : 60,
     Boolean(data.Acak_Soal),
     Boolean(data.Acak_Opsi),
     data.Pembuat_Guru || '',
@@ -1928,6 +1934,74 @@ function setFolderVisibility(data) {
 
   sesiSet.forEach(idS => CacheService.getScriptCache().remove('CACHE_SOAL_' + idS));
   return { status: 'ok', message: `Folder "${folderName}" diubah ke ${vis} (${updated} soal).` };
+}
+
+function renameSoalFolder(data) {
+  const oldFolder = String(data.old_folder || '').trim();
+  const newFolder = String(data.new_folder || '').trim();
+  const owner = String(data.requester_username || '').trim();
+  if (!oldFolder || !newFolder) return { status: 'error', message: 'Nama folder lama dan baru wajib diisi.' };
+  if (oldFolder === newFolder) return { status: 'ok', message: 'Nama folder tidak berubah.' };
+
+  const sheet = getSheet(SHEETS.BANK_SOAL);
+  const rows = sheetToObjects(sheet);
+  let updated = 0;
+  const sesiSet = new Set();
+
+  rows.forEach(r => {
+    const f = extractFolderTagBackend(r.Pertanyaan_HTML);
+    const rOwner = String(r.Pembuat_Guru || '').trim();
+    if (f === oldFolder && (!rOwner || !owner || rOwner === owner)) {
+      let html = String(r.Pertanyaan_HTML || '');
+      if (/<!--FOLDER:.*?-->/.test(html)) {
+        html = html.replace(/<!--FOLDER:.*?-->/g, `<!--FOLDER:${newFolder}-->`);
+      } else {
+        html = `<!--FOLDER:${newFolder}-->` + html;
+      }
+      sheet.getRange(r._rowIndex, 5).setValue(html);
+      sesiSet.add(String(r.ID_Sesi));
+      updated++;
+    }
+  });
+
+  // Ikut perbarui Folder_Soal di Sesi_Ujian jika ada sesi yang memakai folder ini
+  const sesiSheet = getSheet(SHEETS.SESI_UJIAN);
+  const sesiRows = sheetToObjects(sesiSheet);
+  sesiRows.forEach(s => {
+    if (String(s.Folder_Soal || '').trim() === oldFolder) {
+      sesiSheet.getRange(s._rowIndex, 17).setValue(newFolder);
+      sesiSet.add(String(s.ID_Sesi));
+    }
+  });
+
+  CacheService.getScriptCache().remove('CACHE_SESI_ALL');
+  sesiSet.forEach(idS => CacheService.getScriptCache().remove('CACHE_SOAL_' + idS));
+  return { status: 'ok', message: `Folder "${oldFolder}" diubah menjadi "${newFolder}" (${updated} soal).` };
+}
+
+function deleteSoalFolder(data) {
+  const folderName = String(data.folder_name || '').trim();
+  const owner = String(data.requester_username || '').trim();
+  if (!folderName) return { status: 'error', message: 'Nama folder kosong.' };
+
+  const sheet = getSheet(SHEETS.BANK_SOAL);
+  const rows = sheetToObjects(sheet);
+  const toDelete = rows.filter(r => {
+    const f = extractFolderTagBackend(r.Pertanyaan_HTML);
+    const rOwner = String(r.Pembuat_Guru || '').trim();
+    return f === folderName && (!rOwner || !owner || rOwner === owner);
+  });
+
+  if (!toDelete.length) return { status: 'error', message: 'Tidak ada soal pada folder ini.' };
+
+  const sesiSet = new Set();
+  toDelete.sort((a, b) => b._rowIndex - a._rowIndex).forEach(r => {
+    sesiSet.add(String(r.ID_Sesi));
+    sheet.deleteRow(r._rowIndex);
+  });
+
+  sesiSet.forEach(idS => CacheService.getScriptCache().remove('CACHE_SOAL_' + idS));
+  return { status: 'ok', message: `Folder "${folderName}" beserta ${toDelete.length} soal berhasil dihapus.` };
 }
 
 function copyFolderToSesi(data) {

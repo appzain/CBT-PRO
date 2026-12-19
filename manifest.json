@@ -1,7 +1,7 @@
 {
-  "name": "CBT TKA PRO",
-  "short_name": "CBT TKA",
-  "description": "Aplikasi Ujian TKA Berbasis Komputer",
+  "name": "CBT PRO",
+  "short_name": "CBT PRO",
+  "description": "Aplikasi Ujian Berbasis Komputer (CBT)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

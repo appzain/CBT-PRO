@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link id="pwa-manifest-link" rel="manifest" href="manifest.json" />
   <link id="pwa-favicon-link" rel="icon" href="icon.svg" type="image/svg+xml" />
-  <title>Portal Guru - CBT TKA PRO</title>
+  <title>Portal Guru - CBT PRO</title>
   <script>if(sessionStorage.getItem("CBT_GURU_USER"))document.documentElement.classList.add("has-session");</script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
@@ -560,7 +560,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         <div>
           <div class="login-brand">
             <span class="login-brand-icon"><i class="bi bi-mortarboard-fill"></i></span>
-            <span class="login-brand-text">CBT TKA <span>PRO</span></span>
+            <span class="login-brand-text">CBT <span>PRO</span></span>
           </div>
           <h2 class="login-headline">Ruang kerja guru yang rapi, tenang, dan cepat.</h2>
           <p class="login-sub">Kelola sesi ujian, bank soal, dan monitoring siswa dalam satu dashboard.</p>
@@ -570,7 +570,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <li><i class="bi bi-check2"></i> Monitoring real-time &amp; galeri capture</li>
           <li><i class="bi bi-check2"></i> Koreksi uraian &amp; export nilai CSV</li>
         </ul>
-        <div class="login-aside-foot">&copy; CBT TKA PRO &middot; Portal Guru</div>
+        <div class="login-aside-foot">&copy; CBT PRO &middot; Portal Guru</div>
       </div>
       <div class="login-form">
         <div class="mb-4">
@@ -616,7 +616,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       <aside class="sidebar" id="guru-sidebar">
         <div class="sidebar-header">
           <span class="sidebar-brand-icon"><i class="bi bi-mortarboard-fill"></i></span>
-          <span class="brand-text">CBT TKA <span class="text-primary">PRO</span><small>Portal Guru</small></span>
+          <span class="brand-text">CBT <span class="text-primary">PRO</span><small>Portal Guru</small></span>
         </div>
 
         <nav class="sidebar-nav">
@@ -761,7 +761,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
             <div class="modern-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div>
-                <h6 class="fw-bold mb-1">Selamat Datang di Portal Guru CBT TKA PRO</h6>
+                <h6 class="fw-bold mb-1">Selamat Datang di Portal Guru CBT PRO</h6>
                 <p class="small text-muted mb-0">Kelola paket ujian, bank soal AI, dan pantau siswa yang sedang ujian secara real-time.</p>
               </div>
               <div class="d-flex flex-wrap gap-2">
@@ -1732,7 +1732,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <label class="form-label small fw-semibold">Tingkat Kesulitan</label>
               <select id="ai-tingkat" class="form-select">
                 <option value="Mudah">Mudah</option>
-                <option value="Sedang / Standar TKA" selected>Sedang / Standar TKA</option>
+                <option value="Sedang / Standar Ujian" selected>Sedang / Standar Ujian</option>
                 <option value="Sulit / HOTS">Sulit / HOTS</option>
               </select>
             </div>
@@ -4664,7 +4664,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     // ==================== MANAJEMEN KELAS, KARTU SISWA & NAMA SEKOLAH ====================
     let guruKelasList = [];
-    let schoolNameCache = "CBT TKA PRO";
+    let schoolNameCache = "CBT PRO";
     let activeViewedKelas = "";
 
     async function loadKelasAndSchoolConfig() {
@@ -4674,7 +4674,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           callAPI("getUsers", {}, { retries: 0 })
         ]);
         if (cfgRes.status === "ok" && cfgRes.data) {
-          schoolNameCache = cfgRes.data.NAMA_SEKOLAH || "CBT TKA PRO";
+          schoolNameCache = cfgRes.data.NAMA_SEKOLAH || "CBT PRO";
           guruKelasList = Array.isArray(cfgRes.data.KELAS_LIST) ? cfgRes.data.KELAS_LIST : [];
         }
         if (usrRes.status === "ok") {
@@ -4856,7 +4856,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="kartu">
               <div class="hdr">
                 <div class="skl">${escapeHtml(schoolNameCache)}</div>
-                <div class="sub">KARTU LOGIN PESERTA CBT TKA</div>
+                <div class="sub">KARTU LOGIN PESERTA CBT</div>
               </div>
               <table>
                 <tr><td class="lbl">No. Peserta</td><td class="val">: ${i + 1}</td></tr>
