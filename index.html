@@ -1191,7 +1191,10 @@
       if (cfg.LOGIN_TITLE) document.getElementById("login-title-text").textContent = cfg.LOGIN_TITLE;
       if (cfg.LOGIN_SUBTITLE) document.getElementById("login-subtitle-text").textContent = cfg.LOGIN_SUBTITLE;
       if (cfg.LOGIN_LOGO_URL && cfg.LOGIN_LOGO_URL.trim() !== "") {
-        const logoUrl = cfg.LOGIN_LOGO_URL.trim();
+        let logoUrl = cfg.LOGIN_LOGO_URL.trim();
+        if (logoUrl.toLowerCase().startsWith("<svg")) {
+          logoUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(logoUrl);
+        }
         const img = document.getElementById("login-custom-logo");
         img.src = logoUrl; img.classList.remove("d-none");
         document.getElementById("login-default-icon").classList.add("d-none");
@@ -1274,14 +1277,87 @@
       if (avEl) avEl.textContent = dashInitials(namaSiswa);
       renderActiveSessions();
       renderHistory();
+      checkAndAutoSubmitExpiredSessions();
       if (studentAuth && studentAuth.user) {
         callAPI("refreshStudentSessions", { username: studentAuth.user.username }, { silent: true, retries: 1 }).then(r => {
           if (r.status === "ok" && Array.isArray(r.active_sessions)) {
             studentAuth.active_sessions = r.active_sessions;
             sessionStorage.setItem("CBT_SISWA_AUTH", JSON.stringify(studentAuth));
             renderActiveSessions();
+            checkAndAutoSubmitExpiredSessions();
           }
         }).catch(() => {});
+      }
+    }
+
+    let _isAutoSubmittingExpired = false;
+    async function checkAndAutoSubmitExpiredSessions() {
+      if (_isAutoSubmittingExpired || !studentAuth || !studentAuth.user) return;
+      const expiredSesi = (studentAuth.active_sessions || []).find(s => s.expired_ongoing === true);
+      if (!expiredSesi) return;
+      _isAutoSubmittingExpired = true;
+
+      const overlay = document.createElement("div");
+      overlay.id = "expired-submit-overlay";
+      overlay.className = "position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3";
+      overlay.style.cssText = "background:rgba(15,23,42,0.72); z-index:9999; backdrop-filter:blur(3px);";
+      overlay.innerHTML = `
+        <div class="bg-white rounded-4 shadow-lg p-4 text-center" style="max-width:420px; width:100%;">
+          <div class="text-danger mb-2" style="font-size:2.4rem;"><i class="bi bi-alarm-fill"></i></div>
+          <h5 class="fw-bold text-dark mb-2">Waktu Ujian Sudah Habis</h5>
+          <p class="small text-muted mb-3">
+            Waktu ujian Anda dengan paket <strong>${escapeHtml(expiredSesi.nama_ujian)}</strong> sudah habis.
+          </p>
+          <div id="exp-status-box" class="alert alert-warning py-2 px-3 small fw-semibold d-flex align-items-center justify-content-center gap-2 mb-0">
+            <span class="spinner-border spinner-border-sm"></span>
+            <span>Mengirim jawaban Anda secara otomatis...</span>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+
+      try {
+        const lsKey = getLocalStorageKey(expiredSesi.id_sesi, studentAuth.user.username);
+        const localSaved = JSON.parse(localStorage.getItem(lsKey) || "null");
+        const res = await callAPI("submitUjian", {
+          id_sesi: expiredSesi.id_sesi,
+          username: studentAuth.user.username,
+          sisa_waktu: 0,
+          jawaban_data: {
+            answers: (localSaved && localSaved.answers) || {},
+            ragu: (localSaved && localSaved.ragu) || {},
+            tab_switches: (localSaved && localSaved.tabSwitches) || 0,
+            question_times: (localSaved && localSaved.questionTimes) || {}
+          }
+        }, { silent: true });
+
+        localStorage.removeItem(lsKey);
+        const box = document.getElementById("exp-status-box");
+        if (box) {
+          box.className = "alert alert-success py-2 px-3 small fw-semibold mb-3";
+          box.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Jawaban berhasil dikirim! Nilai Akhir: <strong>${res.nilai ?? 0}</strong>`;
+        }
+        studentAuth.active_sessions = (studentAuth.active_sessions || []).map(s => {
+          if (s.id_sesi !== expiredSesi.id_sesi) return s;
+          const newAtt = Number(s.attempt_count || 0) + 1;
+          const maxP = Number(s.max_percobaan || 0);
+          return { ...s, expired_ongoing: false, attempt_count: newAtt, status_pengerjaan: (maxP > 0 && newAtt >= maxP) ? "Selesai" : "Belum Mulai" };
+        });
+        studentAuth.history.unshift({
+          id_sesi: expiredSesi.id_sesi, nama_ujian: expiredSesi.nama_ujian, mapel: expiredSesi.mapel,
+          nilai: Number(res.nilai || 0), waktu_selesai: new Date().toISOString(),
+          has_pembahasan_password: Boolean(expiredSesi.has_pembahasan_password)
+        });
+        sessionStorage.setItem("CBT_SISWA_AUTH", JSON.stringify(studentAuth));
+        renderActiveSessions();
+        renderHistory();
+        setTimeout(() => { overlay.remove(); _isAutoSubmittingExpired = false; }, 2200);
+      } catch (err) {
+        const box = document.getElementById("exp-status-box");
+        if (box) {
+          box.className = "alert alert-danger py-2 px-3 small fw-semibold mb-2";
+          box.textContent = "Gagal mengirim otomatis: " + err.message;
+        }
+        setTimeout(() => { overlay.remove(); _isAutoSubmittingExpired = false; }, 3000);
       }
     }
 
@@ -1442,6 +1518,11 @@
         if (km) km.hide();
         isSubmitting = false;
         setupExamState(studentAuth.user, sesi, soal, progress, studentAuth.config);
+        if (res.time_expired || Number(progress.sisa_waktu) <= 0) {
+          showToast(`Waktu ujian Anda dengan paket ${sesi.nama_ujian} sudah habis. Mengirim jawaban...`, "warning");
+          await submitExam();
+          return;
+        }
         startExamUI();
       } catch (err) {
         showToast(err.message, "danger");
@@ -1661,7 +1742,7 @@
         ragu: (localSaved && localSaved.ragu) ? { ...serverRagu, ...localSaved.ragu } : serverRagu,
         questionTimes: (localSaved && localSaved.questionTimes) ? { ...serverQTimes, ...localSaved.questionTimes } : serverQTimes,
         tabSwitches: Math.max(serverTab, (localSaved && localSaved.tabSwitches) || 0),
-        sisaWaktu: localSaved && localSaved.sisaWaktu ? Math.min(progress.sisa_waktu, localSaved.sisaWaktu) : progress.sisa_waktu,
+        sisaWaktu: progress.sisa_waktu,
         dirty: false
       };
       saveToLocal();

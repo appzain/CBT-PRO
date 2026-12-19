@@ -511,6 +511,22 @@ function loginStaff(data) {
   };
 }
 
+function computeRealRemainingSec(jaw, sesi) {
+  const durationSec = Number(sesi.Durasi_Menit || 60) * 60;
+  if (!jaw || !jaw.Waktu_Mulai) return durationSec;
+  const startMs = new Date(jaw.Waktu_Mulai).getTime();
+  if (isNaN(startMs)) return Number(jaw.Sisa_Waktu || durationSec);
+  const elapsedSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+  let rem = Math.max(0, durationSec - elapsedSec);
+  if (sesi.Waktu_Selesai && String(sesi.Waktu_Selesai).trim() !== '') {
+    const endMs = new Date(sesi.Waktu_Selesai).getTime();
+    if (!isNaN(endMs)) {
+      rem = Math.min(rem, Math.max(0, Math.floor((endMs - Date.now()) / 1000)));
+    }
+  }
+  return rem;
+}
+
 function loginSiswa(data) {
   const username = String(data.username || '').trim();
   const password = String(data.password || '').trim();
@@ -574,6 +590,7 @@ function loginSiswa(data) {
       const guruUname = String(s.Pembuat_Guru || '').trim();
       const guruObj = users.find(u => String(u.Username) === guruUname);
       const namaGuru = guruObj ? guruObj.Nama : guruUname;
+      const realRem = ongoing ? computeRealRemainingSec(ongoing, s) : Number(s.Durasi_Menit || 60) * 60;
       return {
         id_sesi: s.ID_Sesi,
         nama_ujian: s.Nama_Ujian,
@@ -590,7 +607,9 @@ function loginSiswa(data) {
         max_pelanggaran: Number(s.Max_Pelanggaran || 0),
         wajib_token: s.Wajib_Token === true || String(s.Wajib_Token).toUpperCase() === 'TRUE',
         has_pembahasan_password: Boolean(s.Password_Pembahasan && String(s.Password_Pembahasan).trim() !== ''),
-        status_pengerjaan: statusPengerjaan
+        status_pengerjaan: statusPengerjaan,
+        expired_ongoing: Boolean(ongoing && realRem <= 0),
+        sisa_waktu_real: realRem
       };
     })
     .reverse();
@@ -655,6 +674,7 @@ function refreshStudentSessions(data) {
       const guruUname = String(s.Pembuat_Guru || '').trim();
       const guruObj = users.find(u => String(u.Username) === guruUname);
       const namaGuru = guruObj ? guruObj.Nama : guruUname;
+      const realRem = ongoing ? computeRealRemainingSec(ongoing, s) : Number(s.Durasi_Menit || 60) * 60;
       return {
         id_sesi: s.ID_Sesi,
         nama_ujian: s.Nama_Ujian,
@@ -671,7 +691,9 @@ function refreshStudentSessions(data) {
         max_pelanggaran: Number(s.Max_Pelanggaran || 0),
         wajib_token: s.Wajib_Token === true || String(s.Wajib_Token).toUpperCase() === 'TRUE',
         has_pembahasan_password: Boolean(s.Password_Pembahasan && String(s.Password_Pembahasan).trim() !== ''),
-        status_pengerjaan: statusPengerjaan
+        status_pengerjaan: statusPengerjaan,
+        expired_ongoing: Boolean(ongoing && realRem <= 0),
+        sisa_waktu_real: realRem
       };
     })
     .reverse();
@@ -743,6 +765,7 @@ function mulaiUjianSiswa(data) {
 
   const nowIso = new Date().toISOString();
   const defaultDurationSec = Number(sesi.Durasi_Menit || 60) * 60;
+  let realSisaWaktu = defaultDurationSec;
 
   if (!jaw) {
     const newIdLog = generateId('LOG');
@@ -750,10 +773,11 @@ function mulaiUjianSiswa(data) {
     jawSheet.appendRow([
       newIdLog, idSesi, username, user.Nama, initJson, 0, 'Mengerjakan', nowIso, '', defaultDurationSec
     ]);
-    jaw = { ID_Log: newIdLog, Jawaban_JSON: initJson, Sisa_Waktu: defaultDurationSec };
+    jaw = { ID_Log: newIdLog, Jawaban_JSON: initJson, Sisa_Waktu: defaultDurationSec, Waktu_Mulai: nowIso };
     appendActivityLog(idSesi, username, user.Nama, 'MULAI_UJIAN', 'Percobaan ke-' + (finishedCount + 1));
   } else {
-    appendActivityLog(idSesi, username, user.Nama, 'LANJUT_UJIAN', 'Melanjutkan sesi');
+    realSisaWaktu = computeRealRemainingSec(jaw, sesi);
+    appendActivityLog(idSesi, username, user.Nama, 'LANJUT_UJIAN', 'Melanjutkan sesi (sisa: ' + realSisaWaktu + ' dtk)');
   }
 
   const soalRes = getSoalSiswa({ id_sesi: idSesi });
@@ -764,6 +788,7 @@ function mulaiUjianSiswa(data) {
 
   return {
     status: 'ok',
+    time_expired: realSisaWaktu <= 0,
     data: {
       sesi: {
         id_sesi: sesi.ID_Sesi,
@@ -780,7 +805,7 @@ function mulaiUjianSiswa(data) {
       progress: {
         id_log: jaw.ID_Log,
         jawaban_json: safeJsonParse(jaw.Jawaban_JSON, { answers: {}, ragu: {}, tab_switches: 0 }),
-        sisa_waktu: Number(jaw.Sisa_Waktu || defaultDurationSec)
+        sisa_waktu: realSisaWaktu
       },
       soal: soalRes.data
     }
@@ -878,8 +903,8 @@ function syncJawaban(data, isFinish) {
 
   const existingJson = safeJsonParse(row.Jawaban_JSON, {});
   const mergedJson = {
-    answers: clientPayload.answers || {},
-    ragu: clientPayload.ragu || {},
+    answers: { ...(existingJson.answers || {}), ...(clientPayload.answers || {}) },
+    ragu: { ...(existingJson.ragu || {}), ...(clientPayload.ragu || {}) },
     tab_switches: Number(clientPayload.tab_switches || 0),
     current_no: Number(clientPayload.current_no || existingJson.current_no || 1),
     last_seen: clientPayload.last_seen || new Date().toISOString(),

@@ -772,10 +772,9 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 </div>
                 <div class="form-section-title">Logo Depan</div>
                 <div class="upload-box mb-3">
-                  <label class="form-label">Upload ke Drive atau Paste URL</label>
+                  <label class="form-label">Auto Upload ke Drive / Paste URL atau &lt;svg&gt; (Maks. 500 KB)</label>
                   <div class="input-group input-group-sm mb-2">
-                    <input type="file" id="ui-logo-file" class="form-control" accept="image/*" />
-                    <button type="button" id="btn-upload-logo-login" class="btn btn-outline-primary" onclick="uploadLogoLogin()">Upload Logo</button>
+                    <input type="file" id="ui-logo-file" class="form-control" accept="image/*" onchange="uploadLogoLogin()" />
                   </div>
                   <div id="ui-logo-progress-wrap" class="d-none mb-2">
                     <div class="progress" style="height: 8px;">
@@ -783,8 +782,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     </div>
                     <div id="ui-logo-progress-text" class="small text-muted mt-1" style="font-size: 11px;">Memproses...</div>
                   </div>
-                  <input type="text" id="ui-login-logo" class="form-control form-control-sm" placeholder="https://lh3.googleusercontent.com/d/..." />
+                  <div class="input-group input-group-sm mb-2">
+                    <input type="text" id="ui-login-logo" class="form-control bg-white" placeholder="Otomatis terisi saat pilih file, atau paste URL / <svg>..." oninput="onLoginLogoInput()" />
+                    <button type="button" id="btn-delete-login-logo" class="btn btn-outline-danger d-none" onclick="deleteLogoLogin()" title="Hapus logo dari Drive & Database">
+                      <i class="bi bi-trash"></i> Hapus Logo
+                    </button>
+                  </div>
                   <img id="ui-logo-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:80px;" />
+                  <div id="ui-logo-svg-preview" class="mt-2 d-none" style="max-width:80px; max-height:80px;"></div>
                 </div>
                 <button type="submit" id="btn-save-login-ui" class="btn btn-primary">
                   <i class="bi bi-check2"></i> Simpan Tampilan Login
@@ -1179,53 +1184,112 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           document.getElementById("ui-login-title").value = c.LOGIN_TITLE || "";
           document.getElementById("ui-login-subtitle").value = c.LOGIN_SUBTITLE || "";
           document.getElementById("ui-login-logo").value = c.LOGIN_LOGO_URL || "";
-          if (c.LOGIN_LOGO_URL) { const p = document.getElementById("ui-logo-preview"); p.src = c.LOGIN_LOGO_URL; p.classList.remove("d-none"); }
+          renderLoginLogoPreview();
+          syncLoginLogoLockState();
         }
       } catch (e) { /* ignore */ }
     }
 
+    const MAX_ICON_SIZE_BYTES = 500 * 1024; // Maksimal 500 KB
+
+    function syncLoginLogoLockState() {
+      const inp = document.getElementById("ui-login-logo");
+      const hasVal = Boolean(inp && inp.value.trim());
+      const fi = document.getElementById("ui-logo-file");
+      const btnDel = document.getElementById("btn-delete-login-logo");
+      if (fi) fi.disabled = hasVal;
+      if (inp) inp.readOnly = hasVal;
+      if (btnDel) btnDel.classList.toggle("d-none", !hasVal);
+    }
+
+    function renderLoginLogoPreview() {
+      const val = (document.getElementById("ui-login-logo")?.value || "").trim();
+      const img = document.getElementById("ui-logo-preview");
+      const svgBox = document.getElementById("ui-logo-svg-preview");
+      if (!img || !svgBox) return;
+      if (!val) {
+        img.src = ""; img.classList.add("d-none");
+        svgBox.innerHTML = ""; svgBox.classList.add("d-none");
+        return;
+      }
+      if (val.toLowerCase().startsWith("<svg")) {
+        img.classList.add("d-none");
+        svgBox.innerHTML = val;
+        svgBox.classList.remove("d-none");
+      } else {
+        svgBox.innerHTML = ""; svgBox.classList.add("d-none");
+        img.src = val;
+        img.classList.remove("d-none");
+      }
+    }
+
+    function onLoginLogoInput() {
+      renderLoginLogoPreview();
+      syncLoginLogoLockState();
+    }
+
     async function uploadLogoLogin() {
       const fi = document.getElementById("ui-logo-file");
-      if (!fi.files.length) return showToast("Pilih gambar logo terlebih dahulu.", "warning");
+      if (!fi.files.length) return;
       const file = fi.files[0];
-      const btn = document.getElementById("btn-upload-logo-login");
+      if (file.size > MAX_ICON_SIZE_BYTES) {
+        fi.value = "";
+        return showToast("Ukuran gambar logo maksimal 500 KB!", "warning");
+      }
       const wrap = document.getElementById("ui-logo-progress-wrap");
       const bar = document.getElementById("ui-logo-progress-bar");
       const txt = document.getElementById("ui-logo-progress-text");
-      const oldUrl = document.getElementById("ui-login-logo").value.trim();
 
       const setProg = (pct, msg) => {
-        wrap.classList.remove("d-none");
-        bar.style.width = pct + "%";
-        txt.textContent = msg;
+        if (wrap) wrap.classList.remove("d-none");
+        if (bar) bar.style.width = pct + "%";
+        if (txt) txt.textContent = msg;
       };
 
-      btn.disabled = true;
+      fi.disabled = true;
       setProg(25, "Membaca file gambar...");
       const reader = new FileReader();
       reader.onload = async () => {
         try {
-          setProg(65, "Mengunggah ke Google Drive & mengganti logo lama...");
+          setProg(65, "Mengunggah logo ke Google Drive...");
           const res = await callAPI("uploadGambarSoal", {
             image_base64: reader.result,
             mime_type: file.type,
-            prefix: "LOGO_",
-            replace_old_url: oldUrl
-          });
+            prefix: "LOGO_"
+          }, { silent: true });
           if (res.status !== "ok") throw new Error(res.message);
-          setProg(100, "Selesai! Klik Simpan Tampilan Login untuk menerapkan.");
+          setProg(85, "Menyimpan logo ke konfigurasi server...");
+          await callAPI("saveConfig", { config: { LOGIN_LOGO_URL: res.url } }, { silent: true });
+          setProg(100, "Selesai! Logo depan otomatis tersimpan.");
           document.getElementById("ui-login-logo").value = res.url;
-          const p = document.getElementById("ui-logo-preview"); p.src = res.url; p.classList.remove("d-none");
           fi.value = "";
-          showToast("Logo berhasil diupload (logo lama di Drive diganti)!", "success");
+          renderLoginLogoPreview();
+          syncLoginLogoLockState();
+          showToast("Logo otomatis terupload & tersimpan!", "success");
         } catch (err) {
-          wrap.classList.add("d-none");
+          if (wrap) wrap.classList.add("d-none");
+          fi.value = "";
           showToast(err.message, "danger");
         } finally {
-          btn.disabled = false;
+          syncLoginLogoLockState();
         }
       };
       reader.readAsDataURL(file);
+    }
+
+    async function deleteLogoLogin() {
+      const url = (document.getElementById("ui-login-logo")?.value || "").trim();
+      if (!url) return;
+      if (!confirm("Hapus logo depan ini dari server & database agar bisa diganti?")) return;
+      document.getElementById("ui-login-logo").value = "";
+      const wrap = document.getElementById("ui-logo-progress-wrap");
+      if (wrap) wrap.classList.add("d-none");
+      renderLoginLogoPreview();
+      syncLoginLogoLockState();
+      showToast("Logo dihapus. Menyinkronkan di latar belakang...", "info");
+      callAPI("deleteGambarSoal", { url, config_key: "LOGIN_LOGO_URL" }, { silent: true }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+      }).catch(err => showToast("Gagal menghapus logo di server: " + err.message, "danger"));
     }
 
     document.getElementById("form-login-ui").addEventListener("submit", async (e) => {
@@ -1285,6 +1349,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const fi = document.getElementById("cfg-pwa-file");
       if (!fi.files.length) return;
       const file = fi.files[0];
+      if (file.size > MAX_ICON_SIZE_BYTES) {
+        fi.value = "";
+        return showToast("Ukuran ikon PWA / favicon maksimal 500 KB!", "warning");
+      }
       const wrap = document.getElementById("cfg-pwa-progress-wrap");
       const bar = document.getElementById("cfg-pwa-progress-bar");
       const txt = document.getElementById("cfg-pwa-progress-text");
@@ -1301,12 +1369,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           setProg(65, "Mengunggah ikon ke Google Drive...");
           const res = await callAPI("uploadGambarSoal", { image_base64: reader.result, mime_type: file.type, prefix: "PWA_" }, { silent: true });
           if (res.status !== "ok") throw new Error(res.message);
-          setProg(100, "Selesai! Klik Simpan Konfigurasi untuk menerapkan.");
+          setProg(85, "Menyimpan ikon ke konfigurasi server...");
+          await callAPI("saveConfig", { config: { PWA_ICON_URL: res.url } }, { silent: true });
+          setProg(100, "Selesai! Ikon PWA otomatis tersimpan.");
           document.getElementById("cfg-pwa-icon").value = res.url;
           fi.value = "";
           renderPwaIconPreview();
           syncPwaLockState();
-          showToast("Ikon PWA otomatis terupload ke Drive! Klik Simpan Konfigurasi.", "success");
+          showToast("Ikon PWA otomatis terupload & tersimpan!", "success");
         } catch (err) {
           if (wrap) wrap.classList.add("d-none");
           fi.value = "";
