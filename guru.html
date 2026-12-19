@@ -5144,7 +5144,8 @@
         if (!confirm("Hapus gambar pada tab ini dari Drive?")) return;
         const url = item.url.trim();
         sessionUploadedImages.delete(url);
-        callAPI("deleteGambarSoal", { url, id_soal: document.getElementById("soal-id").value || "" }, { silent: true }).catch(() => { });
+        const hasOtherImgs = soalImageList.some((x, i) => i !== idx && x.url && x.url.trim());
+        callAPI("deleteGambarSoal", { url, id_soal: hasOtherImgs ? "" : (document.getElementById("soal-id").value || "") }, { silent: true }).catch(() => { });
       }
       soalImageList.splice(idx, 1);
       if (activeImgTabIdx >= soalImageList.length) activeImgTabIdx = soalImageList.length - 1;
@@ -5484,8 +5485,9 @@
       syncSoalImageLockState();
       if (url.toLowerCase().startsWith("<svg")) return;
       sessionUploadedImages.delete(url);
+      const hasOtherImgs = soalImageList.some(x => x.url && x.url.trim());
       showToast("Gambar dihapus. Menyinkronkan di latar belakang...", "info");
-      callAPI("deleteGambarSoal", { url, id_soal: idSoal }, { silent: true }).then(res => {
+      callAPI("deleteGambarSoal", { url, id_soal: hasOtherImgs ? "" : idSoal }, { silent: true }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
       }).catch(err => showToast("Gagal hapus gambar di server: " + err.message, "danger"));
     }
@@ -5797,6 +5799,12 @@
         }
 
         const qHtml = String(s.Pertanyaan_HTML || "").replace(/<!--FOLDER:.*?-->/g, "").replace(/<!--IMG_STYLE:.*?-->/g, "");
+        const qImgs = parseSoalImages(s.URL_Gambar, extractImgStyleFromHtml(s.Pertanyaan_HTML));
+        const qImgsHtml = qImgs.map(im => {
+          const v = im.url.trim();
+          if (v.toLowerCase().startsWith("<svg")) return `<div class="mt-2" style="max-width:260px;">${v}</div>`;
+          return `<div class="mt-2"><img src="${escapeHtml(v)}" class="img-fluid rounded border" style="max-height:180px;" /></div>`;
+        }).join("");
         const jwbSiswaHtml = formatJawabanDetailSiswa(s, answers[s.ID_Soal], false);
         const kunciParsed = safeParse(s.Kunci_Jawaban_JSON, s.Kunci_Jawaban_JSON);
         const kunciHtml = formatJawabanDetailSiswa(s, kunciParsed, true);
@@ -5816,7 +5824,7 @@
             </div>
             <div class="bg-white bg-opacity-75 rounded p-2 mb-2 border border-light-subtle">
               <div class="small fw-semibold text-muted mb-1">Soal:</div>
-              <div>${qHtml}</div>
+              <div>${qHtml}${qImgsHtml}</div>
             </div>
             <div class="row g-2 mb-2">
               <div class="col-md-6">
