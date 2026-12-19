@@ -22,7 +22,7 @@ const SHEETS = {
 
 const HEADERS = {
   Users: ['ID', 'Username', 'Password', 'Nama', 'Role', 'Kelas', 'Status_Login', 'Session_Token'],
-  Bank_Soal: ['ID_Soal', 'ID_Sesi', 'Nomor', 'Tipe_Soal', 'Pertanyaan_HTML', 'URL_Gambar', 'Opsi_JSON', 'Kunci_Jawaban_JSON', 'Bobot', 'Pembahasan_HTML'],
+  Bank_Soal: ['ID_Soal', 'ID_Sesi', 'Nomor', 'Tipe_Soal', 'Pertanyaan_HTML', 'URL_Gambar', 'Opsi_JSON', 'Kunci_Jawaban_JSON', 'Bobot', 'Pembahasan_HTML', 'Elemen_Bab'],
   Sesi_Ujian: ['ID_Sesi', 'Nama_Ujian', 'Mapel', 'Token', 'Durasi_Menit', 'Waktu_Mulai', 'Waktu_Selesai', 'Status', 'Interval_Capture_Detik', 'Acak_Soal', 'Acak_Opsi', 'Pembuat_Guru', 'Target_Kelas', 'Max_Percobaan', 'Password_Pembahasan', 'Max_Pelanggaran'],
   Jawaban_Siswa: ['ID_Log', 'ID_Sesi', 'Username', 'Nama_Siswa', 'Jawaban_JSON', 'Nilai_Otomatis', 'Status_Ujian', 'Waktu_Mulai', 'Waktu_Selesai', 'Sisa_Waktu'],
   Log_Capture: ['Timestamp', 'ID_Sesi', 'Username', 'Nama_Siswa', 'URL_Foto_Drive', 'ID_Log'],
@@ -262,8 +262,13 @@ function setupDatabase() {
 
   // Pastikan Bank_Soal punya kolom Pembahasan_HTML & Sesi_Ujian punya Target_Kelas
   const bankSheet = ss.getSheetByName(SHEETS.BANK_SOAL);
-  if (bankSheet && bankSheet.getLastColumn() < 10) {
-    bankSheet.getRange(1, 10).setValue('Pembahasan_HTML').setFontWeight('bold').setBackground('#e2e8f0');
+  if (bankSheet) {
+    if (bankSheet.getLastColumn() < 10) {
+      bankSheet.getRange(1, 10).setValue('Pembahasan_HTML').setFontWeight('bold').setBackground('#e2e8f0');
+    }
+    if (bankSheet.getLastColumn() < 11) {
+      bankSheet.getRange(1, 11).setValue('Elemen_Bab').setFontWeight('bold').setBackground('#e2e8f0');
+    }
   }
   const sesiSheet = ss.getSheetByName(SHEETS.SESI_UJIAN);
   if (sesiSheet && sesiSheet.getLastColumn() < 16) {
@@ -1014,7 +1019,8 @@ function saveSoal(data) {
     typeof data.Opsi_JSON === 'string' ? data.Opsi_JSON : JSON.stringify(data.Opsi_JSON || []),
     typeof data.Kunci_Jawaban_JSON === 'string' ? data.Kunci_Jawaban_JSON : JSON.stringify(data.Kunci_Jawaban_JSON || ''),
     Number(data.Bobot || 1),
-    data.Pembahasan_HTML || ''
+    data.Pembahasan_HTML || '',
+    String(data.Elemen_Bab || '').trim()
   ];
 
   if (isEdit) {
@@ -1047,10 +1053,11 @@ function importSoalBatch(data) {
     typeof s.Opsi_JSON === 'string' ? s.Opsi_JSON : JSON.stringify(s.Opsi_JSON || []),
     typeof s.Kunci_Jawaban_JSON === 'string' ? s.Kunci_Jawaban_JSON : JSON.stringify(s.Kunci_Jawaban_JSON || ''),
     Number(s.Bobot || 1),
-    s.Pembahasan_HTML || ''
+    s.Pembahasan_HTML || '',
+    String(s.Elemen_Bab || s.elemen_bab || s.Elemen || s.Bab || s.Tag_Materi || '').trim()
   ]);
 
-  sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, 10).setValues(rowsToAppend);
+  sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, 11).setValues(rowsToAppend);
   CacheService.getScriptCache().remove('CACHE_SOAL_' + idSesi);
   return { status: 'ok', message: `${rowsToAppend.length} soal berhasil diimport ke Bank Soal.` };
 }
@@ -1074,6 +1081,7 @@ Setiap elemen array wajib memiliki struktur:
   "Opsi_JSON": array (untuk PG/PGK: [{"key":"A","text":"..."},...]; untuk BS: [{"id":"0","text":"..."},...]; untuk ISIAN/URAIAN: []),
   "Kunci_Jawaban_JSON": string/array/object (untuk PG: "A"; untuk PGK: ["A","C"]; untuk BS: {"0":"B","1":"S"}; untuk ISIAN: "jawaban1|jawaban2"; untuk URAIAN: ""),
   "Bobot": number,
+  "Elemen_Bab": string (nama bab / elemen / tag materi singkat, misal: "Bilangan Bulat", "Kecepatan"),
   "Pembahasan_HTML": string (WAJIB DIISI untuk SETIAP soal! Jelaskan langkah penyelesaian / alasan mengapa kunci jawaban benar dan mengapa opsi lain kurang tepat secara ringkas namun jelas)
 }`;
 
@@ -1156,6 +1164,7 @@ Kembalikan HANYA JSON Array yang valid.`;
   const normalized = parsed.map((s, idx) => ({
     ...s,
     Nomor: s.Nomor || (idx + 1),
+    Elemen_Bab: String(s.Elemen_Bab || s.elemen_bab || s.Elemen || s.Bab || topik || '').trim(),
     Pembahasan_HTML: s.Pembahasan_HTML || s.pembahasan_html || s.Pembahasan || s.pembahasan || s.explanation || ''
   }));
 

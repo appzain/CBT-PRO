@@ -650,6 +650,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <i class="bi bi-clock-history"></i>
             <span class="nav-label">Aktivitas Siswa</span>
           </button>
+          <button type="button" class="sidebar-link" data-section="sec-analisis" onclick="switchSection('sec-analisis', 'Analisis Butir Soal', this); loadAnalisisTab();">
+            <i class="bi bi-bar-chart-line"></i>
+            <span class="nav-label">Analisis Soal</span>
+          </button>
           <div class="nav-section">Ujian</div>
           <button type="button" class="sidebar-link" data-section="sec-sesi" onclick="switchSection('sec-sesi', 'Sesi Ujian & Token', this)">
             <i class="bi bi-calendar2-check"></i>
@@ -874,14 +878,26 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               </div>
             </div>
             <div id="soal-folder-grid" class="row g-2 mb-3"></div>
-            <div class="soal-list-head">
+            <div class="soal-list-head d-none" id="soal-list-head">
               <label class="d-inline-flex align-items-center gap-2 mb-0" style="font-size:.8rem; font-weight:600; color:var(--text-2); cursor:pointer;">
                 <input type="checkbox" class="form-check-input m-0" id="chk-soal-all" onchange="toggleAllSoal(this.checked)" />
-                Pilih semua
+                Pilih semua di halaman ini
               </label>
               <span class="text-muted" style="font-size:11.5px;"><i class="bi bi-hand-index-thumb me-1"></i>Klik kartu soal untuk membuka isi soal</span>
             </div>
             <div id="soal-card-list" class="soal-card-list"></div>
+            <div id="soal-pagination" class="d-none d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 p-2 px-3 bg-white border rounded-3">
+              <div class="small text-muted" id="soal-page-info">Menampilkan 0 dari 0 soal</div>
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-primary fw-semibold" id="btn-soal-prev" onclick="changeSoalPage(-1)">
+                  <i class="bi bi-chevron-left"></i> Prev
+                </button>
+                <span class="btn btn-light disabled fw-semibold" id="soal-page-num">Hal 1 / 1</span>
+                <button type="button" class="btn btn-outline-primary fw-semibold" id="btn-soal-next" onclick="changeSoalPage(1)">
+                  Next <i class="bi bi-chevron-right"></i>
+                </button>
+              </div>
+            </div>
           </section>
 
           <!-- SECTION 3: MONITORING & NILAI -->
@@ -1087,6 +1103,116 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   </thead>
                   <tbody id="tbody-global-aktivitas"></tbody>
                 </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION: ANALISIS BUTIR SOAL & KETERCAPAIAN ELEMEN/BAB -->
+          <section id="sec-analisis" class="guru-section d-none">
+            <div class="page-head">
+              <div>
+                <h6 class="page-head-title" style="border-left:4px solid #6366f1; padding-left:10px;">Analisis Butir Soal</h6>
+                <p class="page-head-desc">Cek ketercapaian materi (Elemen/Bab) dan persentase benar/salah/kosong per soal.</p>
+              </div>
+              <div class="d-flex flex-wrap gap-2 align-items-center">
+                <select id="ana-sesi-select" class="form-select form-select-sm fw-semibold" style="min-width:210px;" onchange="fetchAnalisisData()"></select>
+                <button class="btn btn-sm fw-semibold text-white" style="background:#7c3aed; border-color:#7c3aed;" onclick="fetchAnalisisData()">
+                  <i class="bi bi-search"></i> Analisis
+                </button>
+                <button class="btn btn-sm btn-dark fw-semibold" onclick="printAnalisisSoal()">
+                  <i class="bi bi-printer"></i> Cetak
+                </button>
+              </div>
+            </div>
+
+            <!-- BARIS ATAS: STATUS PENGERJAAN & PENGUASAAN MATERI -->
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-lg-5">
+                <div class="modern-card p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="fw-bold small"><i class="bi bi-people-fill text-primary me-1"></i> Status Pengerjaan</div>
+                    <div class="fw-bold small"><span class="text-primary" id="ana-cnt-sudah">0</span> <span class="text-muted">/ <span id="ana-cnt-total">0</span></span></div>
+                  </div>
+                  <button type="button" id="btn-ana-all-students" class="btn btn-sm w-100 fw-semibold mb-2" style="background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe;" onclick="selectAnalisisStudent('ALL')">
+                    <i class="bi bi-people me-1"></i> Analisis Semua Siswa (Kelas)
+                  </button>
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <div class="rounded-top text-white text-center fw-bold py-1 small" style="background:#10b981;">SUDAH</div>
+                      <div id="ana-list-sudah" class="border border-top-0 rounded-bottom p-1 bg-light" style="max-height:240px; overflow-y:auto;"></div>
+                    </div>
+                    <div class="col-6">
+                      <div class="rounded-top text-white text-center fw-bold py-1 small" style="background:#ef4444;">BELUM</div>
+                      <div id="ana-list-belum" class="border border-top-0 rounded-bottom p-1 bg-light" style="max-height:240px; overflow-y:auto;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-lg-7">
+                <div class="modern-card p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="fw-bold small"><i class="bi bi-bullseye text-danger me-1"></i> <span id="ana-materi-title">Penguasaan Materi (Analisis Kelas)</span></div>
+                    <span class="badge bg-primary-subtle text-primary" id="ana-filter-badge">Semua Siswa</span>
+                  </div>
+                  <div class="table-responsive" style="max-height:285px; overflow-y:auto;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Tag Materi (Elemen/Bab)</th>
+                          <th class="text-center">Jml Soal</th>
+                          <th class="text-center">B / S / K</th>
+                          <th style="min-width:170px;">Penguasaan &amp; Nilai</th>
+                        </tr>
+                      </thead>
+                      <tbody id="ana-tbody-materi"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BARIS BAWAH: TABEL BUTIR SOAL (2 KOLOM KIRI & KANAN) -->
+            <div class="row g-3" id="ana-butir-grid">
+              <div class="col-12 col-xl-6">
+                <div class="modern-card overflow-hidden">
+                  <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                      <thead class="table-dark">
+                        <tr>
+                          <th style="width:42px;">NO</th>
+                          <th>POTONGAN SOAL</th>
+                          <th class="text-center" style="width:34px;">B</th>
+                          <th class="text-center" style="width:34px;">S</th>
+                          <th class="text-center" style="width:34px;">K</th>
+                          <th class="text-center" style="width:52px;">%</th>
+                          <th class="text-center" style="width:64px;">DETAIL</th>
+                        </tr>
+                      </thead>
+                      <tbody id="ana-tbody-left"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+              <div class="col-12 col-xl-6">
+                <div class="modern-card overflow-hidden">
+                  <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                      <thead class="table-dark">
+                        <tr>
+                          <th style="width:42px;">NO</th>
+                          <th>POTONGAN SOAL</th>
+                          <th class="text-center" style="width:34px;">B</th>
+                          <th class="text-center" style="width:34px;">S</th>
+                          <th class="text-center" style="width:34px;">K</th>
+                          <th class="text-center" style="width:52px;">%</th>
+                          <th class="text-center" style="width:64px;">DETAIL</th>
+                        </tr>
+                      </thead>
+                      <tbody id="ana-tbody-right"></tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -1400,7 +1526,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     <label class="form-label small fw-semibold">Bobot</label>
                     <input type="number" id="soal-bobot" class="form-control form-control-sm" value="1" min="1" step="0.5" required />
                   </div>
-                  <div class="col-12">
+                  <div class="col-12 col-md-7">
+                    <label class="form-label small fw-semibold">Elemen / Bab (Tag Materi untuk Analisis)</label>
+                    <input type="text" id="soal-elemen" class="form-control form-control-sm" placeholder="Misal: Bilangan Bulat, Kecepatan, Luas Bangun Datar" />
+                  </div>
+                  <div class="col-12 col-md-5 d-flex align-items-end">
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="soal-kode-preview">Kode Soal: -</span>
                   </div>
                 </div>
@@ -1739,6 +1869,19 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     </div>
   </div>
 
+  <!-- MODAL DETAIL ANALISIS BUTIR SOAL -->
+  <div class="modal fade" id="modalDetailButir" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold" id="det-butir-title">Detail Butir Soal</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="det-butir-body"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL PENGATURAN NAMA SEKOLAH (PROFIL GURU) -->
   <div class="modal fade" id="modalNamaSekolah" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -1844,6 +1987,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       "sec-monitoring": "Pantau progres peserta, foto capture, log aktivitas, dan koreksi uraian",
       "sec-online": "Pantau siswa yang sedang mengerjakan secara langsung (auto-refresh 1 menit)",
       "sec-aktivitas": "Log Login, Submit Ujian, dan Pelanggaran siswa (hapus otomatis default 60 hari)",
+      "sec-analisis": "Analisis ketercapaian Elemen/Bab dan persentase benar/salah per butir soal",
       "sec-siswa": "Tambah, cari, atau impor data siswa dari Excel",
       "sec-login-ui": "Atur logo, nama sekolah, dan teks halaman login siswa"
     };
@@ -2148,6 +2292,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("soal-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
       document.getElementById("mon-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
       document.getElementById("online-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
+      const anaSel = document.getElementById("ana-sesi-select");
+      if (anaSel) anaSel.innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
       // Muat ringkasan peserta paket aktif pertama di dashboard
       const activeSesi = sesiList.find(s => s.Status === "Aktif");
       if (activeSesi && document.getElementById("stat-total-peserta").textContent === "-") {
@@ -2267,6 +2413,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         const res = await callAPI("getBankSoal", { id_sesi: idSesi });
         if (res.status === "ok") {
           currentSoalList = res.data || [];
+          activeSoalFolder = "";
+          soalCurrentPage = 1;
           document.getElementById("stat-total-soal").textContent = currentSoalList.length;
           renderSoalTable();
         }
@@ -2275,7 +2423,9 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       }
     }
 
-    let activeSoalFolder = "ALL";
+    let activeSoalFolder = "";
+    let soalCurrentPage = 1;
+    const SOAL_PAGE_SIZE = 30;
 
     function normalizeFolderName(raw) {
       const s = String(raw || "").trim();
@@ -2317,17 +2467,28 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     function selectSoalFolder(folderName) {
       activeSoalFolder = folderName;
+      soalCurrentPage = 1;
       renderSoalTable();
+    }
+
+    function changeSoalPage(delta) {
+      soalCurrentPage = Math.max(1, soalCurrentPage + delta);
+      renderSoalTable();
+      document.getElementById("soal-folder-grid")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     function renderSoalTable() {
       const container = document.getElementById("soal-card-list");
       const folderGrid = document.getElementById("soal-folder-grid");
+      const listHead = document.getElementById("soal-list-head");
+      const pagBox = document.getElementById("soal-pagination");
       const chkAll = document.getElementById("chk-soal-all");
       if (chkAll) chkAll.checked = false;
       updateBulkDeleteBtn();
       if (!currentSoalList.length) {
         if (folderGrid) folderGrid.innerHTML = "";
+        if (listHead) listHead.classList.add("d-none");
+        if (pagBox) pagBox.classList.add("d-none");
         container.innerHTML = `<div class="soal-empty">
           <i class="bi bi-journal-x"></i>
           Belum ada soal untuk sesi ini.<br>
@@ -2343,7 +2504,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         folderCounts[f] = (folderCounts[f] || 0) + 1;
       });
       const folders = Object.keys(folderCounts).sort();
-      if (activeSoalFolder !== "ALL" && !folderCounts[activeSoalFolder]) activeSoalFolder = "ALL";
+      if (activeSoalFolder && activeSoalFolder !== "ALL" && !folderCounts[activeSoalFolder]) activeSoalFolder = "";
 
       if (folderGrid) {
         folderGrid.innerHTML = `
@@ -2368,11 +2529,38 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             </div>`).join("");
       }
 
+      if (!activeSoalFolder) {
+        if (listHead) listHead.classList.add("d-none");
+        if (pagBox) pagBox.classList.add("d-none");
+        container.innerHTML = `<div class="soal-empty">
+          <i class="bi bi-folder2-open"></i>
+          Klik salah satu folder soal di atas terlebih dahulu untuk menampilkan butir soal.<br>
+          <span style="font-size:11.5px;">Menampilkan maksimal ${SOAL_PAGE_SIZE} soal per halaman agar lebih ringan &amp; hemat kuota.</span>
+        </div>`;
+        return;
+      }
+
+      if (listHead) listHead.classList.remove("d-none");
       const filteredSoal = activeSoalFolder === "ALL"
         ? currentSoalList
         : currentSoalList.filter(s => extractSoalFolder(s) === activeSoalFolder);
 
-      container.innerHTML = filteredSoal.map(s => `
+      const totalItems = filteredSoal.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / SOAL_PAGE_SIZE));
+      if (soalCurrentPage > totalPages) soalCurrentPage = totalPages;
+      const startIdx = (soalCurrentPage - 1) * SOAL_PAGE_SIZE;
+      const endIdx = Math.min(totalItems, startIdx + SOAL_PAGE_SIZE);
+      const pagedSoal = filteredSoal.slice(startIdx, endIdx);
+
+      if (pagBox) {
+        pagBox.classList.toggle("d-none", totalItems === 0);
+        document.getElementById("soal-page-info").textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} soal`;
+        document.getElementById("soal-page-num").textContent = `Hal ${soalCurrentPage} / ${totalPages}`;
+        document.getElementById("btn-soal-prev").disabled = soalCurrentPage <= 1;
+        document.getElementById("btn-soal-next").disabled = soalCurrentPage >= totalPages;
+      }
+
+      container.innerHTML = pagedSoal.map(s => `
         <div class="soal-card">
           <div class="soal-card-main" role="button" tabindex="0" aria-expanded="false"
                onclick="toggleSoalCard(this)"
@@ -2382,6 +2570,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="soal-card-body">
               <div class="soal-card-meta">
                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">${escapeHtml(extractSoalFolder(s))}-${escapeHtml(s.Nomor)}</span>
+                ${s.Elemen_Bab ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle">${escapeHtml(s.Elemen_Bab)}</span>` : ""}
                 <span class="soal-type">${escapeHtml(s.Tipe_Soal)}</span>
                 <span class="soal-flag"><i class="bi bi-award"></i>Bobot ${escapeHtml(s.Bobot)}</span>
                 ${s.URL_Gambar ? `<span class="soal-flag"><i class="bi bi-image"></i>Ada gambar</span>` : ""}
@@ -2523,6 +2712,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("soal-id").value = soal ? soal.ID_Soal : "";
       document.getElementById("soal-tipe").value = soal ? soal.Tipe_Soal : "PG";
       document.getElementById("soal-bobot").value = soal ? soal.Bobot : 1;
+      document.getElementById("soal-elemen").value = soal ? (soal.Elemen_Bab || "") : "";
       const rawHtml = soal ? (soal.Pertanyaan_HTML || "") : "";
       const tagM = rawHtml.match(/<!--FOLDER:(.*?)-->/);
       const defaultFolder = tagM ? tagM[1] : (activeSoalFolder !== "ALL" ? activeSoalFolder : "");
@@ -2866,6 +3056,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           URL_Gambar: document.getElementById("soal-url-gambar").value.trim(),
           Opsi_JSON: opsiJson, Kunci_Jawaban_JSON: kunciJson,
           Bobot: Number(document.getElementById("soal-bobot").value),
+          Elemen_Bab: document.getElementById("soal-elemen").value.trim(),
           Pembahasan_HTML: document.getElementById("soal-pembahasan").value
         });
         if (res.status !== "ok") throw new Error(res.message);
@@ -3261,6 +3452,309 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         renderGlobalActivityLogs();
         showToast("Gagal menghapus log di server: " + err.message, "danger");
       });
+    }
+
+    // ==================== ANALISIS BUTIR SOAL & ELEMEN/BAB ====================
+    let analisisData = { peserta: [], siswa_status: [], soal: [] };
+    let activeAnalisisLogId = "ALL";
+
+    function loadAnalisisTab() {
+      if (sesiList.length) fetchAnalisisData();
+    }
+
+    async function fetchAnalisisData() {
+      const idSesi = document.getElementById("ana-sesi-select").value;
+      if (!idSesi) return;
+      try {
+        const res = await callAPI("getMonitoring", { id_sesi: idSesi });
+        if (res.status !== "ok") throw new Error(res.message);
+        analisisData = res.data || { peserta: [], siswa_status: [], soal: [] };
+        activeAnalisisLogId = "ALL";
+        renderAnalisisAll();
+      } catch (err) {
+        showToast("Gagal memuat analisis soal: " + err.message, "danger");
+      }
+    }
+
+    function selectAnalisisStudent(idLogOrAll) {
+      activeAnalisisLogId = idLogOrAll;
+      renderAnalisisAll();
+    }
+
+    function evalSoalStatus(s, answers, manualScores) {
+      const id = s.ID_Soal;
+      const tipe = String(s.Tipe_Soal || "").toUpperCase();
+      const bobot = Number(s.Bobot || 1);
+      const kunci = safeParse(s.Kunci_Jawaban_JSON, "");
+      const jwb = answers ? answers[id] : undefined;
+
+      if (jwb === undefined || jwb === null || jwb === "" || (Array.isArray(jwb) && jwb.length === 0) || (typeof jwb === "object" && !Array.isArray(jwb) && Object.keys(jwb).length === 0)) {
+        if (tipe === "URAIAN" && manualScores && manualScores[id] !== undefined) {
+          const sc = Number(manualScores[id]);
+          return { status: sc > 0 ? "B" : "S", ratio: Math.min(1, Math.max(0, sc / bobot)) };
+        }
+        return { status: "K", ratio: 0 };
+      }
+
+      if (tipe === "PG") {
+        const ok = String(jwb).trim().toUpperCase() === String(kunci).trim().toUpperCase();
+        return { status: ok ? "B" : "S", ratio: ok ? 1 : 0 };
+      }
+      if (tipe === "PGK") {
+        const kArr = (Array.isArray(kunci) ? kunci : []).map(x => String(x).trim().toUpperCase()).sort();
+        const jArr = (Array.isArray(jwb) ? jwb : []).map(x => String(x).trim().toUpperCase()).sort();
+        const ok = kArr.length > 0 && kArr.length === jArr.length && kArr.every((v, i) => v === jArr[i]);
+        return { status: ok ? "B" : "S", ratio: ok ? 1 : 0 };
+      }
+      if (tipe === "BS") {
+        const kObj = kunci && typeof kunci === "object" ? kunci : {};
+        const keys = Object.keys(kObj);
+        if (!keys.length) return { status: "S", ratio: 0 };
+        let bc = 0;
+        keys.forEach(k => { if (String((jwb || {})[k] || "").toUpperCase() === String(kObj[k]).toUpperCase()) bc++; });
+        const ratio = bc / keys.length;
+        return { status: ratio >= 0.5 ? "B" : "S", ratio };
+      }
+      if (tipe === "MATCH") {
+        const kObj = kunci && typeof kunci === "object" ? kunci : {};
+        const keys = Object.keys(kObj);
+        if (!keys.length) return { status: "S", ratio: 0 };
+        let bc = 0;
+        keys.forEach(k => { if (String((jwb || {})[k] || "") === String(kObj[k])) bc++; });
+        const ratio = bc / keys.length;
+        return { status: ratio >= 0.5 ? "B" : "S", ratio };
+      }
+      if (tipe === "ISIAN") {
+        const jStr = String(jwb).trim().toLowerCase();
+        const valids = Array.isArray(kunci)
+          ? kunci.map(x => String(x).trim().toLowerCase())
+          : String(kunci || "").split("|").map(x => x.trim().toLowerCase()).filter(Boolean);
+        const ok = valids.includes(jStr);
+        return { status: ok ? "B" : "S", ratio: ok ? 1 : 0 };
+      }
+      if (tipe === "URAIAN") {
+        if (manualScores && manualScores[id] !== undefined) {
+          const ratio = Math.min(1, Math.max(0, Number(manualScores[id]) / bobot));
+          return { status: ratio >= 0.5 ? "B" : "S", ratio };
+        }
+        const jStr = String(jwb).trim().toLowerCase();
+        const keywords = Array.isArray(kunci)
+          ? kunci.map(x => String(x).trim().toLowerCase()).filter(Boolean)
+          : String(kunci || "").split(/[|,]/).map(x => x.trim().toLowerCase()).filter(Boolean);
+        if (!keywords.length) return { status: "B", ratio: 1 };
+        const matched = keywords.filter(kw => jStr.includes(kw)).length;
+        const ratio = matched / keywords.length;
+        return { status: ratio >= 0.5 ? "B" : "S", ratio };
+      }
+      return { status: "S", ratio: 0 };
+    }
+
+    function renderAnalisisAll() {
+      const peserta = analisisData.peserta || [];
+      const siswaStatus = analisisData.siswa_status || [];
+      const soalList = [...(analisisData.soal || [])].sort((a, b) => Number(a.Nomor) - Number(b.Nomor));
+
+      // 1. Status Pengerjaan (SUDAH vs BELUM)
+      const belumList = siswaStatus.filter(x => x.status_ujian === "Belum");
+      const sudahUniqueCount = siswaStatus.filter(x => x.status_ujian !== "Belum").length;
+      document.getElementById("ana-cnt-sudah").textContent = sudahUniqueCount;
+      document.getElementById("ana-cnt-total").textContent = siswaStatus.length;
+
+      // Hitung attempt ke-berapa per username
+      const attemptCounter = {};
+      const pesertaWithAttempt = peserta.map(p => {
+        attemptCounter[p.username] = (attemptCounter[p.username] || 0) + 1;
+        return { ...p, attempt_no: attemptCounter[p.username] };
+      });
+
+      const listSudahEl = document.getElementById("ana-list-sudah");
+      listSudahEl.innerHTML = pesertaWithAttempt.length
+        ? pesertaWithAttempt.map((p, idx) => {
+            const isSel = String(activeAnalisisLogId) === String(p.id_log);
+            return `
+              <button type="button" onclick="selectAnalisisStudent('${escapeHtml(p.id_log)}')"
+                class="w-100 text-start btn btn-sm mb-1 d-flex justify-content-between align-items-center ${isSel ? "btn-warning-subtle border-warning fw-bold" : "btn-white border bg-white"}"
+                style="${isSel ? "background:#fff7ed;border:1.5px solid #fb923c;" : ""}">
+                <span class="text-truncate small me-1">${idx + 1}. ${escapeHtml(p.nama_siswa)} ${p.attempt_no > 1 ? `<span class="text-warning-emphasis">(Ke-${p.attempt_no})</span>` : ""}</span>
+                <span class="badge bg-light text-primary border font-monospace">(${p.nilai})</span>
+              </button>`;
+          }).join("")
+        : `<div class="text-center text-muted small py-3">Belum ada yang mengerjakan.</div>`;
+
+      const listBelumEl = document.getElementById("ana-list-belum");
+      listBelumEl.innerHTML = belumList.length
+        ? belumList.map((b, idx) => `
+            <div class="p-1 px-2 mb-1 bg-white border rounded d-flex justify-content-between align-items-center small">
+              <span class="text-truncate me-1">${idx + 1}. ${escapeHtml(b.nama)}</span>
+              <span class="badge text-white" style="background:#f97316;">(-)</span>
+            </div>`).join("")
+        : `<div class="text-center text-success small py-3">Semua siswa sudah mengerjakan!</div>`;
+
+      // Target peserta untuk dianalisis (semua atau 1 siswa terpilih)
+      const targetPeserta = activeAnalisisLogId === "ALL"
+        ? pesertaWithAttempt
+        : pesertaWithAttempt.filter(p => String(p.id_log) === String(activeAnalisisLogId));
+
+      const selectedStudent = activeAnalisisLogId !== "ALL" ? targetPeserta[0] : null;
+      document.getElementById("ana-materi-title").textContent = selectedStudent
+        ? `Penguasaan Materi (${selectedStudent.nama_siswa})`
+        : "Penguasaan Materi (Analisis Kelas)";
+      document.getElementById("ana-filter-badge").textContent = selectedStudent
+        ? `${selectedStudent.nama_siswa} • Nilai ${selectedStudent.nilai}`
+        : `Semua Siswa (${targetPeserta.length} pengerjaan)`;
+
+      // 2. Hitung statistik per butir soal & per Elemen/Bab
+      const materiMap = {}; // tag -> { soalCount, b, s, k, ratioSum, totalEval }
+      const itemStats = soalList.map(s => {
+        const tag = String(s.Elemen_Bab || extractSoalFolder(s) || "Umum").trim();
+        if (!materiMap[tag]) materiMap[tag] = { tag, soalCount: 0, b: 0, s: 0, k: 0, ratioSum: 0, totalEval: 0 };
+        materiMap[tag].soalCount++;
+
+        let b = 0, sl = 0, k = 0, ratioSum = 0;
+        targetPeserta.forEach(p => {
+          const answers = (p.jawaban && p.jawaban.answers) || {};
+          const manuals = (p.jawaban && p.jawaban.manual_scores) || {};
+          const ev = evalSoalStatus(s, answers, manuals);
+          if (ev.status === "B") b++;
+          else if (ev.status === "S") sl++;
+          else k++;
+          ratioSum += ev.ratio;
+          materiMap[tag].ratioSum += ev.ratio;
+          materiMap[tag].totalEval++;
+        });
+        materiMap[tag].b += b;
+        materiMap[tag].s += sl;
+        materiMap[tag].k += k;
+
+        const pct = targetPeserta.length ? Math.round((ratioSum / targetPeserta.length) * 100) : 0;
+        return { soal: s, tag, b, s: sl, k, pct };
+      });
+
+      // Render tabel Penguasaan Materi (Analisis Kelas)
+      const materiList = Object.values(materiMap).sort((a, b) => a.tag.localeCompare(b.tag));
+      const tbodyMat = document.getElementById("ana-tbody-materi");
+      tbodyMat.innerHTML = materiList.length
+        ? materiList.map(m => {
+            const pct = m.totalEval ? Math.round((m.ratioSum / m.totalEval) * 100) : 0;
+            const barColor = pct >= 70 ? "#10b981" : (pct >= 50 ? "#f59e0b" : "#ef4444");
+            const txtClass = pct >= 70 ? "text-success" : "text-danger";
+            return `
+              <tr>
+                <td class="fw-semibold small">${escapeHtml(m.tag)}</td>
+                <td class="text-center small">${m.soalCount}</td>
+                <td class="text-center small text-nowrap">
+                  <span class="text-success fw-semibold">${m.b} B</span> /
+                  <span class="text-warning-emphasis fw-semibold">${m.s} S</span> /
+                  <span class="text-danger fw-semibold">${m.k} K</span>
+                </td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold small ${txtClass}" style="min-width:34px;">${pct}%</span>
+                    <span class="badge bg-light border ${txtClass}" style="font-size:10px;">Nilai: ${pct}</span>
+                    <div class="progress flex-grow-1" style="height:6px;min-width:55px;">
+                      <div class="progress-bar" style="width:${pct}%;background:${barColor};"></div>
+                    </div>
+                  </div>
+                </td>
+              </tr>`;
+          }).join("")
+        : `<tr><td colspan="4" class="text-center text-muted py-4">Belum ada soal atau data pengerjaan.</td></tr>`;
+
+      // Render tabel Butir Soal 2 kolom (Kiri & Kanan)
+      const half = Math.ceil(itemStats.length / 2);
+      const leftItems = itemStats.slice(0, half);
+      const rightItems = itemStats.slice(half);
+
+      const renderRowItem = (it) => {
+        const pctCls = it.pct >= 70 ? "bg-success-subtle text-success border-success-subtle" : "bg-danger-subtle text-danger border-danger-subtle";
+        const snippet = trimSoalText(it.soal.Pertanyaan_HTML, 95);
+        return `
+          <tr>
+            <td class="fw-bold text-center text-muted">${escapeHtml(it.soal.Nomor)}</td>
+            <td>
+              <div class="mb-1"><span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:10px;"><i class="bi bi-tag-fill me-1"></i>${escapeHtml(it.tag)}</span></div>
+              <div class="small text-dark">${escapeHtml(snippet)}</div>
+            </td>
+            <td class="text-center fw-bold text-success">${it.b}</td>
+            <td class="text-center fw-bold text-warning-emphasis">${it.s}</td>
+            <td class="text-center fw-bold text-danger">${it.k}</td>
+            <td class="text-center"><span class="badge border ${pctCls}">${it.pct}%</span></td>
+            <td class="text-center">
+              <button class="btn btn-xs btn-outline-primary py-0 px-2" onclick="openDetailButir('${escapeHtml(it.soal.ID_Soal)}')">Detail</button>
+            </td>
+          </tr>`;
+      };
+
+      document.getElementById("ana-tbody-left").innerHTML = leftItems.length
+        ? leftItems.map(renderRowItem).join("")
+        : `<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada soal.</td></tr>`;
+      document.getElementById("ana-tbody-right").innerHTML = rightItems.length
+        ? rightItems.map(renderRowItem).join("")
+        : `<tr><td colspan="7" class="text-center text-muted py-3">-</td></tr>`;
+    }
+
+    function openDetailButir(idSoal) {
+      const soal = (analisisData.soal || []).find(s => String(s.ID_Soal) === String(idSoal));
+      if (!soal) return;
+      const peserta = analisisData.peserta || [];
+      const tag = String(soal.Elemen_Bab || extractSoalFolder(soal) || "Umum").trim();
+
+      const rowsHtml = peserta.map((p, idx) => {
+        const answers = (p.jawaban && p.jawaban.answers) || {};
+        const manuals = (p.jawaban && p.jawaban.manual_scores) || {};
+        const ev = evalSoalStatus(soal, answers, manuals);
+        const jwbRaw = answers[idSoal];
+        const jwbStr = (jwbRaw === undefined || jwbRaw === null || jwbRaw === "") ? "(Kosong)" : (typeof jwbRaw === "object" ? JSON.stringify(jwbRaw) : String(jwbRaw));
+        const badge = ev.status === "B"
+          ? `<span class="badge bg-success">Benar</span>`
+          : (ev.status === "S" ? `<span class="badge bg-danger">Salah</span>` : `<span class="badge bg-secondary">Kosong</span>`);
+        return `<tr><td>${idx + 1}</td><td class="fw-semibold">${escapeHtml(p.nama_siswa)}</td><td class="small">${escapeHtml(jwbStr)}</td><td>${badge}</td></tr>`;
+      }).join("");
+
+      document.getElementById("det-butir-title").textContent = `Detail Soal #${soal.Nomor} (${tag})`;
+      document.getElementById("det-butir-body").innerHTML = `
+        <div class="p-3 bg-light border rounded mb-3">
+          <div class="small fw-bold text-primary mb-1">${escapeHtml(soal.Tipe_Soal)} • Elemen/Bab: ${escapeHtml(tag)}</div>
+          <div>${String(soal.Pertanyaan_HTML || "").replace(/<!--FOLDER:.*?-->/g, "")}</div>
+          <div class="mt-2 small text-success fw-bold">Kunci Jawaban: ${escapeHtml(typeof soal.Kunci_Jawaban_JSON === "string" ? soal.Kunci_Jawaban_JSON : JSON.stringify(soal.Kunci_Jawaban_JSON))}</div>
+          ${soal.Pembahasan_HTML ? `<div class="mt-1 small text-muted"><strong>Pembahasan:</strong> ${escapeHtml(soal.Pembahasan_HTML)}</div>` : ""}
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle">
+            <thead class="table-light"><tr><th>No</th><th>Nama Siswa</th><th>Jawaban Siswa</th><th>Status</th></tr></thead>
+            <tbody>${rowsHtml || `<tr><td colspan="4" class="text-center text-muted py-3">Belum ada siswa yang menjawab.</td></tr>`}</tbody>
+          </table>
+        </div>`;
+      new bootstrap.Modal(document.getElementById("modalDetailButir")).show();
+    }
+
+    function printAnalisisSoal() {
+      const sel = document.getElementById("ana-sesi-select");
+      const sesiLabel = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "Analisis Butir Soal";
+      const materiHtml = document.getElementById("ana-tbody-materi").innerHTML;
+      const leftHtml = document.getElementById("ana-tbody-left").innerHTML;
+      const rightHtml = document.getElementById("ana-tbody-right").innerHTML;
+      const win = window.open("", "_blank");
+      win.document.write(`<!DOCTYPE html><html><head><title>Cetak Analisis - ${escapeHtml(sesiLabel)}</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+        <style>body{padding:20px;font-family:Arial,sans-serif;font-size:12px;} @media print{.no-print{display:none;}}</style>
+        </head><body>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div><h5 class="fw-bold mb-0">${escapeHtml(schoolNameCache)}</h5><div class="text-muted">Analisis Butir Soal &amp; Penguasaan Materi — ${escapeHtml(sesiLabel)}</div></div>
+          <button class="btn btn-primary btn-sm no-print" onclick="window.print()">Cetak / PDF</button>
+        </div>
+        <h6 class="fw-bold">1. Penguasaan Materi (Elemen / Bab)</h6>
+        <table class="table table-bordered table-sm mb-4">
+          <thead class="table-light"><tr><th>Tag Materi</th><th>Jml Soal</th><th>B / S / K</th><th>Penguasaan &amp; Nilai</th></tr></thead>
+          <tbody>${materiHtml}</tbody>
+        </table>
+        <h6 class="fw-bold">2. Analisis Butir Soal</h6>
+        <table class="table table-bordered table-sm">
+          <thead class="table-light"><tr><th>No</th><th>Potongan Soal</th><th>B</th><th>S</th><th>K</th><th>%</th><th>Detail</th></tr></thead>
+          <tbody>${leftHtml}${rightHtml}</tbody>
+        </table>
+        </body></html>`);
+      win.document.close();
     }
 
     function exportNilaiCSV() {

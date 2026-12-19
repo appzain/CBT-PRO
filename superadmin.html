@@ -148,9 +148,10 @@
         </div>
         <div class="modal-body">
           <ul class="nav nav-tabs mb-3">
-            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-det-guru">Daftar Guru (<span id="det-cnt-guru">0</span>)</button></li>
+            <li class="nav-item"><button class="nav-link active" id="tab-btn-det-guru" data-bs-toggle="tab" data-bs-target="#tab-det-guru">Daftar Guru (<span id="det-cnt-guru">0</span>)</button></li>
             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-det-siswa">Daftar Siswa (<span id="det-cnt-siswa">0</span>)</button></li>
             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-det-admin">Akun Admin Sekolah</button></li>
+            <li class="nav-item"><button class="nav-link" id="tab-btn-det-cfg" data-bs-toggle="tab" data-bs-target="#tab-det-config">Pengaturan Drive, AI &amp; Data</button></li>
           </ul>
           <div class="tab-content">
             <div class="tab-pane fade show active" id="tab-det-guru">
@@ -171,6 +172,60 @@
             </div>
             <div class="tab-pane fade" id="tab-det-admin">
               <div id="det-admin-list" class="d-grid gap-2"></div>
+            </div>
+            <div class="tab-pane fade" id="tab-det-config">
+              <div id="det-cfg-loading" class="text-muted small py-2 d-none">Memuat konfigurasi sekolah...</div>
+              <form id="form-sa-school-cfg">
+                <div class="row g-2 mb-2">
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Google Drive Folder ID (Gambar Soal)</label>
+                    <input type="text" id="sa-cfg-folder-soal" class="form-control form-control-sm font-monospace" placeholder="1AbCd..." />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Google Drive Folder ID (Foto Capture Siswa)</label>
+                    <input type="text" id="sa-cfg-folder-capture" class="form-control form-control-sm font-monospace" placeholder="1XyZ..." />
+                  </div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Provider AI Default</label>
+                    <select id="sa-cfg-ai-default" class="form-select form-select-sm">
+                      <option value="gemini">Gemini Flash</option>
+                      <option value="groq">Groq</option>
+                      <option value="deepseek">DeepSeek</option>
+                    </select>
+                  </div>
+                  <div class="col-md-8">
+                    <label class="form-label small fw-semibold">API Key Gemini Flash</label>
+                    <input type="password" id="sa-cfg-ai-gemini" class="form-control form-control-sm font-monospace" placeholder="AIza..." />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">API Key Groq</label>
+                    <input type="password" id="sa-cfg-ai-groq" class="form-control form-control-sm font-monospace" placeholder="gsk_..." />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">API Key DeepSeek</label>
+                    <input type="password" id="sa-cfg-ai-deepseek" class="form-control form-control-sm font-monospace" placeholder="sk-..." />
+                  </div>
+                </div>
+                <div class="row g-2 align-items-end mb-3 pt-2 border-top">
+                  <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Pemeliharaan Data (Hapus Otomatis Setelah Hari)</label>
+                    <input type="number" id="sa-cfg-retention" class="form-control form-control-sm" value="60" min="0" />
+                  </div>
+                  <div class="col-md-7 d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="runSchoolCleanup()">
+                      <i class="bi bi-trash3"></i> Bersihkan Data Lama
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="runSchoolClearCache()">
+                      <i class="bi bi-lightning-charge"></i> Clear Cache
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" id="btn-sa-save-cfg" class="btn btn-sm btn-primary fw-semibold">
+                  <i class="bi bi-check2"></i> Simpan Pengaturan Sekolah Ini
+                </button>
+              </form>
             </div>
           </div>
         </div>
@@ -347,10 +402,22 @@
       refreshAllSchools();
     }
 
+    let activeDetailIdx = -1;
+
+    async function callSchoolAPI(apiUrl, action, data = {}) {
+      const resp = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, data })
+      });
+      return await resp.json();
+    }
+
     function openSchoolDetail(idx) {
       const s = schools[idx];
       const d = schoolCache[idx];
       if (!d || !d.ok) return alert("Data sekolah belum termuat atau koneksi gagal.");
+      activeDetailIdx = idx;
       document.getElementById("det-school-name").textContent = d.nama_sekolah || s.label;
       document.getElementById("det-school-stats").textContent = `${d.jumlah_soal} Soal • ${d.jumlah_guru} Guru • ${d.jumlah_siswa} Siswa`;
       document.getElementById("det-cnt-guru").textContent = d.jumlah_guru;
@@ -378,6 +445,66 @@
         : `<div class="text-muted small">Tidak ada akun admin ditemukan.</div>`;
 
       new bootstrap.Modal(document.getElementById("modalSchoolDetail")).show();
+      loadSchoolConfigInDetail(s.api_url);
+    }
+
+    async function loadSchoolConfigInDetail(apiUrl) {
+      const ld = document.getElementById("det-cfg-loading");
+      if (ld) ld.classList.remove("d-none");
+      try {
+        const res = await callSchoolAPI(apiUrl, "getAdminConfig", {});
+        if (res.status === "ok" && res.data) {
+          document.getElementById("sa-cfg-folder-soal").value = res.data.DRIVE_FOLDER_SOAL_ID || "";
+          document.getElementById("sa-cfg-folder-capture").value = res.data.DRIVE_FOLDER_CAPTURE_ID || "";
+          document.getElementById("sa-cfg-ai-default").value = res.data.AI_DEFAULT_PROVIDER || "gemini";
+          document.getElementById("sa-cfg-ai-gemini").value = res.data.AI_GEMINI_KEY || "";
+          document.getElementById("sa-cfg-ai-groq").value = res.data.AI_GROQ_KEY || "";
+          document.getElementById("sa-cfg-ai-deepseek").value = res.data.AI_DEEPSEEK_KEY || "";
+          document.getElementById("sa-cfg-retention").value = (res.data.RETENTION_DAYS !== undefined && res.data.RETENTION_DAYS !== "") ? res.data.RETENTION_DAYS : 60;
+        }
+      } catch (e) { /* ignore */ }
+      finally { if (ld) ld.classList.add("d-none"); }
+    }
+
+    document.getElementById("form-sa-school-cfg").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const s = schools[activeDetailIdx];
+      if (!s) return;
+      const btn = document.getElementById("btn-sa-save-cfg");
+      btn.disabled = true;
+      try {
+        const res = await callSchoolAPI(s.api_url, "saveConfig", {
+          config: {
+            DRIVE_FOLDER_SOAL_ID: document.getElementById("sa-cfg-folder-soal").value.trim(),
+            DRIVE_FOLDER_CAPTURE_ID: document.getElementById("sa-cfg-folder-capture").value.trim(),
+            AI_DEFAULT_PROVIDER: document.getElementById("sa-cfg-ai-default").value,
+            AI_GEMINI_KEY: document.getElementById("sa-cfg-ai-gemini").value.trim(),
+            AI_GROQ_KEY: document.getElementById("sa-cfg-ai-groq").value.trim(),
+            AI_DEEPSEEK_KEY: document.getElementById("sa-cfg-ai-deepseek").value.trim(),
+            RETENTION_DAYS: document.getElementById("sa-cfg-retention").value.trim() || "60"
+          }
+        });
+        alert(res.message || "Pengaturan sekolah berhasil disimpan!");
+      } catch (err) { alert("Gagal menyimpan pengaturan: " + err.message); }
+      finally { btn.disabled = false; }
+    });
+
+    async function runSchoolCleanup() {
+      const s = schools[activeDetailIdx];
+      if (!s || !confirm("Bersihkan hasil ujian, foto capture, dan log lama sesuai batas hari sekolah ini?")) return;
+      try {
+        const res = await callSchoolAPI(s.api_url, "cleanupOldData", {});
+        alert(res.message || "Pembersihan selesai.");
+      } catch (err) { alert("Gagal: " + err.message); }
+    }
+
+    async function runSchoolClearCache() {
+      const s = schools[activeDetailIdx];
+      if (!s) return;
+      try {
+        const res = await callSchoolAPI(s.api_url, "clearCache", {});
+        alert(res.message || "Cache sekolah dibersihkan.");
+      } catch (err) { alert("Gagal: " + err.message); }
     }
 
     function exportSchoolsJSON() {

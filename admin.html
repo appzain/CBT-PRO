@@ -674,53 +674,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="row g-3 g-lg-4">
               <div class="col-lg-7">
                 <div class="modern-card p-3 p-lg-4">
-                  <h6 class="page-head-title mb-1">Konfigurasi Sekolah &amp; Google Drive</h6>
-                  <p class="page-head-desc mb-4">Pengaturan identitas, penyimpanan, API AI, dan retensi data.</p>
+                  <h6 class="page-head-title mb-1">Konfigurasi Sekolah &amp; PWA</h6>
+                  <p class="page-head-desc mb-4">Pengaturan identitas sekolah dan ikon aplikasi PWA.</p>
                   <form id="form-config">
-                    <div class="form-section-title">Identitas &amp; Penyimpanan</div>
+                    <div class="form-section-title">Identitas &amp; Ikon PWA</div>
                     <div class="mb-3">
                       <label class="form-label">Nama Sekolah / Institusi</label>
                       <input type="text" id="cfg-sekolah" class="form-control" />
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label">Google Drive Folder ID (Gambar Soal)</label>
-                      <input type="text" id="cfg-folder-soal" class="form-control font-monospace" placeholder="Contoh: 1AbCdEfGhIjKlMnOpQrStUvWxYz" />
-                      <div class="form-text">Ambil dari URL folder Drive: drive.google.com/drive/folders/<strong>FOLDER_ID</strong></div>
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label">Google Drive Folder ID (Foto Capture Siswa)</label>
-                      <input type="text" id="cfg-folder-capture" class="form-control font-monospace" placeholder="Contoh: 1XyZ..." />
-                    </div>
-
-                    <div class="form-section-title">Integrasi AI (Generate Soal Guru)</div>
-                    <div class="row g-2">
-                      <div class="col-md-5">
-                        <label class="form-label">Provider AI Default</label>
-                        <select id="cfg-ai-default" class="form-select">
-                          <option value="gemini">Gemini Flash</option>
-                          <option value="groq">Groq</option>
-                          <option value="deepseek">DeepSeek</option>
-                        </select>
-                      </div>
-                      <div class="col-md-7">
-                        <label class="form-label">API Key Gemini Flash</label>
-                        <input type="password" id="cfg-ai-gemini" class="form-control font-monospace" placeholder="AIza..." />
-                      </div>
-                      <div class="col-md-6">
-                        <label class="form-label">API Key Groq</label>
-                        <input type="password" id="cfg-ai-groq" class="form-control font-monospace" placeholder="gsk_..." />
-                      </div>
-                      <div class="col-md-6">
-                        <label class="form-label">API Key DeepSeek</label>
-                        <input type="password" id="cfg-ai-deepseek" class="form-control font-monospace" placeholder="sk-..." />
-                      </div>
-                    </div>
-
-                    <div class="form-section-title">Pemeliharaan Data</div>
-                    <div class="mb-3">
-                      <label class="form-label">Hapus Otomatis Hasil &amp; Foto Ujian Setelah (Hari)</label>
-                      <input type="number" id="cfg-retention-days" class="form-control" value="60" min="0" style="max-width:180px;" />
-                      <div class="form-text">Default: <strong>60 hari</strong>. Isi <code>0</code> jika tidak ingin menghapus otomatis.</div>
                     </div>
                     <div class="upload-box mb-3">
                       <label class="form-label">Ikon Aplikasi PWA (Opsional &mdash; Upload PNG/JPG/SVG)</label>
@@ -730,6 +690,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                       </div>
                       <input type="text" id="cfg-pwa-icon" class="form-control form-control-sm" placeholder="Kosongkan untuk pakai ikon default (icon.svg)" />
                       <img id="cfg-pwa-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:56px;" />
+                    </div>
+                    <div class="alert alert-info small py-2 mb-3">
+                      <i class="bi bi-shield-lock-fill me-1"></i>
+                      <strong>Pengaturan Google Drive, API AI, dan Pemeliharaan Data</strong> hanya dapat diatur melalui panel <strong>Super Admin</strong>.
                     </div>
                     <button type="submit" id="btn-save-cfg" class="btn btn-primary">
                       <i class="bi bi-check2"></i> Simpan Konfigurasi
@@ -750,16 +714,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     </div>
                     <button class="btn btn-warning btn-sm flex-shrink-0" onclick="clearServerCache()">
                       <i class="bi bi-lightning-charge-fill"></i> Clear Cache
-                    </button>
-                  </div>
-
-                  <div class="action-item">
-                    <div>
-                      <p class="action-title"><i class="bi bi-trash3"></i> Bersihkan Data &amp; Foto Lama</p>
-                      <p class="action-desc">Hapus hasil ujian, foto capture Google Drive, dan log aktivitas yang lebih lama dari batas hari di konfigurasi (default 60 hari).</p>
-                    </div>
-                    <button class="btn btn-outline-danger btn-sm flex-shrink-0" id="btn-cleanup-old" onclick="runCleanupOldData()">
-                      <i class="bi bi-trash3-fill"></i> Bersihkan
                     </button>
                   </div>
 
@@ -1119,13 +1073,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         const res = await callAPI("getAdminConfig");
         if (res.status === "ok" && res.data) {
           document.getElementById("cfg-sekolah").value = res.data.NAMA_SEKOLAH || "";
-          document.getElementById("cfg-folder-soal").value = res.data.DRIVE_FOLDER_SOAL_ID || "";
-          document.getElementById("cfg-folder-capture").value = res.data.DRIVE_FOLDER_CAPTURE_ID || "";
-          document.getElementById("cfg-ai-default").value = res.data.AI_DEFAULT_PROVIDER || "gemini";
-          document.getElementById("cfg-ai-gemini").value = res.data.AI_GEMINI_KEY || "";
-          document.getElementById("cfg-ai-groq").value = res.data.AI_GROQ_KEY || "";
-          document.getElementById("cfg-ai-deepseek").value = res.data.AI_DEEPSEEK_KEY || "";
-          document.getElementById("cfg-retention-days").value = res.data.RETENTION_DAYS !== undefined && res.data.RETENTION_DAYS !== "" ? res.data.RETENTION_DAYS : 60;
           document.getElementById("cfg-pwa-icon").value = res.data.PWA_ICON_URL || "";
           if (res.data.PWA_ICON_URL) {
             const p = document.getElementById("cfg-pwa-preview");
@@ -1146,13 +1093,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         const res = await callAPI("saveConfig", {
           config: {
             NAMA_SEKOLAH: document.getElementById("cfg-sekolah").value.trim(),
-            DRIVE_FOLDER_SOAL_ID: document.getElementById("cfg-folder-soal").value.trim(),
-            DRIVE_FOLDER_CAPTURE_ID: document.getElementById("cfg-folder-capture").value.trim(),
-            AI_DEFAULT_PROVIDER: document.getElementById("cfg-ai-default").value,
-            AI_GEMINI_KEY: document.getElementById("cfg-ai-gemini").value.trim(),
-            AI_GROQ_KEY: document.getElementById("cfg-ai-groq").value.trim(),
-            AI_DEEPSEEK_KEY: document.getElementById("cfg-ai-deepseek").value.trim(),
-            RETENTION_DAYS: document.getElementById("cfg-retention-days").value.trim() || "60",
             PWA_ICON_URL: document.getElementById("cfg-pwa-icon").value.trim()
           }
         });
