@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,7 +11,7 @@
   <link id="pwa-manifest-link" rel="manifest" href="manifest.json" />
   <link id="pwa-favicon-link" rel="icon" href="icon.svg" type="image/svg+xml" />
   <title>Portal Guru - CBT PRO</title>
-  <script>if(sessionStorage.getItem("CBT_GURU_USER"))document.documentElement.classList.add("has-session");</script>
+  <script>if (sessionStorage.getItem("CBT_GURU_USER")) document.documentElement.classList.add("has-session");</script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
@@ -18,540 +19,2319 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-.has-session #login-view{display:none!important;}
-/* ============================================================
+    .has-session #login-view {
+      display: none !important;
+    }
+
+    /* ============================================================
    CBT TKA PRO — Modern UI System (shared: Guru & Admin)
    Palette: neutral slate + single indigo accent
    ============================================================ */
-:root{
-  --font-sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
-  --bg:#f5f7fb;
-  --surface:#ffffff;
-  --surface-2:#f8fafc;
-  --surface-3:#eef2f8;
-  --border:#e3e8f1;
-  --border-strong:#ccd6e4;
-  --text:#0f172a;
-  --text-2:#475569;
-  --text-3:#7d8aa0;
-  --accent:#2563eb;
-  --accent-600:#1d4ed8;
-  --accent-soft:#eff5ff;
-  --accent-border:#d3e2fd;
-  --ok:#15803d; --ok-soft:#f0fdf4; --ok-border:#cfe8d3;
-  --warn:#a16207; --warn-soft:#fefce8; --warn-border:#f1e2a8;
-  --danger:#b91c1c; --danger-soft:#fef2f2; --danger-border:#f8cfcf;
-  --info:#0369a1; --info-soft:#eff8ff; --info-border:#cfe8fa;
-  --radius-lg:18px; --radius:14px; --radius-sm:10px;
-  --shadow-xs:0 1px 2px rgba(15,23,42,.05);
-  --shadow-md:0 12px 30px -18px rgba(15,23,42,.28);
-  --shadow-lg:0 28px 70px -32px rgba(15,23,42,.4);
-  --sidebar-w:248px; --sidebar-collapsed-w:74px;
-}
-*,*::before,*::after{box-sizing:border-box;}
-html{-webkit-text-size-adjust:100%;}
-body{
-  margin:0; background:var(--bg); color:var(--text);
-  font-family:var(--font-sans); font-size:14px; line-height:1.5;
-  -webkit-font-smoothing:antialiased; overflow-x:hidden;
-}
-h1,h2,h3,h4,h5,h6{letter-spacing:-.015em; color:var(--text); font-weight:700;}
-a{color:var(--accent-600); text-decoration:none;}
-a:hover{color:var(--accent);}
-::-webkit-scrollbar{width:10px;height:10px;}
-::-webkit-scrollbar-track{background:transparent;}
-::-webkit-scrollbar-thumb{background:#d5dde9;border-radius:999px;border:3px solid transparent;background-clip:content-box;}
-::-webkit-scrollbar-thumb:hover{background:#bcc8d9;background-clip:content-box;}
+    :root {
+      --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #eef2f8;
+      --border: #e3e8f1;
+      --border-strong: #ccd6e4;
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-3: #7d8aa0;
+      --accent: #2563eb;
+      --accent-600: #1d4ed8;
+      --accent-soft: #eff5ff;
+      --accent-border: #d3e2fd;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --ok-border: #cfe8d3;
+      --warn: #a16207;
+      --warn-soft: #fefce8;
+      --warn-border: #f1e2a8;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #f8cfcf;
+      --info: #0369a1;
+      --info-soft: #eff8ff;
+      --info-border: #cfe8fa;
+      --radius-lg: 18px;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, .05);
+      --shadow-md: 0 12px 30px -18px rgba(15, 23, 42, .28);
+      --shadow-lg: 0 28px 70px -32px rgba(15, 23, 42, .4);
+      --sidebar-w: 248px;
+      --sidebar-collapsed-w: 74px;
+    }
 
-/* ---------- Buttons ---------- */
-.btn{
-  --bs-btn-font-size:.83rem; --bs-btn-font-weight:600;
-  --bs-btn-border-radius:10px; --bs-btn-padding-y:.48rem; --bs-btn-padding-x:.9rem;
-  display:inline-flex; align-items:center; justify-content:center; gap:6px;
-  transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease;
-  box-shadow:none;
-}
-.btn:focus-visible{box-shadow:0 0 0 3px rgba(37,99,235,.2);}
-.btn-sm{--bs-btn-font-size:.77rem; --bs-btn-padding-y:.34rem; --bs-btn-padding-x:.64rem; --bs-btn-border-radius:9px;}
-.btn-lg{--bs-btn-font-size:.9rem;}
-.btn-primary,.btn-success,.btn-dark{
-  --bs-btn-bg:var(--accent); --bs-btn-border-color:var(--accent);
-  --bs-btn-color:#fff; --bs-btn-hover-bg:var(--accent-600); --bs-btn-hover-border-color:var(--accent-600);
-  --bs-btn-hover-color:#fff; --bs-btn-active-bg:var(--accent-600); --bs-btn-active-border-color:var(--accent-600);
-  --bs-btn-active-color:#fff; --bs-btn-disabled-bg:var(--accent); --bs-btn-disabled-border-color:var(--accent);
-}
-.btn-primary:hover,.btn-success:hover,.btn-dark:hover{box-shadow:0 8px 18px -10px rgba(37,99,235,.7);}
-.btn-outline-primary{
-  --bs-btn-color:var(--accent-600); --bs-btn-border-color:var(--accent-border); --bs-btn-bg:var(--surface);
-  --bs-btn-hover-bg:var(--accent-soft); --bs-btn-hover-color:var(--accent-600);
-  --bs-btn-hover-border-color:var(--accent-border); --bs-btn-active-bg:var(--accent-soft);
-  --bs-btn-active-color:var(--accent-600); --bs-btn-active-border-color:var(--accent-border);
-}
-.btn-outline-secondary,.btn-outline-success,.btn-outline-dark,.btn-outline-info{
-  --bs-btn-color:var(--text-2); --bs-btn-border-color:var(--border-strong); --bs-btn-bg:var(--surface);
-  --bs-btn-hover-bg:var(--surface-2); --bs-btn-hover-color:var(--text);
-  --bs-btn-hover-border-color:var(--border-strong); --bs-btn-active-bg:var(--surface-3);
-  --bs-btn-active-color:var(--text); --bs-btn-active-border-color:var(--border-strong);
-}
-.btn-outline-danger{
-  --bs-btn-color:var(--danger); --bs-btn-border-color:var(--danger-border); --bs-btn-bg:var(--surface);
-  --bs-btn-hover-bg:var(--danger-soft); --bs-btn-hover-color:var(--danger);
-  --bs-btn-hover-border-color:var(--danger-border); --bs-btn-active-bg:var(--danger-soft);
-  --bs-btn-active-color:var(--danger); --bs-btn-active-border-color:var(--danger-border);
-}
-.btn-danger{--bs-btn-bg:var(--danger); --bs-btn-border-color:var(--danger); --bs-btn-hover-bg:#991b1b; --bs-btn-hover-border-color:#991b1b;}
-.btn-warning{
-  --bs-btn-color:var(--warn); --bs-btn-bg:var(--warn-soft); --bs-btn-border-color:var(--warn-border);
-  --bs-btn-hover-bg:#fbf3c4; --bs-btn-hover-color:var(--warn); --bs-btn-hover-border-color:var(--warn-border);
-  --bs-btn-active-bg:#fbf3c4; --bs-btn-active-color:var(--warn); --bs-btn-active-border-color:var(--warn-border);
-}
-.btn-secondary,.btn-light{
-  --bs-btn-color:var(--text-2); --bs-btn-bg:var(--surface); --bs-btn-border-color:var(--border-strong);
-  --bs-btn-hover-bg:var(--surface-2); --bs-btn-hover-color:var(--text); --bs-btn-hover-border-color:var(--border-strong);
-  --bs-btn-active-bg:var(--surface-3); --bs-btn-active-color:var(--text); --bs-btn-active-border-color:var(--border-strong);
-}
-.btn:disabled,.btn.disabled{opacity:.55; box-shadow:none;}
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
 
-/* ---------- Forms ---------- */
-.form-label{font-size:.78rem; font-weight:600; color:var(--text-2); margin-bottom:.35rem;}
-.form-control,.form-select{
-  border-radius:10px; border-color:var(--border-strong); font-size:.85rem; color:var(--text);
-  padding:.5rem .75rem; background-color:var(--surface); transition:border-color .15s,box-shadow .15s;
-}
-.form-control-sm,.form-select-sm{padding:.36rem .6rem; font-size:.8rem; border-radius:9px;}
-.form-control::placeholder{color:#a3b0c2;}
-.form-control:focus,.form-select:focus{border-color:#8fb2f8; box-shadow:0 0 0 3px rgba(37,99,235,.14); background-color:var(--surface);}
-.form-control[readonly]{background:var(--surface-2); color:var(--text-2);}
-.input-group-text{background:var(--surface-2); border-color:var(--border-strong); color:var(--text-2); font-size:.8rem;}
-.form-text{font-size:.74rem; color:var(--text-3);}
-.form-check-input{border-color:var(--border-strong);}
-.form-check-input:checked{background-color:var(--accent); border-color:var(--accent);}
-.form-check-input:focus{border-color:#8fb2f8; box-shadow:0 0 0 3px rgba(37,99,235,.14);}
-.form-switch .form-check-input{width:2.2em; height:1.15em;}
-hr{opacity:.7; border-color:var(--border); margin:1.25rem 0;}
-code{color:var(--accent-600); background:var(--accent-soft); padding:.12em .38em; border-radius:5px; font-size:.86em;}
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
 
-/* ---------- Badges & utility tints ---------- */
-.badge{font-size:11px; font-weight:600; letter-spacing:.01em; padding:.36em .62em; border-radius:7px; border:1px solid transparent;}
-.badge.bg-success{background:var(--ok-soft)!important; color:var(--ok)!important; border-color:var(--ok-border);}
-.badge.bg-warning{background:var(--warn-soft)!important; color:var(--warn)!important; border-color:var(--warn-border);}
-.badge.bg-danger{background:var(--danger-soft)!important; color:var(--danger)!important; border-color:var(--danger-border);}
-.badge.bg-primary{background:var(--accent-soft)!important; color:var(--accent-600)!important; border-color:var(--accent-border);}
-.badge.bg-info{background:var(--info-soft)!important; color:var(--info)!important; border-color:var(--info-border);}
-.badge.bg-secondary{background:var(--surface-3)!important; color:var(--text-2)!important; border-color:var(--border);}
-.badge.bg-dark{background:#0f2447!important; color:#fff!important; border-color:#0f2447;}
-.badge.bg-light{background:var(--surface-2)!important; color:var(--text-2)!important; border-color:var(--border)!important;}
-.badge.rounded-pill{border-radius:999px;}
-.bg-primary-subtle{background:var(--accent-soft)!important;}
-.bg-success-subtle{background:var(--ok-soft)!important;}
-.bg-warning-subtle{background:var(--warn-soft)!important;}
-.bg-danger-subtle{background:var(--danger-soft)!important;}
-.bg-info-subtle{background:var(--info-soft)!important;}
-.bg-light{background:var(--surface-2)!important;}
-.text-primary{color:var(--accent-600)!important;}
-.text-success{color:var(--ok)!important;}
-.text-warning{color:var(--warn)!important;}
-.text-danger{color:var(--danger)!important;}
-.text-info{color:var(--info)!important;}
-.text-muted{color:var(--text-3)!important;}
-.border-primary-subtle{border-color:var(--accent-border)!important;}
-.border-info-subtle{border-color:var(--info-border)!important;}
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
 
-/* ---------- Alerts, cards, modals ---------- */
-.alert{border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font-size:.8rem; padding:.7rem .9rem;}
-.alert-info{background:var(--info-soft); border-color:var(--info-border); color:#075985;}
-.alert-danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger);}
-.alert-warning{background:var(--warn-soft); border-color:var(--warn-border); color:var(--warn);}
-.card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-xs);}
-.card-header{background:transparent!important; border-bottom:1px solid var(--border); padding:13px 16px;}
-.card-body{padding:16px;}
-.modern-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-xs);}
-.modal-content{border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); overflow:hidden; background:var(--surface);}
-.modal-header{padding:15px 20px; border-bottom:1px solid var(--border); align-items:center;}
-.modal-title{font-size:.96rem; font-weight:700;}
-.modal-body{padding:20px;}
-.modal-footer{padding:13px 20px; border-top:1px solid var(--border); background:var(--surface-2); gap:8px;}
-.modal-backdrop.show{opacity:.45;}
-.modal-header .btn-close{opacity:.45;}
-.modal-header .btn-close:hover{opacity:.8;}
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      letter-spacing: -.015em;
+      color: var(--text);
+      font-weight: 700;
+    }
 
-/* ---------- Tables ---------- */
-.table{
-  --bs-table-bg:transparent; --bs-table-color:var(--text); --bs-table-border-color:var(--border);
-  --bs-table-hover-bg:#f8fafc; --bs-table-hover-color:var(--text);
-  margin-bottom:0; font-size:.85rem;
-}
-.table>:not(caption)>*>*{padding:.72rem .9rem; border-bottom-color:var(--border);}
-.table thead th{
-  font-size:10.6px; font-weight:650; letter-spacing:.07em; text-transform:uppercase;
-  color:var(--text-3); background:var(--surface-2); white-space:nowrap;
-  border-bottom:1px solid var(--border)!important; padding-top:.68rem; padding-bottom:.68rem;
-}
-.table tbody tr:last-child td{border-bottom:0;}
-.table tbody td{font-size:.84rem; vertical-align:middle; color:var(--text-2);}
-.table tbody td .fw-bold,.table tbody td strong{color:var(--text);}
-.table-responsive{scrollbar-width:thin;}
+    a {
+      color: var(--accent-600);
+      text-decoration: none;
+    }
 
-/* ---------- Login screen ---------- */
-.login-wrap{
-  min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px 16px;
-  background:
-    radial-gradient(900px 480px at 88% -8%, rgba(37,99,235,.10), transparent 62%),
-    radial-gradient(760px 420px at -6% 108%, rgba(15,23,42,.06), transparent 60%),
-    var(--bg);
-}
-.login-card{
-  width:100%; max-width:940px; display:grid; grid-template-columns:1.02fr .98fr;
-  background:var(--surface); border:1px solid var(--border); border-radius:24px; overflow:hidden;
-  box-shadow:var(--shadow-lg);
-}
-.login-aside{
-  position:relative; overflow:hidden; background:#0f2447; color:#e2e8f0;
-  padding:38px 36px; display:flex; flex-direction:column; justify-content:space-between; gap:28px;
-}
-.login-aside::after{
-  content:""; position:absolute; width:420px; height:420px; right:-160px; bottom:-200px; border-radius:50%;
-  background:radial-gradient(closest-side, rgba(59,130,246,.45), transparent 70%); pointer-events:none;
-}
-.login-brand{display:flex; align-items:center; gap:10px; margin-bottom:34px;}
-.login-brand-icon{
-  width:36px; height:36px; border-radius:10px; display:grid; place-items:center; font-size:1.05rem;
-  background:linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; box-shadow:0 10px 22px -10px rgba(59,130,246,.85);
-}
-.login-brand-text{font-weight:700; font-size:.95rem; color:#fff; letter-spacing:-.01em;}
-.login-brand-text span{color:#8fb2f8;}
-.login-headline{font-size:1.55rem; line-height:1.28; font-weight:700; color:#fff; letter-spacing:-.025em; margin:0 0 12px;}
-.login-sub{margin:0; color:#94a3b8; font-size:.85rem; line-height:1.65; max-width:34ch;}
-.login-features{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; position:relative; z-index:1;}
-.login-features li{display:flex; align-items:center; gap:10px; font-size:.8rem; color:#cbd5e1;}
-.login-features i{
-  width:20px; height:20px; border-radius:6px; display:grid; place-items:center; font-size:.7rem;
-  background:rgba(148,163,184,.16); color:#bfdbfe; flex-shrink:0;
-}
-.login-aside-foot{font-size:.68rem; color:#64748b; letter-spacing:.06em; text-transform:uppercase;}
-.login-form{padding:38px 36px; display:flex; flex-direction:column; justify-content:center;}
-.login-eyebrow{
-  display:inline-block; font-size:.66rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
-  color:var(--accent-600); background:var(--accent-soft); border:1px solid var(--accent-border);
-  padding:.32em .62em; border-radius:6px; margin-bottom:12px;
-}
-.login-title{font-size:1.3rem; font-weight:700; letter-spacing:-.025em; margin:0 0 6px;}
-.login-desc{margin:0 0 22px; font-size:.83rem; color:var(--text-3);}
-.login-links{
-  display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:22px; padding-top:16px;
-  border-top:1px solid var(--border); font-size:.78rem; font-weight:600;
-}
-.login-links a{color:var(--text-2); display:inline-flex; align-items:center; gap:4px;}
-.login-links a:hover{color:var(--accent-600);}
-.input-with-icon{position:relative;}
-.input-with-icon > i{position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-3); font-size:.95rem; pointer-events:none;}
-.input-with-icon .form-control{height:44px; padding-left:36px;}
-.input-with-icon .form-control.has-toggle{padding-right:42px;}
-.pass-toggle{
-  position:absolute; right:5px; top:50%; transform:translateY(-50%); width:34px; height:34px; border:0;
-  border-radius:8px; background:transparent; color:var(--text-3); display:grid; place-items:center; cursor:pointer; transition:.15s;
-}
-.pass-toggle:hover{background:var(--surface-2); color:var(--text-2);}
-@media (max-width:860px){
-  .login-wrap{align-items:flex-start; min-height:100dvh; padding:14px 12px 24px; overflow-y:auto;}
-  .login-card{grid-template-columns:1fr; max-width:440px; border-radius:20px;}
-  .login-aside{padding:20px 20px 18px; gap:10px;}
-  .login-headline{font-size:1.1rem; margin-bottom:4px;}
-  .login-features,.login-aside-foot{display:none;}
-  .login-brand{margin-bottom:10px;}
-  .login-form{padding:22px 20px 24px;}
-}
+    a:hover {
+      color: var(--accent);
+    }
 
-/* ---------- App shell: sidebar ---------- */
-.app-shell{display:flex; min-height:100vh;}
-.sidebar{
-  position:fixed; top:0; bottom:0; left:0; width:var(--sidebar-w); z-index:1040;
-  background: linear-gradient(180deg, #1d4ed8 0%, #155799 60%, #0f3d7a 100%);
-  border-right:1px solid rgba(255,255,255,.12);
-  box-shadow:2px 0 14px -10px rgba(15,36,71,.28);
-  display:flex; flex-direction:column; transition:width .2s ease, transform .2s ease;
-}
-.sidebar-header{height:56px; display:flex; align-items:center; gap:10px; padding:0 16px; border-bottom:1px solid rgba(255,255,255,.14); overflow:hidden;}
-.sidebar-brand-icon{
-  width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex-shrink:0; font-size:1rem;
-  background:rgba(255,255,255,.18); color:#fff; box-shadow:none;
-}
-.brand-text{font-weight:700; font-size:.9rem; letter-spacing:-.015em; color:#fff; white-space:nowrap; line-height:1.15;}
-.brand-text small{display:block; font-size:10px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:rgba(255,255,255,.72);}
-.sidebar-nav{padding:8px 10px; flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:3px;}
-.nav-section{font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.58); padding:10px 10px 3px; margin-top:4px; border-top:1px solid rgba(255,255,255,.10);}
-.nav-section:first-child{padding-top:2px; margin-top:0; border-top:0;}
-.sidebar-link{
-  position:relative; display:flex; align-items:center; gap:10px; width:100%; padding:7px 12px;
-  border:0; border-radius:8px; background:transparent; color:rgba(255,255,255,.88);
-  font-family:inherit; font-size:.82rem; font-weight:500; line-height:1.25; text-align:left; cursor:pointer;
-  text-decoration:none; white-space:nowrap; overflow:hidden; transition:background-color .15s, color .15s;
-}
-.sidebar-link i{font-size:.95rem; width:18px; text-align:center; flex-shrink:0; color:rgba(255,255,255,.80); transition:color .15s;}
-.sidebar-link:hover{background:rgba(255,255,255,.14); color:#fff;}
-.sidebar-link:hover i{color:#fff;}
-.sidebar-link.active{background:rgba(255,255,255,.22); color:#fff; font-weight:600;}
-.sidebar-link.active i{color:#fff;}
-.sidebar-link.text-danger{color:#fecaca;}
-.sidebar-link.text-danger i{color:#fecaca;}
-.sidebar-link.text-danger:hover{background:rgba(220,38,38,.28); color:#fff;}
-.sidebar-footer{padding:10px; border-top:1px solid rgba(255,255,255,.14); display:flex; flex-direction:column; gap:2px;}
-.sidebar-user{
-  display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px;
-  background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.18);
-  backdrop-filter:blur(6px); margin-bottom:6px; overflow:hidden;
-}
-.avatar{
-  width:32px; height:32px; border-radius:9px; flex-shrink:0; display:grid; place-items:center;
-  font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.02em;
-  background:#fff; color:#155799; border:none;
-}
-.sidebar-user-meta{min-width:0; line-height:1.25; display:flex; flex-direction:column;}
-.sidebar-user-name{display:block; font-size:.79rem; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;}
-.sidebar-user-role{display:block; font-size:.68rem; color:rgba(255,255,255,.75); text-transform:capitalize;}
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
 
-/* ---------- App shell: topbar & collapse ---------- */
-.main-wrapper{flex:1; min-width:0; margin-left:var(--sidebar-w); display:flex; flex-direction:column; transition:margin-left .2s ease;}
-.topbar{
-  position:sticky; top:0; z-index:1020; height:64px; padding:0 22px;
-  display:flex; align-items:center; justify-content:space-between; gap:14px;
-  background:rgba(255,255,255,.86); backdrop-filter:saturate(160%) blur(10px);
-  border-bottom:1px solid var(--border);
-}
-.topbar-title{font-size:1rem; font-weight:700; letter-spacing:-.02em; margin:0; line-height:1.2;}
-.topbar-sub{font-size:11px; color:var(--text-3); margin-top:1px;}
-.icon-btn{
-  width:36px; height:36px; border-radius:10px; border:1px solid var(--border); background:var(--surface);
-  color:var(--text-2); display:grid; place-items:center; font-size:1.05rem; cursor:pointer; transition:.15s; flex-shrink:0;
-}
-.icon-btn:hover{background:var(--surface-2); color:var(--text); border-color:var(--border-strong);}
-.topbar-chip{
-  display:inline-flex; align-items:center; gap:8px; padding:4px 10px 4px 5px; border:1px solid var(--border);
-  background:var(--surface); border-radius:999px; font-size:.77rem; font-weight:600; color:var(--text-2);
-}
-.topbar-chip .avatar{width:26px; height:26px; border-radius:50%; font-size:.62rem;}
-.page-content{padding:22px 24px 56px; flex:1;}
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
 
-body.sidebar-collapsed .sidebar{width:var(--sidebar-collapsed-w);}
-body.sidebar-collapsed .sidebar .nav-label,
-body.sidebar-collapsed .sidebar .brand-text,
-body.sidebar-collapsed .sidebar .sidebar-user-meta{display:none;}
-body.sidebar-collapsed .sidebar .sidebar-header{justify-content:center; padding:0 10px;}
-body.sidebar-collapsed .sidebar .sidebar-link{justify-content:center; padding:10px 0;}
-body.sidebar-collapsed .sidebar .sidebar-user{justify-content:center; padding:6px; background:transparent; border-color:transparent;}
-body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
+    ::-webkit-scrollbar-thumb {
+      background: #d5dde9;
+      border-radius: 999px;
+      border: 3px solid transparent;
+      background-clip: content-box;
+    }
 
-.sidebar-backdrop{display:none; position:fixed; inset:0; background:rgba(15,23,42,.45); backdrop-filter:blur(2px); z-index:1035;}
-@media (max-width:991.98px){
-  .sidebar{transform:translateX(-100%); width:var(--sidebar-w)!important; box-shadow:var(--shadow-md);}
-  .main-wrapper{margin-left:0!important;}
-  body.sidebar-mobile-open .sidebar{transform:translateX(0);}
-  body.sidebar-mobile-open .sidebar-backdrop{display:block;}
-  body.sidebar-collapsed .sidebar .nav-label,
-  body.sidebar-collapsed .sidebar .brand-text,
-  body.sidebar-collapsed .sidebar .sidebar-user-meta{display:inline;}
-  body.sidebar-collapsed .sidebar .sidebar-link{justify-content:flex-start; padding:9px 11px;}
-  body.sidebar-collapsed .sidebar .sidebar-header{justify-content:flex-start; padding:0 18px;}
-  body.sidebar-collapsed .sidebar .sidebar-user{justify-content:flex-start; padding:9px 10px;}
-}
+    ::-webkit-scrollbar-thumb:hover {
+      background: #bcc8d9;
+      background-clip: content-box;
+    }
 
-/* ---------- Page header, stats, toolbar, segmented ---------- */
-.page-head{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:16px;}
-.page-head-title{font-size:1.02rem; font-weight:700; letter-spacing:-.02em; margin:0;}
-.page-head-desc{font-size:.79rem; color:var(--text-3); margin:3px 0 0;}
-.stat-card{
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:15px 17px;
-  display:flex; align-items:center; justify-content:space-between; gap:14px; height:100%;
-  box-shadow:var(--shadow-xs); transition:border-color .15s, box-shadow .15s, transform .15s;
-}
-.stat-card:hover{border-color:var(--border-strong); box-shadow:var(--shadow-md); transform:translateY(-1px);}
-.stat-label{font-size:10.5px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); margin-bottom:7px;}
-.stat-value{font-size:1.5rem; font-weight:700; letter-spacing:-.03em; line-height:1.05; color:var(--text); font-variant-numeric:tabular-nums;}
-.stat-icon{
-  width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:1.05rem; flex-shrink:0;
-  background:var(--surface-2); border:1px solid var(--border); color:var(--text-2);
-}
-.stat-icon.is-accent{background:var(--accent-soft); border-color:var(--accent-border); color:var(--accent-600);}
-.toolbar-panel{
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px;
-  box-shadow:var(--shadow-xs); margin-bottom:16px;
-}
-.segmented{display:inline-flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--border); background:var(--surface-2); border-radius:10px; flex-wrap:wrap;}
-.segmented button{
-  border:0; background:transparent; padding:5px 11px; border-radius:8px; font-family:inherit;
-  font-size:.76rem; font-weight:600; color:var(--text-2); cursor:pointer; white-space:nowrap; transition:.15s;
-}
-.segmented button:hover{color:var(--text);}
-.segmented button.active{background:var(--surface); color:var(--accent-600); box-shadow:0 1px 3px rgba(15,23,42,.12);}
-.badge-soft{display:inline-flex; align-items:center; gap:6px; font-size:11.2px; font-weight:600; padding:.34em .62em; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2);}
+    /* ---------- Buttons ---------- */
+    .btn {
+      --bs-btn-font-size: .83rem;
+      --bs-btn-font-weight: 600;
+      --bs-btn-border-radius: 10px;
+      --bs-btn-padding-y: .48rem;
+      --bs-btn-padding-x: .9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+      box-shadow: none;
+    }
 
-/* ---------- Pills ---------- */
-.role-badge{
-  display:inline-flex; align-items:center; font-size:10.8px; font-weight:650; text-transform:uppercase;
-  letter-spacing:.05em; padding:.32em .56em; border-radius:6px; border:1px solid var(--border);
-  background:var(--surface-2); color:var(--text-2);
-}
-.role-badge.role-admin{background:#0f2447; border-color:#0f2447; color:#fff;}
-.role-badge.role-guru{background:var(--accent-soft); border-color:var(--accent-border); color:var(--accent-600);}
-.status-pill{
-  display:inline-flex; align-items:center; gap:6px; font-size:11.2px; font-weight:600;
-  padding:.36em .66em; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2);
-}
-.status-pill .dot{width:6px; height:6px; border-radius:50%; background:#94a3b8; flex-shrink:0;}
-.status-pill.is-online{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok);}
-.status-pill.is-online .dot{background:#22c55e;}
-.status-pill.is-offline{color:var(--text-3);}
+    .btn:focus-visible {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .2);
+    }
 
-/* ---------- Misc components ---------- */
-.form-section-title{
-  font-size:10.6px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--text-3);
-  margin:22px 0 11px; display:flex; align-items:center; gap:10px;
-}
-.form-section-title:first-child{margin-top:0;}
-.form-section-title::after{content:""; flex:1; height:1px; background:var(--border);}
-.upload-box{padding:14px; background:var(--surface-2); border:1px dashed var(--border-strong); border-radius:12px;}
-.action-item{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:16px 0;}
-.action-item:first-child{padding-top:0;}
-.action-item:last-child{padding-bottom:0;}
-.action-item + .action-item{border-top:1px solid var(--border);}
-.action-title{font-size:.85rem; font-weight:650; color:var(--text); margin:0 0 3px; display:flex; align-items:center; gap:8px;}
-.action-desc{font-size:.77rem; color:var(--text-3); margin:0; line-height:1.55; max-width:56ch;}
-.pwa-btn{
-  display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; color:var(--accent-600);
-  background:var(--accent-soft); border:1px solid var(--accent-border); padding:.42rem .8rem; border-radius:999px; cursor:pointer; transition:.15s;
-}
-.pwa-btn:hover{background:#e3edff;}
-.capture-thumb{
-  width:100%; height:120px; object-fit:cover; border-radius:10px; cursor:pointer; display:block;
-  border:1px solid var(--border); transition:transform .15s, box-shadow .15s;
-}
-.capture-thumb:hover{transform:translateY(-2px); box-shadow:var(--shadow-md);}
-.online-count-card{
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-  padding:15px 17px; height:100%; box-shadow:var(--shadow-xs);
-}
-.online-count-label{
-  font-size:10.6px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--text-3);
-  display:flex; align-items:center; gap:7px;
-}
-.online-count-label .dot{width:7px; height:7px; border-radius:50%; background:#94a3b8; flex-shrink:0;}
-.online-count-label .dot-amber{background:#f59e0b;}
-.online-count-label .dot-green{background:#22c55e;}
-.online-count-value{font-size:1.7rem; font-weight:700; letter-spacing:-.03em; margin-top:9px; line-height:1; color:var(--text); font-variant-numeric:tabular-nums;}
+    .btn-sm {
+      --bs-btn-font-size: .77rem;
+      --bs-btn-padding-y: .34rem;
+      --bs-btn-padding-x: .64rem;
+      --bs-btn-border-radius: 9px;
+    }
 
-@media (max-width:767.98px){
-  .topbar{padding:0 14px; height:58px;}
-  .page-content{padding:16px 14px 44px;}
-  .toolbar-panel{padding:12px;}
-  .modal-body{padding:16px;}
-  .modal-header{padding:14px 16px;}
-  .modal-footer{padding:12px 16px;}
-  .action-item{flex-direction:column; align-items:flex-start;}
-  .stat-value{font-size:1.3rem;}
-  .stat-icon{width:38px; height:38px; border-radius:11px;}
-}
+    .btn-lg {
+      --bs-btn-font-size: .9rem;
+    }
+
+    .btn-primary,
+    .btn-success,
+    .btn-dark {
+      --bs-btn-bg: var(--accent);
+      --bs-btn-border-color: var(--accent);
+      --bs-btn-color: #fff;
+      --bs-btn-hover-bg: var(--accent-600);
+      --bs-btn-hover-border-color: var(--accent-600);
+      --bs-btn-hover-color: #fff;
+      --bs-btn-active-bg: var(--accent-600);
+      --bs-btn-active-border-color: var(--accent-600);
+      --bs-btn-active-color: #fff;
+      --bs-btn-disabled-bg: var(--accent);
+      --bs-btn-disabled-border-color: var(--accent);
+    }
+
+    .btn-primary:hover,
+    .btn-success:hover,
+    .btn-dark:hover {
+      box-shadow: 0 8px 18px -10px rgba(37, 99, 235, .7);
+    }
+
+    .btn-outline-primary {
+      --bs-btn-color: var(--accent-600);
+      --bs-btn-border-color: var(--accent-border);
+      --bs-btn-bg: var(--surface);
+      --bs-btn-hover-bg: var(--accent-soft);
+      --bs-btn-hover-color: var(--accent-600);
+      --bs-btn-hover-border-color: var(--accent-border);
+      --bs-btn-active-bg: var(--accent-soft);
+      --bs-btn-active-color: var(--accent-600);
+      --bs-btn-active-border-color: var(--accent-border);
+    }
+
+    .btn-outline-secondary,
+    .btn-outline-success,
+    .btn-outline-dark,
+    .btn-outline-info {
+      --bs-btn-color: var(--text-2);
+      --bs-btn-border-color: var(--border-strong);
+      --bs-btn-bg: var(--surface);
+      --bs-btn-hover-bg: var(--surface-2);
+      --bs-btn-hover-color: var(--text);
+      --bs-btn-hover-border-color: var(--border-strong);
+      --bs-btn-active-bg: var(--surface-3);
+      --bs-btn-active-color: var(--text);
+      --bs-btn-active-border-color: var(--border-strong);
+    }
+
+    .btn-outline-danger {
+      --bs-btn-color: var(--danger);
+      --bs-btn-border-color: var(--danger-border);
+      --bs-btn-bg: var(--surface);
+      --bs-btn-hover-bg: var(--danger-soft);
+      --bs-btn-hover-color: var(--danger);
+      --bs-btn-hover-border-color: var(--danger-border);
+      --bs-btn-active-bg: var(--danger-soft);
+      --bs-btn-active-color: var(--danger);
+      --bs-btn-active-border-color: var(--danger-border);
+    }
+
+    .btn-danger {
+      --bs-btn-bg: var(--danger);
+      --bs-btn-border-color: var(--danger);
+      --bs-btn-hover-bg: #991b1b;
+      --bs-btn-hover-border-color: #991b1b;
+    }
+
+    .btn-warning {
+      --bs-btn-color: var(--warn);
+      --bs-btn-bg: var(--warn-soft);
+      --bs-btn-border-color: var(--warn-border);
+      --bs-btn-hover-bg: #fbf3c4;
+      --bs-btn-hover-color: var(--warn);
+      --bs-btn-hover-border-color: var(--warn-border);
+      --bs-btn-active-bg: #fbf3c4;
+      --bs-btn-active-color: var(--warn);
+      --bs-btn-active-border-color: var(--warn-border);
+    }
+
+    .btn-secondary,
+    .btn-light {
+      --bs-btn-color: var(--text-2);
+      --bs-btn-bg: var(--surface);
+      --bs-btn-border-color: var(--border-strong);
+      --bs-btn-hover-bg: var(--surface-2);
+      --bs-btn-hover-color: var(--text);
+      --bs-btn-hover-border-color: var(--border-strong);
+      --bs-btn-active-bg: var(--surface-3);
+      --bs-btn-active-color: var(--text);
+      --bs-btn-active-border-color: var(--border-strong);
+    }
+
+    .btn:disabled,
+    .btn.disabled {
+      opacity: .55;
+      box-shadow: none;
+    }
+
+    /* ---------- Forms ---------- */
+    .form-label {
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: .35rem;
+    }
+
+    .form-control,
+    .form-select {
+      border-radius: 10px;
+      border-color: var(--border-strong);
+      font-size: .85rem;
+      color: var(--text);
+      padding: .5rem .75rem;
+      background-color: var(--surface);
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .form-control-sm,
+    .form-select-sm {
+      padding: .36rem .6rem;
+      font-size: .8rem;
+      border-radius: 9px;
+    }
+
+    .form-control::placeholder {
+      color: #a3b0c2;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+      border-color: #8fb2f8;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .14);
+      background-color: var(--surface);
+    }
+
+    .form-control[readonly] {
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+
+    .input-group-text {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text-2);
+      font-size: .8rem;
+    }
+
+    .form-text {
+      font-size: .74rem;
+      color: var(--text-3);
+    }
+
+    .form-check-input {
+      border-color: var(--border-strong);
+    }
+
+    .form-check-input:checked {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .form-check-input:focus {
+      border-color: #8fb2f8;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .14);
+    }
+
+    .form-switch .form-check-input {
+      width: 2.2em;
+      height: 1.15em;
+    }
+
+    hr {
+      opacity: .7;
+      border-color: var(--border);
+      margin: 1.25rem 0;
+    }
+
+    code {
+      color: var(--accent-600);
+      background: var(--accent-soft);
+      padding: .12em .38em;
+      border-radius: 5px;
+      font-size: .86em;
+    }
+
+    /* ---------- Badges & utility tints ---------- */
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .01em;
+      padding: .36em .62em;
+      border-radius: 7px;
+      border: 1px solid transparent;
+    }
+
+    .badge.bg-success {
+      background: var(--ok-soft) !important;
+      color: var(--ok) !important;
+      border-color: var(--ok-border);
+    }
+
+    .badge.bg-warning {
+      background: var(--warn-soft) !important;
+      color: var(--warn) !important;
+      border-color: var(--warn-border);
+    }
+
+    .badge.bg-danger {
+      background: var(--danger-soft) !important;
+      color: var(--danger) !important;
+      border-color: var(--danger-border);
+    }
+
+    .badge.bg-primary {
+      background: var(--accent-soft) !important;
+      color: var(--accent-600) !important;
+      border-color: var(--accent-border);
+    }
+
+    .badge.bg-info {
+      background: var(--info-soft) !important;
+      color: var(--info) !important;
+      border-color: var(--info-border);
+    }
+
+    .badge.bg-secondary {
+      background: var(--surface-3) !important;
+      color: var(--text-2) !important;
+      border-color: var(--border);
+    }
+
+    .badge.bg-dark {
+      background: #0f2447 !important;
+      color: #fff !important;
+      border-color: #0f2447;
+    }
+
+    .badge.bg-light {
+      background: var(--surface-2) !important;
+      color: var(--text-2) !important;
+      border-color: var(--border) !important;
+    }
+
+    .badge.rounded-pill {
+      border-radius: 999px;
+    }
+
+    .bg-primary-subtle {
+      background: var(--accent-soft) !important;
+    }
+
+    .bg-success-subtle {
+      background: var(--ok-soft) !important;
+    }
+
+    .bg-warning-subtle {
+      background: var(--warn-soft) !important;
+    }
+
+    .bg-danger-subtle {
+      background: var(--danger-soft) !important;
+    }
+
+    .bg-info-subtle {
+      background: var(--info-soft) !important;
+    }
+
+    .bg-light {
+      background: var(--surface-2) !important;
+    }
+
+    .text-primary {
+      color: var(--accent-600) !important;
+    }
+
+    .text-success {
+      color: var(--ok) !important;
+    }
+
+    .text-warning {
+      color: var(--warn) !important;
+    }
+
+    .text-danger {
+      color: var(--danger) !important;
+    }
+
+    .text-info {
+      color: var(--info) !important;
+    }
+
+    .text-muted {
+      color: var(--text-3) !important;
+    }
+
+    .border-primary-subtle {
+      border-color: var(--accent-border) !important;
+    }
+
+    .border-info-subtle {
+      border-color: var(--info-border) !important;
+    }
+
+    /* ---------- Alerts, cards, modals ---------- */
+    .alert {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      font-size: .8rem;
+      padding: .7rem .9rem;
+    }
+
+    .alert-info {
+      background: var(--info-soft);
+      border-color: var(--info-border);
+      color: #075985;
+    }
+
+    .alert-danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .alert-warning {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .card-header {
+      background: transparent !important;
+      border-bottom: 1px solid var(--border);
+      padding: 13px 16px;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .modern-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .modal-content {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .modal-header {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: .96rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 20px;
+    }
+
+    .modal-footer {
+      padding: 13px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      gap: 8px;
+    }
+
+    .modal-backdrop.show {
+      opacity: .45;
+    }
+
+    .modal-header .btn-close {
+      opacity: .45;
+    }
+
+    .modal-header .btn-close:hover {
+      opacity: .8;
+    }
+
+    /* ---------- Tables ---------- */
+    .table {
+      --bs-table-bg: transparent;
+      --bs-table-color: var(--text);
+      --bs-table-border-color: var(--border);
+      --bs-table-hover-bg: #f8fafc;
+      --bs-table-hover-color: var(--text);
+      margin-bottom: 0;
+      font-size: .85rem;
+    }
+
+    .table>:not(caption)>*>* {
+      padding: .72rem .9rem;
+      border-bottom-color: var(--border);
+    }
+
+    .table thead th {
+      font-size: 10.6px;
+      font-weight: 650;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      background: var(--surface-2);
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border) !important;
+      padding-top: .68rem;
+      padding-bottom: .68rem;
+    }
+
+    .table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .table tbody td {
+      font-size: .84rem;
+      vertical-align: middle;
+      color: var(--text-2);
+    }
+
+    .table tbody td .fw-bold,
+    .table tbody td strong {
+      color: var(--text);
+    }
+
+    .table-responsive {
+      scrollbar-width: thin;
+    }
+
+    /* ---------- Login screen ---------- */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+      background:
+        radial-gradient(900px 480px at 88% -8%, rgba(37, 99, 235, .10), transparent 62%),
+        radial-gradient(760px 420px at -6% 108%, rgba(15, 23, 42, .06), transparent 60%),
+        var(--bg);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 940px;
+      display: grid;
+      grid-template-columns: 1.02fr .98fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .login-aside {
+      position: relative;
+      overflow: hidden;
+      background: #0f2447;
+      color: #e2e8f0;
+      padding: 38px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .login-aside::after {
+      content: "";
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      right: -160px;
+      bottom: -200px;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(59, 130, 246, .45), transparent 70%);
+      pointer-events: none;
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 34px;
+    }
+
+    .login-brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #fff;
+      box-shadow: 0 10px 22px -10px rgba(59, 130, 246, .85);
+    }
+
+    .login-brand-text {
+      font-weight: 700;
+      font-size: .95rem;
+      color: #fff;
+      letter-spacing: -.01em;
+    }
+
+    .login-brand-text span {
+      color: #8fb2f8;
+    }
+
+    .login-headline {
+      font-size: 1.55rem;
+      line-height: 1.28;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -.025em;
+      margin: 0 0 12px;
+    }
+
+    .login-sub {
+      margin: 0;
+      color: #94a3b8;
+      font-size: .85rem;
+      line-height: 1.65;
+      max-width: 34ch;
+    }
+
+    .login-features {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .login-features li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: .8rem;
+      color: #cbd5e1;
+    }
+
+    .login-features i {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-size: .7rem;
+      background: rgba(148, 163, 184, .16);
+      color: #bfdbfe;
+      flex-shrink: 0;
+    }
+
+    .login-aside-foot {
+      font-size: .68rem;
+      color: #64748b;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .login-form {
+      padding: 38px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .login-eyebrow {
+      display: inline-block;
+      font-size: .66rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent-600);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: .32em .62em;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .login-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -.025em;
+      margin: 0 0 6px;
+    }
+
+    .login-desc {
+      margin: 0 0 22px;
+      font-size: .83rem;
+      color: var(--text-3);
+    }
+
+    .login-links {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: .78rem;
+      font-weight: 600;
+    }
+
+    .login-links a {
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .login-links a:hover {
+      color: var(--accent-600);
+    }
+
+    .input-with-icon {
+      position: relative;
+    }
+
+    .input-with-icon>i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-3);
+      font-size: .95rem;
+      pointer-events: none;
+    }
+
+    .input-with-icon .form-control {
+      height: 44px;
+      padding-left: 36px;
+    }
+
+    .input-with-icon .form-control.has-toggle {
+      padding-right: 42px;
+    }
+
+    .pass-toggle {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-3);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: .15s;
+    }
+
+    .pass-toggle:hover {
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+
+    @media (max-width:860px) {
+      .login-wrap {
+        align-items: flex-start;
+        min-height: 100dvh;
+        padding: 14px 12px 24px;
+        overflow-y: auto;
+      }
+
+      .login-card {
+        grid-template-columns: 1fr;
+        max-width: 440px;
+        border-radius: 20px;
+      }
+
+      .login-aside {
+        padding: 20px 20px 18px;
+        gap: 10px;
+      }
+
+      .login-headline {
+        font-size: 1.1rem;
+        margin-bottom: 4px;
+      }
+
+      .login-features,
+      .login-aside-foot {
+        display: none;
+      }
+
+      .login-brand {
+        margin-bottom: 10px;
+      }
+
+      .login-form {
+        padding: 22px 20px 24px;
+      }
+    }
+
+    /* ---------- App shell: sidebar ---------- */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: var(--sidebar-w);
+      z-index: 1040;
+      background: linear-gradient(180deg, #1d4ed8 0%, #155799 60%, #0f3d7a 100%);
+      border-right: 1px solid rgba(255, 255, 255, .12);
+      box-shadow: 2px 0 14px -10px rgba(15, 36, 71, .28);
+      display: flex;
+      flex-direction: column;
+      transition: width .2s ease, transform .2s ease;
+    }
+
+    .sidebar-header {
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, .14);
+      overflow: hidden;
+    }
+
+    .sidebar-brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 1rem;
+      background: rgba(255, 255, 255, .18);
+      color: #fff;
+      box-shadow: none;
+    }
+
+    .brand-text {
+      font-weight: 700;
+      font-size: .9rem;
+      letter-spacing: -.015em;
+      color: #fff;
+      white-space: nowrap;
+      line-height: 1.15;
+    }
+
+    .brand-text small {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .72);
+    }
+
+    .sidebar-nav {
+      padding: 8px 10px;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-section {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .58);
+      padding: 10px 10px 3px;
+      margin-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, .10);
+    }
+
+    .nav-section:first-child {
+      padding-top: 2px;
+      margin-top: 0;
+      border-top: 0;
+    }
+
+    .sidebar-link {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 7px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: rgba(255, 255, 255, .88);
+      font-family: inherit;
+      font-size: .82rem;
+      font-weight: 500;
+      line-height: 1.25;
+      text-align: left;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: background-color .15s, color .15s;
+    }
+
+    .sidebar-link i {
+      font-size: .95rem;
+      width: 18px;
+      text-align: center;
+      flex-shrink: 0;
+      color: rgba(255, 255, 255, .80);
+      transition: color .15s;
+    }
+
+    .sidebar-link:hover {
+      background: rgba(255, 255, 255, .14);
+      color: #fff;
+    }
+
+    .sidebar-link:hover i {
+      color: #fff;
+    }
+
+    .sidebar-link.active {
+      background: rgba(255, 255, 255, .22);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .sidebar-link.active i {
+      color: #fff;
+    }
+
+    .sidebar-link.text-danger {
+      color: #fecaca;
+    }
+
+    .sidebar-link.text-danger i {
+      color: #fecaca;
+    }
+
+    .sidebar-link.text-danger:hover {
+      background: rgba(220, 38, 38, .28);
+      color: #fff;
+    }
+
+    .sidebar-footer {
+      padding: 10px;
+      border-top: 1px solid rgba(255, 255, 255, .14);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sidebar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .14);
+      border: 1px solid rgba(255, 255, 255, .18);
+      backdrop-filter: blur(6px);
+      margin-bottom: 6px;
+      overflow: hidden;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: .76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .02em;
+      background: #fff;
+      color: #155799;
+      border: none;
+    }
+
+    .sidebar-user-meta {
+      min-width: 0;
+      line-height: 1.25;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-user-name {
+      display: block;
+      font-size: .79rem;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
+    }
+
+    .sidebar-user-role {
+      display: block;
+      font-size: .68rem;
+      color: rgba(255, 255, 255, .75);
+      text-transform: capitalize;
+    }
+
+    /* ---------- App shell: topbar & collapse ---------- */
+    .main-wrapper {
+      flex: 1;
+      min-width: 0;
+      margin-left: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      transition: margin-left .2s ease;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+      height: 64px;
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(255, 255, 255, .86);
+      backdrop-filter: saturate(160%) blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .topbar-sub {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 1px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      cursor: pointer;
+      transition: .15s;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .topbar-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 999px;
+      font-size: .77rem;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+
+    .topbar-chip .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: .62rem;
+    }
+
+    .page-content {
+      padding: 22px 24px 56px;
+      flex: 1;
+    }
+
+    body.sidebar-collapsed .sidebar {
+      width: var(--sidebar-collapsed-w);
+    }
+
+    body.sidebar-collapsed .sidebar .nav-label,
+    body.sidebar-collapsed .sidebar .brand-text,
+    body.sidebar-collapsed .sidebar .sidebar-user-meta {
+      display: none;
+    }
+
+    body.sidebar-collapsed .sidebar .sidebar-header {
+      justify-content: center;
+      padding: 0 10px;
+    }
+
+    body.sidebar-collapsed .sidebar .sidebar-link {
+      justify-content: center;
+      padding: 10px 0;
+    }
+
+    body.sidebar-collapsed .sidebar .sidebar-user {
+      justify-content: center;
+      padding: 6px;
+      background: transparent;
+      border-color: transparent;
+    }
+
+    body.sidebar-collapsed .main-wrapper {
+      margin-left: var(--sidebar-collapsed-w);
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .45);
+      backdrop-filter: blur(2px);
+      z-index: 1035;
+    }
+
+    @media (max-width:991.98px) {
+      .sidebar {
+        transform: translateX(-100%);
+        width: var(--sidebar-w) !important;
+        box-shadow: var(--shadow-md);
+      }
+
+      .main-wrapper {
+        margin-left: 0 !important;
+      }
+
+      body.sidebar-mobile-open .sidebar {
+        transform: translateX(0);
+      }
+
+      body.sidebar-mobile-open .sidebar-backdrop {
+        display: block;
+      }
+
+      body.sidebar-collapsed .sidebar .nav-label,
+      body.sidebar-collapsed .sidebar .brand-text,
+      body.sidebar-collapsed .sidebar .sidebar-user-meta {
+        display: inline;
+      }
+
+      body.sidebar-collapsed .sidebar .sidebar-link {
+        justify-content: flex-start;
+        padding: 9px 11px;
+      }
+
+      body.sidebar-collapsed .sidebar .sidebar-header {
+        justify-content: flex-start;
+        padding: 0 18px;
+      }
+
+      body.sidebar-collapsed .sidebar .sidebar-user {
+        justify-content: flex-start;
+        padding: 9px 10px;
+      }
+    }
+
+    /* ---------- Page header, stats, toolbar, segmented ---------- */
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .page-head-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      margin: 0;
+    }
+
+    .page-head-desc {
+      font-size: .79rem;
+      color: var(--text-3);
+      margin: 3px 0 0;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 17px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 100%;
+      box-shadow: var(--shadow-xs);
+      transition: border-color .15s, box-shadow .15s, transform .15s;
+    }
+
+    .stat-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      font-weight: 650;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 7px;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      line-height: 1.05;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+    }
+
+    .stat-icon.is-accent {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-600);
+    }
+
+    .toolbar-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-xs);
+      margin-bottom: 16px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: .76rem;
+      font-weight: 600;
+      color: var(--text-2);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: .15s;
+    }
+
+    .segmented button:hover {
+      color: var(--text);
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--accent-600);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+    }
+
+    .badge-soft {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.2px;
+      font-weight: 600;
+      padding: .34em .62em;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+
+    /* ---------- Pills ---------- */
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.8px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      padding: .32em .56em;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+
+    .role-badge.role-admin {
+      background: #0f2447;
+      border-color: #0f2447;
+      color: #fff;
+    }
+
+    .role-badge.role-guru {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-600);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.2px;
+      font-weight: 600;
+      padding: .36em .66em;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+
+    .status-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .status-pill.is-online {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    .status-pill.is-online .dot {
+      background: #22c55e;
+    }
+
+    .status-pill.is-offline {
+      color: var(--text-3);
+    }
+
+    /* ---------- Misc components ---------- */
+    .form-section-title {
+      font-size: 10.6px;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin: 22px 0 11px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .form-section-title:first-child {
+      margin-top: 0;
+    }
+
+    .form-section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .upload-box {
+      padding: 14px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+    }
+
+    .action-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0;
+    }
+
+    .action-item:first-child {
+      padding-top: 0;
+    }
+
+    .action-item:last-child {
+      padding-bottom: 0;
+    }
+
+    .action-item+.action-item {
+      border-top: 1px solid var(--border);
+    }
+
+    .action-title {
+      font-size: .85rem;
+      font-weight: 650;
+      color: var(--text);
+      margin: 0 0 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-desc {
+      font-size: .77rem;
+      color: var(--text-3);
+      margin: 0;
+      line-height: 1.55;
+      max-width: 56ch;
+    }
+
+    .pwa-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--accent-600);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: .42rem .8rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: .15s;
+    }
+
+    .pwa-btn:hover {
+      background: #e3edff;
+    }
+
+    .capture-thumb {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 10px;
+      cursor: pointer;
+      display: block;
+      border: 1px solid var(--border);
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    .capture-thumb:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .online-count-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 17px;
+      height: 100%;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .online-count-label {
+      font-size: 10.6px;
+      font-weight: 650;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .online-count-label .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .online-count-label .dot-amber {
+      background: #f59e0b;
+    }
+
+    .online-count-label .dot-green {
+      background: #22c55e;
+    }
+
+    .online-count-value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      margin-top: 9px;
+      line-height: 1;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width:767.98px) {
+      .topbar {
+        padding: 0 14px;
+        height: 58px;
+      }
+
+      .page-content {
+        padding: 16px 14px 44px;
+      }
+
+      .toolbar-panel {
+        padding: 12px;
+      }
+
+      .modal-body {
+        padding: 16px;
+      }
+
+      .modal-header {
+        padding: 14px 16px;
+      }
+
+      .modal-footer {
+        padding: 12px 16px;
+      }
+
+      .action-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .stat-value {
+        font-size: 1.3rem;
+      }
+
+      .stat-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+      }
+    }
 
     /* ---------- Extra refinements ---------- */
-    .stat-sub{font-size:11px; font-weight:500; color:var(--text-3); letter-spacing:0; margin-top:5px; line-height:1.2;}
-    .input-with-icon .form-control.form-control-sm{height:38px; padding-left:32px; font-size:.8rem;}
-    .input-with-icon > .form-control.w-auto{padding-right:.75rem;}
-    .toolbar-panel .input-with-icon .form-control{height:38px;}
-    .toolbar-panel .input-with-icon > i{font-size:.86rem;}
-    .status-pill.is-warning{background:var(--warn-soft); border-color:var(--warn-border); color:var(--warn);}
-    .status-pill.is-warning .dot{background:#f59e0b;}
+    .stat-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-3);
+      letter-spacing: 0;
+      margin-top: 5px;
+      line-height: 1.2;
+    }
+
+    .input-with-icon .form-control.form-control-sm {
+      height: 38px;
+      padding-left: 32px;
+      font-size: .8rem;
+    }
+
+    .input-with-icon>.form-control.w-auto {
+      padding-right: .75rem;
+    }
+
+    .toolbar-panel .input-with-icon .form-control {
+      height: 38px;
+    }
+
+    .toolbar-panel .input-with-icon>i {
+      font-size: .86rem;
+    }
+
+    .status-pill.is-warning {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .status-pill.is-warning .dot {
+      background: #f59e0b;
+    }
+
     /* ---------- Toasts (calm surface style) ---------- */
-    .toast{border-radius:12px; font-size:.83rem; overflow:hidden; font-family:var(--font-sans);}
-    .toast.bg-success{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--ok);}
-    .toast.bg-danger{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--danger);}
-    .toast.bg-warning{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid #eab308;}
-    .toast.bg-primary{background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--border); border-left:4px solid var(--accent);}
-    .toast .btn-close-white{filter:none; opacity:.5;}
-    .text-white{color:var(--text)!important;}
+    .toast {
+      border-radius: 12px;
+      font-size: .83rem;
+      overflow: hidden;
+      font-family: var(--font-sans);
+    }
+
+    .toast.bg-success {
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ok);
+    }
+
+    .toast.bg-danger {
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--danger);
+    }
+
+    .toast.bg-warning {
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border);
+      border-left: 4px solid #eab308;
+    }
+
+    .toast.bg-primary {
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+    }
+
+    .toast .btn-close-white {
+      filter: none;
+      opacity: .5;
+    }
+
+    .text-white {
+      color: var(--text) !important;
+    }
+
     /* ---------- Dashboard: diagram lingkaran & daftar status peserta ---------- */
-    .donut-flex{display:flex; flex-wrap:wrap; align-items:center; gap:18px;}
-    .donut-wrap{position:relative; width:186px; max-width:100%; flex:0 0 auto; margin:0 auto;}
-    .donut-svg{width:100%; height:auto; display:block;}
-    .donut-center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; pointer-events:none;}
-    .donut-pct{font-size:1.5rem; font-weight:700; letter-spacing:-.03em; line-height:1; color:var(--text); font-variant-numeric:tabular-nums;}
-    .donut-lbl{font-size:10px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-3); margin-top:5px; max-width:110px;}
-    .donut-legend{flex:1 1 200px; display:flex; flex-direction:column; gap:8px; min-width:180px;}
-    .legend-row{display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--text-2);}
-    .legend-dot{width:9px; height:9px; border-radius:3px; flex-shrink:0;}
-    .legend-name{flex:1; white-space:nowrap;}
-    .legend-val{font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;}
-    .legend-pct{width:46px; text-align:right; font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums;}
-    .dash-note{font-size:11.5px; color:var(--text-3); margin-top:12px; padding-top:10px; border-top:1px solid var(--border); line-height:1.5;}
-    .badge-soft .dot{width:7px; height:7px; border-radius:50%; background:#94a3b8; flex-shrink:0;}
-    .badge-soft .dot-online{background:#2563eb;}
-    .status-col{display:flex; flex-direction:column; min-width:0; height:100%;}
-    .status-col-head{display:flex; align-items:center; gap:8px; font-size:.82rem; font-weight:650; color:var(--text);}
-    .status-col-head .dot{width:9px; height:9px; border-radius:50%; flex-shrink:0;}
-    .dot-online{background:#2563eb;}
-    .dot-idle{background:#f59e0b;}
-    .dot-offline{background:#94a3b8;}
-    .dot-selesai{background:#22c55e;}
-    .status-col-count{margin-left:auto; font-size:11px; font-weight:650; padding:.2em .55em; border-radius:999px; background:var(--surface-3); color:var(--text-2); font-variant-numeric:tabular-nums;}
-    .status-col-sub{font-size:10.5px; color:var(--text-3); margin:2px 0 9px; line-height:1.35; min-height:28px;}
-    .student-list{display:flex; flex-direction:column; gap:6px; max-height:236px; overflow-y:auto; padding-right:2px;}
-    .student-chip{display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); min-width:0;}
-    .student-chip .avatar{width:26px; height:26px; border-radius:8px; font-size:.6rem; background:var(--accent-soft); color:var(--accent-600); border:1px solid var(--accent-border);}
-    .student-chip-body{min-width:0; flex:1; line-height:1.25;}
-    .student-chip-name{display:block; font-size:.77rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-    .student-chip-sub{display:block; font-size:10.3px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-    .student-chip-meta{font-size:10px; color:var(--text-3); white-space:nowrap; flex-shrink:0;}
-    .empty-mini{font-size:.77rem; color:var(--text-3); padding:12px 10px; text-align:center; border:1px dashed var(--border-strong); border-radius:10px;}
-    @media (max-width:575.98px){ .donut-wrap{width:168px;} .legend-pct{width:40px;} }
+    .donut-flex {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .donut-wrap {
+      position: relative;
+      width: 186px;
+      max-width: 100%;
+      flex: 0 0 auto;
+      margin: 0 auto;
+    }
+
+    .donut-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .donut-pct {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      line-height: 1;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .donut-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-top: 5px;
+      max-width: 110px;
+    }
+
+    .donut-legend {
+      flex: 1 1 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 180px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .8rem;
+      color: var(--text-2);
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-name {
+      flex: 1;
+      white-space: nowrap;
+    }
+
+    .legend-val {
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend-pct {
+      width: 46px;
+      text-align: right;
+      font-size: 11px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dash-note {
+      font-size: 11.5px;
+      color: var(--text-3);
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      line-height: 1.5;
+    }
+
+    .badge-soft .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .badge-soft .dot-online {
+      background: #2563eb;
+    }
+
+    .status-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .status-col-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .82rem;
+      font-weight: 650;
+      color: var(--text);
+    }
+
+    .status-col-head .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-online {
+      background: #2563eb;
+    }
+
+    .dot-idle {
+      background: #f59e0b;
+    }
+
+    .dot-offline {
+      background: #94a3b8;
+    }
+
+    .dot-selesai {
+      background: #22c55e;
+    }
+
+    .status-col-count {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 650;
+      padding: .2em .55em;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-col-sub {
+      font-size: 10.5px;
+      color: var(--text-3);
+      margin: 2px 0 9px;
+      line-height: 1.35;
+      min-height: 28px;
+    }
+
+    .student-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 236px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .student-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      min-width: 0;
+    }
+
+    .student-chip .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-size: .6rem;
+      background: var(--accent-soft);
+      color: var(--accent-600);
+      border: 1px solid var(--accent-border);
+    }
+
+    .student-chip-body {
+      min-width: 0;
+      flex: 1;
+      line-height: 1.25;
+    }
+
+    .student-chip-name {
+      display: block;
+      font-size: .77rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .student-chip-sub {
+      display: block;
+      font-size: 10.3px;
+      color: var(--text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .student-chip-meta {
+      font-size: 10px;
+      color: var(--text-3);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .empty-mini {
+      font-size: .77rem;
+      color: var(--text-3);
+      padding: 12px 10px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+    }
+
+    @media (max-width:575.98px) {
+      .donut-wrap {
+        width: 168px;
+      }
+
+      .legend-pct {
+        width: 40px;
+      }
+    }
+
     /* ---------- Daftar Soal: kartu soal expandable ---------- */
-    .soal-list-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; padding:0 2px;}
-    .soal-card-list{display:flex; flex-direction:column; gap:8px;}
-    .soal-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-xs); transition:border-color .15s, box-shadow .15s;}
-    .soal-card:hover{border-color:var(--border-strong); box-shadow:var(--shadow-md);}
-    .soal-card.open{border-color:var(--accent-border); box-shadow:0 0 0 3px rgba(37,99,235,.07), var(--shadow-xs);}
-    .soal-card-main{display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; user-select:none;}
-    .soal-card-main:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:14px;}
-    .soal-card-main .chk-soal-item{width:16px; height:16px; flex-shrink:0; cursor:pointer;}
-    .soal-num{width:34px; height:34px; border-radius:10px; flex-shrink:0; display:grid; place-items:center; font-size:.8rem; font-weight:700; color:var(--accent-600); background:var(--accent-soft); border:1px solid var(--accent-border);}
-    .soal-card-body{flex:1; min-width:0;}
-    .soal-card-meta{display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;}
-    .soal-type{font-size:10.4px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:.28em .55em; border-radius:6px; background:var(--info-soft); color:var(--info); border:1px solid var(--info-border);}
-    .soal-flag{display:inline-flex; align-items:center; gap:4px; font-size:10.8px; color:var(--text-3); font-weight:600;}
-    .soal-flag i{font-size:11px;}
-    .soal-preview{font-size:.84rem; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-    .soal-card-actions{display:flex; align-items:center; gap:6px; flex-shrink:0;}
-    .soal-card-actions .btn{--bs-btn-padding-y:.3rem; --bs-btn-padding-x:.5rem;}
-    .soal-chevron{width:28px; height:28px; display:grid; place-items:center; color:var(--text-3); transition:transform .2s ease, color .15s; font-size:.85rem;}
-    .soal-card.open .soal-chevron{transform:rotate(180deg); color:var(--accent-600);}
-    .soal-detail{padding:14px 16px 16px 60px; border-top:1px dashed var(--border);}
-    .soal-detail-q{font-size:.86rem; line-height:1.65; color:var(--text); margin-bottom:10px; overflow-wrap:anywhere;}
-    .soal-detail-q p:last-child{margin-bottom:0;}
-    .soal-detail-img{margin:0 0 12px; padding:8px; border:1px dashed var(--border-strong); border-radius:10px; background:var(--surface-2); text-align:center;}
-    .soal-detail-img img{max-height:220px; max-width:100%; border-radius:8px;}
-    .soal-opts{display:flex; flex-direction:column; gap:6px; margin-bottom:12px;}
-    .soal-opt{display:flex; align-items:flex-start; gap:9px; padding:7px 10px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); font-size:.81rem; color:var(--text-2);}
-    .soal-opt .key{width:22px; height:22px; border-radius:50%; flex-shrink:0; display:grid; place-items:center; font-size:11px; font-weight:700; background:#fff; border:1px solid var(--border-strong); color:var(--text-2);}
-    .soal-opt.is-key{border-color:var(--ok-border); background:var(--ok-soft); color:var(--ok);}
-    .soal-opt.is-key .key{background:var(--ok); border-color:var(--ok); color:#fff;}
-    .soal-opt .opt-txt{flex:1; min-width:0; overflow-wrap:anywhere;}
-    .soal-opt .opt-mark{font-size:11px; font-weight:700; flex-shrink:0; display:inline-flex; align-items:center; gap:4px; color:var(--text-3);}
-    .soal-opt .opt-mark.bs-B{color:var(--ok);}
-    .soal-opt .opt-mark.bs-S{color:var(--danger);}
-    .soal-opt .opt-mark.match-pair{color:var(--accent-600); font-weight:600; white-space:normal; text-align:right;}
-    .soal-kunci{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:.8rem; color:var(--text-2); margin-bottom:12px;}
-    .soal-kunci .chip{display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:600; padding:.3em .6em; border-radius:7px; background:var(--ok-soft); border:1px solid var(--ok-border); color:var(--ok);}
-    .soal-detail-block{margin-top:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2);}
-    .soal-detail-block .blk-title{font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-3); margin-bottom:5px; display:flex; align-items:center; gap:5px;}
-    .soal-detail-block .blk-body{font-size:.82rem; color:var(--text-2); line-height:1.6; overflow-wrap:anywhere;}
-    .soal-empty{text-align:center; padding:34px 18px; border:1px dashed var(--border-strong); border-radius:14px; background:var(--surface); color:var(--text-3); font-size:.83rem; line-height:1.6;}
-    .soal-empty i{font-size:1.6rem; display:block; margin-bottom:8px; color:var(--accent);}
-    @media (max-width:575.98px){
-      .soal-card-main{padding:11px 12px; gap:9px;}
-      .soal-card-actions{gap:4px;}
-      .soal-chevron{width:24px;}
-      .soal-detail{padding:12px 12px 14px 12px;}
-      .soal-preview{white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+    .soal-list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .soal-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .soal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-xs);
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .soal-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .soal-card.open {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .07), var(--shadow-xs);
+    }
+
+    .soal-card-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .soal-card-main:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 14px;
+    }
+
+    .soal-card-main .chk-soal-item {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .soal-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--accent-600);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+
+    .soal-card-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .soal-card-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .soal-type {
+      font-size: 10.4px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: .28em .55em;
+      border-radius: 6px;
+      background: var(--info-soft);
+      color: var(--info);
+      border: 1px solid var(--info-border);
+    }
+
+    .soal-flag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.8px;
+      color: var(--text-3);
+      font-weight: 600;
+    }
+
+    .soal-flag i {
+      font-size: 11px;
+    }
+
+    .soal-preview {
+      font-size: .84rem;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .soal-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .soal-card-actions .btn {
+      --bs-btn-padding-y: .3rem;
+      --bs-btn-padding-x: .5rem;
+    }
+
+    .soal-chevron {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      color: var(--text-3);
+      transition: transform .2s ease, color .15s;
+      font-size: .85rem;
+    }
+
+    .soal-card.open .soal-chevron {
+      transform: rotate(180deg);
+      color: var(--accent-600);
+    }
+
+    .soal-detail {
+      padding: 14px 16px 16px 60px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .soal-detail-q {
+      font-size: .86rem;
+      line-height: 1.65;
+      color: var(--text);
+      margin-bottom: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .soal-detail-q p:last-child {
+      margin-bottom: 0;
+    }
+
+    .soal-detail-img {
+      margin: 0 0 12px;
+      padding: 8px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-2);
+      text-align: center;
+    }
+
+    .soal-detail-img img {
+      max-height: 220px;
+      max-width: 100%;
+      border-radius: 8px;
+    }
+
+    .soal-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .soal-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-2);
+      font-size: .81rem;
+      color: var(--text-2);
+    }
+
+    .soal-opt .key {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      color: var(--text-2);
+    }
+
+    .soal-opt.is-key {
+      border-color: var(--ok-border);
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .soal-opt.is-key .key {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+    }
+
+    .soal-opt .opt-txt {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .soal-opt .opt-mark {
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-3);
+    }
+
+    .soal-opt .opt-mark.bs-B {
+      color: var(--ok);
+    }
+
+    .soal-opt .opt-mark.bs-S {
+      color: var(--danger);
+    }
+
+    .soal-opt .opt-mark.match-pair {
+      color: var(--accent-600);
+      font-weight: 600;
+      white-space: normal;
+      text-align: right;
+    }
+
+    .soal-kunci {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: .8rem;
+      color: var(--text-2);
+      margin-bottom: 12px;
+    }
+
+    .soal-kunci .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: .3em .6em;
+      border-radius: 7px;
+      background: var(--ok-soft);
+      border: 1px solid var(--ok-border);
+      color: var(--ok);
+    }
+
+    .soal-detail-block {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .soal-detail-block .blk-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .soal-detail-block .blk-body {
+      font-size: .82rem;
+      color: var(--text-2);
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .soal-empty {
+      text-align: center;
+      padding: 34px 18px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text-3);
+      font-size: .83rem;
+      line-height: 1.6;
+    }
+
+    .soal-empty i {
+      font-size: 1.6rem;
+      display: block;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+
+    @media (max-width:575.98px) {
+      .soal-card-main {
+        padding: 11px 12px;
+        gap: 9px;
+      }
+
+      .soal-card-actions {
+        gap: 4px;
+      }
+
+      .soal-chevron {
+        width: 24px;
+      }
+
+      .soal-detail {
+        padding: 12px 12px 14px 12px;
+      }
+
+      .soal-preview {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
     }
   </style>
 </head>
+
 <body>
 
   <!-- ==================== LOGIN GURU ==================== -->
@@ -592,8 +2372,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <label class="form-label" for="g-pass">Password</label>
             <div class="input-with-icon">
               <i class="bi bi-lock"></i>
-              <input type="password" id="g-pass" class="form-control has-toggle" placeholder="Masukkan password" required />
-              <button type="button" class="pass-toggle" onclick="togglePass('g-pass', this)" aria-label="Tampilkan password"><i class="bi bi-eye"></i></button>
+              <input type="password" id="g-pass" class="form-control has-toggle" placeholder="Masukkan password"
+                required />
+              <button type="button" class="pass-toggle" onclick="togglePass('g-pass', this)"
+                aria-label="Tampilkan password"><i class="bi bi-eye"></i></button>
             </div>
           </div>
           <button type="submit" id="btn-guru-login" class="btn btn-primary w-100 py-2 mt-2">
@@ -622,42 +2404,51 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
         <nav class="sidebar-nav">
           <div class="nav-section">Utama</div>
-          <button type="button" class="sidebar-link active" data-section="sec-dashboard" onclick="switchSection('sec-dashboard', 'Dashboard', this); renderGuruDashboard();">
+          <button type="button" class="sidebar-link active" data-section="sec-dashboard"
+            onclick="switchSection('sec-dashboard', 'Dashboard', this); renderGuruDashboard();">
             <i class="bi bi-grid-1x2-fill"></i>
             <span class="nav-label">Dashboard</span>
           </button>
           <div class="nav-section">Data &amp; Tampilan</div>
-          <button type="button" class="sidebar-link" data-section="sec-kelas" onclick="switchSection('sec-kelas', 'Manajemen Kelas & Kartu Siswa', this); loadKelasSection();">
+          <button type="button" class="sidebar-link" data-section="sec-kelas"
+            onclick="switchSection('sec-kelas', 'Manajemen Kelas & Kartu Siswa', this); loadKelasSection();">
             <i class="bi bi-building"></i>
             <span class="nav-label">Kelas</span>
           </button>
-          <button type="button" class="sidebar-link" data-section="sec-siswa" onclick="switchSection('sec-siswa', 'Data Siswa & Kelas', this); fetchSiswaGuru();">
+          <button type="button" class="sidebar-link" data-section="sec-siswa"
+            onclick="switchSection('sec-siswa', 'Data Siswa & Kelas', this); fetchSiswaGuru();">
             <i class="bi bi-people"></i>
             <span class="nav-label">Data Siswa</span>
           </button>
           <div class="nav-section">Pemantauan</div>
-          <button type="button" class="sidebar-link" data-section="sec-monitoring" onclick="switchSection('sec-monitoring', 'Hasil Ujian', this); loadMonitoringTab();">
+          <button type="button" class="sidebar-link" data-section="sec-monitoring"
+            onclick="switchSection('sec-monitoring', 'Hasil Ujian', this); loadMonitoringTab();">
             <i class="bi bi-activity"></i>
             <span class="nav-label">Hasil Ujian</span>
           </button>
-          <button type="button" class="sidebar-link" data-section="sec-online" onclick="switchSection('sec-online', 'Monitoring Online (Live 1 Menit)', this); loadOnlineMonitoringTab();">
+          <button type="button" class="sidebar-link" data-section="sec-online"
+            onclick="switchSection('sec-online', 'Monitoring Online (Live 1 Menit)', this); loadOnlineMonitoringTab();">
             <i class="bi bi-broadcast-pin"></i>
             <span class="nav-label">Monitoring Online</span>
           </button>
-          <button type="button" class="sidebar-link" data-section="sec-aktivitas" onclick="switchSection('sec-aktivitas', 'Aktivitas Siswa', this); loadAktivitasTab();">
+          <button type="button" class="sidebar-link" data-section="sec-aktivitas"
+            onclick="switchSection('sec-aktivitas', 'Aktivitas Siswa', this); loadAktivitasTab();">
             <i class="bi bi-clock-history"></i>
             <span class="nav-label">Aktivitas Siswa</span>
           </button>
-          <button type="button" class="sidebar-link" data-section="sec-analisis" onclick="switchSection('sec-analisis', 'Analisis Butir Soal', this); loadAnalisisTab();">
+          <button type="button" class="sidebar-link" data-section="sec-analisis"
+            onclick="switchSection('sec-analisis', 'Analisis Butir Soal', this); loadAnalisisTab();">
             <i class="bi bi-bar-chart-line"></i>
             <span class="nav-label">Analisis Soal</span>
           </button>
           <div class="nav-section">Ujian</div>
-          <button type="button" class="sidebar-link" data-section="sec-sesi" onclick="switchSection('sec-sesi', 'Sesi Ujian & Token', this)">
+          <button type="button" class="sidebar-link" data-section="sec-sesi"
+            onclick="switchSection('sec-sesi', 'Sesi Ujian & Token', this)">
             <i class="bi bi-calendar2-check"></i>
             <span class="nav-label">Sesi Ujian &amp; Token</span>
           </button>
-          <button type="button" class="sidebar-link" data-section="sec-soal" onclick="switchSection('sec-soal', 'Bank Soal', this); loadSoalTab();">
+          <button type="button" class="sidebar-link" data-section="sec-soal"
+            onclick="switchSection('sec-soal', 'Bank Soal', this); loadSoalTab();">
             <i class="bi bi-journal-richtext"></i>
             <span class="nav-label">Bank Soal</span>
           </button>
@@ -698,8 +2489,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <i class="bi bi-download"></i> Unduh Aplikasi
             </button>
             <div class="dropdown">
-              <button type="button" class="btn p-0 border-0 bg-transparent d-flex align-items-center gap-2 bg-light border rounded-pill py-1 ps-1 pe-3" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="avatar" id="guru-avatar" style="width:28px;height:28px;font-size:.7rem;background:#1d4ed8;color:#fff;border-radius:50%;">GR</span>
+              <button type="button"
+                class="btn p-0 border-0 bg-transparent d-flex align-items-center gap-2 bg-light border rounded-pill py-1 ps-1 pe-3"
+                data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="avatar" id="guru-avatar"
+                  style="width:28px;height:28px;font-size:.7rem;background:#1d4ed8;color:#fff;border-radius:50%;">GR</span>
                 <div class="lh-sm text-start">
                   <div class="fw-semibold text-dark" style="font-size:.78rem;" id="guru-name-badge">Guru</div>
                   <div class="text-muted text-capitalize" style="font-size:.66rem;" id="guru-role-text">guru</div>
@@ -707,9 +2501,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <i class="bi bi-chevron-down small text-muted ms-1"></i>
               </button>
               <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
-                <li><button class="dropdown-item" type="button" onclick="openGantiPassGuru()"><i class="bi bi-key me-2 text-warning"></i>Ganti Password</button></li>
-                <li><hr class="dropdown-divider" /></li>
-                <li><button class="dropdown-item text-danger" type="button" onclick="logoutGuru()"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
+                <li><button class="dropdown-item" type="button" onclick="openGantiPassGuru()"><i
+                      class="bi bi-key me-2 text-warning"></i>Ganti Password</button></li>
+                <li>
+                  <hr class="dropdown-divider" />
+                </li>
+                <li><button class="dropdown-item text-danger" type="button" onclick="logoutGuru()"><i
+                      class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
               </ul>
             </div>
           </div>
@@ -762,21 +2560,29 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="modern-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div>
                 <h6 class="fw-bold mb-1">Selamat Datang di Portal Guru CBT PRO</h6>
-                <p class="small text-muted mb-0">Kelola paket ujian, bank soal AI, dan pantau siswa yang sedang ujian secara real-time.</p>
+                <p class="small text-muted mb-0">Kelola paket ujian, bank soal AI, dan pantau siswa yang sedang ujian
+                  secara real-time.</p>
               </div>
               <div class="d-flex flex-wrap gap-2">
-                <button class="btn btn-sm btn-primary fw-semibold" onclick="openSesiModal()"><i class="bi bi-plus-lg"></i> Buat Sesi</button>
-                <button class="btn btn-sm btn-outline-primary fw-semibold" onclick="document.querySelector('[data-section=sec-soal]').click()"><i class="bi bi-journal-richtext"></i> Bank Soal</button>
-                <button class="btn btn-sm btn-outline-success fw-semibold" onclick="document.querySelector('[data-section=sec-online]').click()"><i class="bi bi-broadcast-pin"></i> Monitoring Online</button>
+                <button class="btn btn-sm btn-primary fw-semibold" onclick="openSesiModal()"><i
+                    class="bi bi-plus-lg"></i> Buat Sesi</button>
+                <button class="btn btn-sm btn-outline-primary fw-semibold"
+                  onclick="document.querySelector('[data-section=sec-soal]').click()"><i
+                    class="bi bi-journal-richtext"></i> Bank Soal</button>
+                <button class="btn btn-sm btn-outline-success fw-semibold"
+                  onclick="document.querySelector('[data-section=sec-online]').click()"><i
+                    class="bi bi-broadcast-pin"></i> Monitoring Online</button>
               </div>
             </div>
 
             <div class="row g-3">
               <div class="col-lg-7">
                 <div class="modern-card h-100">
-                  <div class="card-header bg-white py-2 px-3 fw-bold border-bottom d-flex justify-content-between align-items-center">
+                  <div
+                    class="card-header bg-white py-2 px-3 fw-bold border-bottom d-flex justify-content-between align-items-center">
                     <span><i class="bi bi-broadcast text-success me-1"></i> Paket Ujian Aktif</span>
-                    <button class="btn btn-xs btn-link text-decoration-none p-0 small" onclick="document.querySelector('[data-section=sec-sesi]').click()">Lihat Semua</button>
+                    <button class="btn btn-xs btn-link text-decoration-none p-0 small"
+                      onclick="document.querySelector('[data-section=sec-sesi]').click()">Lihat Semua</button>
                   </div>
                   <div class="card-body p-3" id="dash-active-sesi-cards">
                     <div class="text-muted small text-center py-3">Memuat paket ujian aktif...</div>
@@ -785,9 +2591,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               </div>
               <div class="col-lg-5">
                 <div class="modern-card h-100">
-                  <div class="card-header bg-white py-2 px-3 fw-bold border-bottom d-flex justify-content-between align-items-center">
+                  <div
+                    class="card-header bg-white py-2 px-3 fw-bold border-bottom d-flex justify-content-between align-items-center">
                     <span><i class="bi bi-pie-chart-fill text-primary me-1"></i> Progres Peserta</span>
-                    <button class="btn btn-link text-decoration-none p-0" style="font-size:.76rem;" onclick="renderGuruDashboard()" title="Muat ulang"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                    <button class="btn btn-link text-decoration-none p-0" style="font-size:.76rem;"
+                      onclick="renderGuruDashboard()" title="Muat ulang"><i class="bi bi-arrow-clockwise"></i>
+                      Refresh</button>
                   </div>
                   <div class="card-body p-3" id="dash-peserta-summary">
                     <div class="text-muted small text-center py-3">Memuat progres peserta...</div>
@@ -798,12 +2607,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
             <!-- DAFTAR NAMA PESERTA: ONLINE / IDLE / OFFLINE / SELESAI -->
             <div class="modern-card mt-3">
-              <div class="card-header bg-white py-2 px-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div
+                class="card-header bg-white py-2 px-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span class="fw-bold">
                   <i class="bi bi-people-fill text-primary me-1"></i> Nama Peserta per Status
                   <span class="text-muted fw-normal ms-1" style="font-size:11.5px;" id="dash-status-sesi"></span>
                 </span>
-                <span class="badge-soft" id="dash-online-pill"><span class="dot dot-online"></span> 0% sedang mengerjakan</span>
+                <span class="badge-soft" id="dash-online-pill"><span class="dot dot-online"></span> 0% sedang
+                  mengerjakan</span>
               </div>
               <div class="card-body p-3">
                 <div class="row g-3" id="dash-status-lists">
@@ -829,6 +2640,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
+                      <th style="width:48px;">No</th>
                       <th>Nama Ujian & Mapel</th>
                       <th>Token</th>
                       <th>Jadwal (Mulai - Selesai)</th>
@@ -850,7 +2662,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="page-head">
               <div>
                 <h6 class="page-head-title">Bank Soal</h6>
-                <p class="page-head-desc">Kelola folder soal (PG, PGK, Benar/Salah, Menjodohkan, Isian, Uraian), lalu pilih foldernya saat membuat Sesi Ujian.</p>
+                <p class="page-head-desc">Kelola folder soal (PG, PGK, Benar/Salah, Menjodohkan, Isian, Uraian), lalu
+                  pilih foldernya saat membuat Sesi Ujian.</p>
               </div>
               <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-danger btn-sm d-none" id="btn-delete-selected" onclick="deleteSelectedSoal()">
@@ -872,33 +2685,41 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             </div>
             <ul class="nav nav-pills mb-3 gap-2" id="bank-soal-tabs">
               <li class="nav-item">
-                <button type="button" class="nav-link active fw-semibold btn-sm py-1 px-3" onclick="switchBankSoalTab('PRIBADI', this)">
+                <button type="button" class="nav-link active fw-semibold btn-sm py-1 px-3"
+                  onclick="switchBankSoalTab('PRIBADI', this)">
                   <i class="bi bi-person-lock me-1"></i>Bank Soal Pribadi (<span id="cnt-tab-pribadi">0</span>)
                 </button>
               </li>
               <li class="nav-item">
-                <button type="button" class="nav-link fw-semibold btn-sm py-1 px-3" onclick="switchBankSoalTab('GURU_LAIN', this)">
+                <button type="button" class="nav-link fw-semibold btn-sm py-1 px-3"
+                  onclick="switchBankSoalTab('GURU_LAIN', this)">
                   <i class="bi bi-people-fill me-1"></i>Bank Soal Guru Lain (<span id="cnt-tab-gurulain">0</span>)
                 </button>
               </li>
             </ul>
             <div id="soal-folder-grid" class="row g-2 mb-3"></div>
             <div class="soal-list-head d-none" id="soal-list-head">
-              <label class="d-inline-flex align-items-center gap-2 mb-0" style="font-size:.8rem; font-weight:600; color:var(--text-2); cursor:pointer;">
-                <input type="checkbox" class="form-check-input m-0" id="chk-soal-all" onchange="toggleAllSoal(this.checked)" />
+              <label class="d-inline-flex align-items-center gap-2 mb-0"
+                style="font-size:.8rem; font-weight:600; color:var(--text-2); cursor:pointer;">
+                <input type="checkbox" class="form-check-input m-0" id="chk-soal-all"
+                  onchange="toggleAllSoal(this.checked)" />
                 Pilih semua di halaman ini
               </label>
-              <span class="text-muted" style="font-size:11.5px;"><i class="bi bi-hand-index-thumb me-1"></i>Klik kartu soal untuk membuka isi soal</span>
+              <span class="text-muted" style="font-size:11.5px;"><i class="bi bi-hand-index-thumb me-1"></i>Klik kartu
+                soal untuk membuka isi soal</span>
             </div>
             <div id="soal-card-list" class="soal-card-list"></div>
-            <div id="soal-pagination" class="d-none d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 p-2 px-3 bg-white border rounded-3">
+            <div id="soal-pagination"
+              class="d-none d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 p-2 px-3 bg-white border rounded-3">
               <div class="small text-muted" id="soal-page-info">Menampilkan 0 dari 0 soal</div>
               <div class="btn-group btn-group-sm">
-                <button type="button" class="btn btn-outline-primary fw-semibold" id="btn-soal-prev" onclick="changeSoalPage(-1)">
+                <button type="button" class="btn btn-outline-primary fw-semibold" id="btn-soal-prev"
+                  onclick="changeSoalPage(-1)">
                   <i class="bi bi-chevron-left"></i> Prev
                 </button>
                 <span class="btn btn-light disabled fw-semibold" id="soal-page-num">Hal 1 / 1</span>
-                <button type="button" class="btn btn-outline-primary fw-semibold" id="btn-soal-next" onclick="changeSoalPage(1)">
+                <button type="button" class="btn btn-outline-primary fw-semibold" id="btn-soal-next"
+                  onclick="changeSoalPage(1)">
                   Next <i class="bi bi-chevron-right"></i>
                 </button>
               </div>
@@ -910,9 +2731,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="page-head">
               <div>
                 <h6 class="page-head-title">Hasil Ujian</h6>
-                <p class="page-head-desc">Pantau progres peserta, foto capture, dan detail pengerjaan siswa (hapus otomatis default 60 hari).</p>
+                <p class="page-head-desc">Pantau progres peserta, foto capture, dan detail pengerjaan siswa (hapus
+                  otomatis default 60 hari).</p>
               </div>
               <div class="d-flex flex-wrap gap-2">
+                <button id="btn-delete-selected-mon" class="btn btn-danger d-none" onclick="deleteSelectedMonitoring()">
+                  <i class="bi bi-trash"></i> Hapus Terpilih (<span id="cnt-selected-mon">0</span>)
+                </button>
                 <button class="btn btn-outline-primary" onclick="fetchMonitoringData()">
                   <i class="bi bi-arrow-clockwise"></i> Refresh Data
                 </button>
@@ -924,7 +2749,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="toolbar-panel">
               <div class="row g-2 align-items-center">
                 <div class="col-md-6">
-                  <select id="mon-sesi-select" class="form-select fw-semibold" onchange="fetchMonitoringData()"></select>
+                  <select id="mon-sesi-select" class="form-select fw-semibold"
+                    onchange="fetchMonitoringData()"></select>
                 </div>
               </div>
             </div>
@@ -932,18 +2758,22 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="modern-card overflow-hidden mb-4">
               <div class="card-header">
                 <div class="fw-bold">Status Pengerjaan &amp; Nilai Siswa</div>
-                <div class="small text-muted mt-1">Ringkasan progres, pelanggaran pindah tab, dan nilai akhir peserta. Data hasil ujian &amp; foto capture lebih dari 60 hari dihapus otomatis.</div>
+                <div class="small text-muted mt-1">Ringkasan progres, pelanggaran pindah tab, dan nilai akhir peserta.
+                  Data hasil ujian &amp; foto capture lebih dari 60 hari dihapus otomatis.</div>
               </div>
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
+                      <th style="width:38px;"><input type="checkbox" id="chk-mon-all" class="form-check-input"
+                          onchange="toggleAllMon(this.checked)" title="Centang Semua" /></th>
                       <th style="width:48px;">No</th>
                       <th>Username</th>
                       <th>Nama Siswa</th>
                       <th>Status</th>
                       <th>Pindah Tab</th>
                       <th>Sisa Waktu</th>
+                      <th>Waktu Pengerjaan</th>
                       <th>Nilai Akhir</th>
                       <th class="text-end">Aksi</th>
                     </tr>
@@ -959,13 +2789,16 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="page-head">
               <div>
                 <h6 class="page-head-title">Peserta Live</h6>
-                <p class="page-head-desc">Pantau siswa yang sedang mengerjakan secara langsung. Auto-refresh tiap 1 menit.</p>
+                <p class="page-head-desc">Pantau siswa yang sedang mengerjakan secara langsung. Auto-refresh tiap 1
+                  menit.</p>
               </div>
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <span class="badge-soft" id="online-countdown-badge">
-                  <i class="bi bi-arrow-repeat text-primary"></i> Auto-refresh <strong id="online-countdown">60</strong> dtk
+                  <i class="bi bi-arrow-repeat text-primary"></i> Auto-refresh <strong id="online-countdown">60</strong>
+                  dtk
                 </span>
-                <button class="btn btn-sm btn-outline-primary" id="btn-toggle-autorefresh" onclick="toggleOnlineAutoRefresh()">Pause</button>
+                <button class="btn btn-sm btn-outline-primary" id="btn-toggle-autorefresh"
+                  onclick="toggleOnlineAutoRefresh()">Pause</button>
                 <button class="btn btn-sm btn-primary" onclick="fetchOnlineMonitoring()">
                   <i class="bi bi-arrow-clockwise"></i> Refresh Sekarang
                 </button>
@@ -974,7 +2807,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="toolbar-panel">
               <div class="row g-2 align-items-center">
                 <div class="col-md-6">
-                  <select id="online-sesi-select" class="form-select fw-semibold" onchange="fetchOnlineMonitoring()"></select>
+                  <select id="online-sesi-select" class="form-select fw-semibold"
+                    onchange="fetchOnlineMonitoring()"></select>
                 </div>
               </div>
             </div>
@@ -1010,13 +2844,16 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 </div>
                 <div class="input-with-icon">
                   <i class="bi bi-search"></i>
-                  <input type="text" id="search-online-siswa" class="form-control form-control-sm w-auto" style="min-width:220px;" placeholder="Cari siswa / kelas..." oninput="renderOnlineTable()" />
+                  <input type="text" id="search-online-siswa" class="form-control form-control-sm w-auto"
+                    style="min-width:220px;" placeholder="Cari siswa / kelas..." oninput="renderOnlineTable()" />
                 </div>
               </div>
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
+                      <th style="width:38px;"><input type="checkbox" id="chk-mon-all" class="form-check-input"
+                          onchange="toggleAllMon(this.checked)" title="Centang Semua" /></th>
                       <th style="width:48px;">No</th>
                       <th>Nama Siswa</th>
                       <th>Kelas</th>
@@ -1037,13 +2874,16 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="page-head">
               <div>
                 <h6 class="page-head-title">Aktivitas Siswa</h6>
-                <p class="page-head-desc">Riwayat Login, Submit Ujian, dan Pelanggaran siswa. <span id="akt-retention-info" class="text-primary fw-semibold">Otomatis dihapus setelah 60 hari.</span></p>
+                <p class="page-head-desc">Riwayat Login, Submit Ujian, dan Pelanggaran siswa. <span
+                    id="akt-retention-info" class="text-primary fw-semibold">Otomatis dihapus setelah 60 hari.</span>
+                </p>
               </div>
               <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-sm btn-outline-primary" onclick="fetchActivityLogsGlobal()">
                   <i class="bi bi-arrow-clockwise"></i> Refresh
                 </button>
-                <button id="btn-del-akt-selected" class="btn btn-sm btn-warning fw-semibold d-none" onclick="deleteSelectedGlobalLogs()">
+                <button id="btn-del-akt-selected" class="btn btn-sm btn-warning fw-semibold d-none"
+                  onclick="deleteSelectedGlobalLogs()">
                   <i class="bi bi-trash"></i> Hapus Terpilih (<span id="cnt-akt-selected">0</span>)
                 </button>
                 <button id="btn-del-akt-all" class="btn btn-sm btn-danger fw-semibold" onclick="deleteAllGlobalLogs()">
@@ -1054,7 +2894,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="toolbar-panel">
               <div class="row g-2 align-items-center">
                 <div class="col-md-4">
-                  <select id="akt-filter-jenis" class="form-select form-select-sm fw-semibold" onchange="renderGlobalActivityLogs()">
+                  <select id="akt-filter-jenis" class="form-select form-select-sm fw-semibold"
+                    onchange="renderGlobalActivityLogs()">
                     <option value="ALL">Semua (Login, Submit &amp; Pelanggaran)</option>
                     <option value="LOGIN">Login Saja</option>
                     <option value="SUBMIT">Submit Ujian Saja</option>
@@ -1064,7 +2905,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <div class="col-md-5">
                   <div class="input-with-icon">
                     <i class="bi bi-search"></i>
-                    <input type="text" id="akt-search" class="form-control form-control-sm" placeholder="Cari nama siswa / username / ujian..." oninput="renderGlobalActivityLogs()" />
+                    <input type="text" id="akt-search" class="form-control form-control-sm"
+                      placeholder="Cari nama siswa / username / ujian..." oninput="renderGlobalActivityLogs()" />
                   </div>
                 </div>
                 <div class="col-md-3 text-md-end small text-muted">
@@ -1077,7 +2919,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <table class="table table-sm table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
-                      <th style="width:36px;"><input type="checkbox" class="form-check-input" id="chk-akt-all" onchange="toggleAllGlobalLogs(this.checked)" /></th>
+                      <th style="width:36px;"><input type="checkbox" class="form-check-input" id="chk-akt-all"
+                          onchange="toggleAllGlobalLogs(this.checked)" /></th>
                       <th style="width:52px;">No</th>
                       <th style="width:175px;">Tanggal &amp; Jam</th>
                       <th>Siswa</th>
@@ -1090,6 +2933,18 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   <tbody id="tbody-global-aktivitas"></tbody>
                 </table>
               </div>
+              <div id="akt-pagination"
+                class="d-none d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-top bg-light">
+                <div class="small text-muted" id="akt-page-info">Menampilkan 0 dari 0 aktivitas</div>
+                <div class="btn-group btn-group-sm">
+                  <button type="button" class="btn btn-outline-secondary" id="btn-akt-prev" onclick="changeAktPage(-1)">
+                    <i class="bi bi-chevron-left"></i> Prev
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" id="btn-akt-next" onclick="changeAktPage(1)">
+                    Next <i class="bi bi-chevron-right"></i>
+                  </button>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -1098,10 +2953,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="page-head">
               <div>
                 <h6 class="page-head-title">Analisis Butir Soal</h6>
-                <p class="page-head-desc">Cek ketercapaian materi (Elemen/Bab) dan persentase benar/salah/kosong per soal.</p>
+                <p class="page-head-desc">Cek ketercapaian materi (Elemen/Bab) dan persentase benar/salah/kosong per
+                  soal.</p>
               </div>
               <div class="d-flex flex-wrap gap-2 align-items-center">
-                <select id="ana-sesi-select" class="form-select form-select-sm fw-semibold" style="min-width:210px;" onchange="fetchAnalisisData()"></select>
+                <select id="ana-sesi-select" class="form-select form-select-sm fw-semibold" style="min-width:210px;"
+                  onchange="fetchAnalisisData()"></select>
                 <button id="btn-ana-run" class="btn btn-sm btn-primary fw-semibold" onclick="fetchAnalisisData()">
                   <i class="bi bi-search"></i> Analisis
                 </button>
@@ -1115,7 +2972,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div id="ana-loading-box" class="modern-card p-4 text-center mb-3 d-none">
               <div class="spinner-border text-primary mb-2" role="status" style="width:2rem;height:2rem;"></div>
               <div class="fw-semibold small text-dark">Sedang memuat &amp; menganalisis data soal...</div>
-              <div class="text-muted" style="font-size:11.5px;">Menghitung ketercapaian Elemen/Bab dan jawaban siswa</div>
+              <div class="text-muted" style="font-size:11.5px;">Menghitung ketercapaian Elemen/Bab dan jawaban siswa
+              </div>
               <div class="placeholder-glow mt-3 mx-auto" style="max-width:420px;">
                 <span class="placeholder col-8 rounded bg-primary-subtle"></span>
                 <span class="placeholder col-6 rounded bg-secondary-subtle"></span>
@@ -1124,95 +2982,104 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
             <!-- BARIS ATAS: STATUS PENGERJAAN & PENGUASAAN MATERI -->
             <div id="ana-content-wrap">
-            <div class="row g-3 mb-3">
-              <div class="col-12 col-lg-5">
-                <div class="modern-card p-3 h-100">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <div class="fw-bold small"><i class="bi bi-people-fill text-primary me-1"></i> Status Pengerjaan</div>
-                    <div class="fw-bold small"><span class="text-primary" id="ana-cnt-sudah">0</span> <span class="text-muted">/ <span id="ana-cnt-total">0</span></span></div>
-                  </div>
-                  <button type="button" id="btn-ana-all-students" class="btn btn-sm w-100 fw-semibold mb-2" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;" onclick="selectAnalisisStudent('ALL')">
-                    <i class="bi bi-people me-1"></i> Analisis Semua Siswa (Kelas)
-                  </button>
-                  <div class="row g-2">
-                    <div class="col-6">
-                      <div class="rounded-top text-center fw-bold py-1 small" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;">SUDAH</div>
-                      <div id="ana-list-sudah" class="border border-top-0 rounded-bottom p-1 bg-light" style="max-height:240px; overflow-y:auto;"></div>
+              <div class="row g-3 mb-3">
+                <div class="col-12 col-lg-5">
+                  <div class="modern-card p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <div class="fw-bold small"><i class="bi bi-people-fill text-primary me-1"></i> Status Pengerjaan
+                      </div>
+                      <div class="fw-bold small"><span class="text-primary" id="ana-cnt-sudah">0</span> <span
+                          class="text-muted">/ <span id="ana-cnt-total">0</span></span></div>
                     </div>
-                    <div class="col-6">
-                      <div class="rounded-top text-center fw-bold py-1 small" style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">BELUM</div>
-                      <div id="ana-list-belum" class="border border-top-0 rounded-bottom p-1 bg-light" style="max-height:240px; overflow-y:auto;"></div>
+                    <button type="button" id="btn-ana-all-students" class="btn btn-sm w-100 fw-semibold mb-2"
+                      style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;"
+                      onclick="selectAnalisisStudent('ALL')">
+                      <i class="bi bi-people me-1"></i> Analisis Semua Siswa (Kelas)
+                    </button>
+                    <div class="row g-2">
+                      <div class="col-6">
+                        <div class="rounded-top text-center fw-bold py-1 small"
+                          style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;">SUDAH</div>
+                        <div id="ana-list-sudah" class="border border-top-0 rounded-bottom p-1 bg-light"
+                          style="max-height:240px; overflow-y:auto;"></div>
+                      </div>
+                      <div class="col-6">
+                        <div class="rounded-top text-center fw-bold py-1 small"
+                          style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">BELUM</div>
+                        <div id="ana-list-belum" class="border border-top-0 rounded-bottom p-1 bg-light"
+                          style="max-height:240px; overflow-y:auto;"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-lg-7">
+                  <div class="modern-card p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <div class="fw-bold small"><i class="bi bi-bullseye text-primary me-1"></i> <span
+                          id="ana-materi-title">Penguasaan Materi (Analisis Kelas)</span></div>
+                      <span class="badge bg-primary-subtle text-primary" id="ana-filter-badge">Semua Siswa</span>
+                    </div>
+                    <div class="table-responsive" style="max-height:285px; overflow-y:auto;">
+                      <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                          <tr>
+                            <th>Tag Materi (Elemen/Bab)</th>
+                            <th class="text-center">Jml Soal</th>
+                            <th class="text-center">B / S / K</th>
+                            <th style="min-width:170px;">Penguasaan &amp; Nilai</th>
+                          </tr>
+                        </thead>
+                        <tbody id="ana-tbody-materi"></tbody>
+                      </table>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div class="col-12 col-lg-7">
-                <div class="modern-card p-3 h-100">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <div class="fw-bold small"><i class="bi bi-bullseye text-primary me-1"></i> <span id="ana-materi-title">Penguasaan Materi (Analisis Kelas)</span></div>
-                    <span class="badge bg-primary-subtle text-primary" id="ana-filter-badge">Semua Siswa</span>
+              <!-- BARIS BAWAH: TABEL BUTIR SOAL (2 KOLOM KIRI & KANAN) -->
+              <div class="row g-3" id="ana-butir-grid">
+                <div class="col-12 col-xl-6">
+                  <div class="modern-card overflow-hidden">
+                    <div class="table-responsive">
+                      <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                          <tr>
+                            <th style="width:42px;">NO</th>
+                            <th>POTONGAN SOAL</th>
+                            <th class="text-center" style="width:34px;">B</th>
+                            <th class="text-center" style="width:34px;">S</th>
+                            <th class="text-center" style="width:34px;">K</th>
+                            <th class="text-center" style="width:52px;">%</th>
+                            <th class="text-center" style="width:64px;">DETAIL</th>
+                          </tr>
+                        </thead>
+                        <tbody id="ana-tbody-left"></tbody>
+                      </table>
+                    </div>
                   </div>
-                  <div class="table-responsive" style="max-height:285px; overflow-y:auto;">
-                    <table class="table table-sm table-hover align-middle mb-0">
-                      <thead class="table-light">
-                        <tr>
-                          <th>Tag Materi (Elemen/Bab)</th>
-                          <th class="text-center">Jml Soal</th>
-                          <th class="text-center">B / S / K</th>
-                          <th style="min-width:170px;">Penguasaan &amp; Nilai</th>
-                        </tr>
-                      </thead>
-                      <tbody id="ana-tbody-materi"></tbody>
-                    </table>
+                </div>
+                <div class="col-12 col-xl-6">
+                  <div class="modern-card overflow-hidden">
+                    <div class="table-responsive">
+                      <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                          <tr>
+                            <th style="width:42px;">NO</th>
+                            <th>POTONGAN SOAL</th>
+                            <th class="text-center" style="width:34px;">B</th>
+                            <th class="text-center" style="width:34px;">S</th>
+                            <th class="text-center" style="width:34px;">K</th>
+                            <th class="text-center" style="width:52px;">%</th>
+                            <th class="text-center" style="width:64px;">DETAIL</th>
+                          </tr>
+                        </thead>
+                        <tbody id="ana-tbody-right"></tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-
-            <!-- BARIS BAWAH: TABEL BUTIR SOAL (2 KOLOM KIRI & KANAN) -->
-            <div class="row g-3" id="ana-butir-grid">
-              <div class="col-12 col-xl-6">
-                <div class="modern-card overflow-hidden">
-                  <div class="table-responsive">
-                    <table class="table table-sm table-hover align-middle mb-0">
-                      <thead class="table-light">
-                        <tr>
-                          <th style="width:42px;">NO</th>
-                          <th>POTONGAN SOAL</th>
-                          <th class="text-center" style="width:34px;">B</th>
-                          <th class="text-center" style="width:34px;">S</th>
-                          <th class="text-center" style="width:34px;">K</th>
-                          <th class="text-center" style="width:52px;">%</th>
-                          <th class="text-center" style="width:64px;">DETAIL</th>
-                        </tr>
-                      </thead>
-                      <tbody id="ana-tbody-left"></tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-              <div class="col-12 col-xl-6">
-                <div class="modern-card overflow-hidden">
-                  <div class="table-responsive">
-                    <table class="table table-sm table-hover align-middle mb-0">
-                      <thead class="table-light">
-                        <tr>
-                          <th style="width:42px;">NO</th>
-                          <th>POTONGAN SOAL</th>
-                          <th class="text-center" style="width:34px;">B</th>
-                          <th class="text-center" style="width:34px;">S</th>
-                          <th class="text-center" style="width:34px;">K</th>
-                          <th class="text-center" style="width:52px;">%</th>
-                          <th class="text-center" style="width:64px;">DETAIL</th>
-                        </tr>
-                      </thead>
-                      <tbody id="ana-tbody-right"></tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
             </div>
           </section>
 
@@ -1222,7 +3089,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <div class="row g-2 align-items-center">
                 <div class="col-md-5">
                   <div class="input-group input-group-sm">
-                    <input type="text" id="new-kelas-name" class="form-control" placeholder="Nama kelas baru (misal: XII-IPA-1)" />
+                    <input type="text" id="new-kelas-name" class="form-control"
+                      placeholder="Nama kelas baru (misal: XII-IPA-1)" />
                     <button type="button" class="btn btn-primary fw-semibold" onclick="addKelas()">
                       <i class="bi bi-plus-lg"></i> Tambah Kelas
                     </button>
@@ -1255,9 +3123,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
               <div class="col-lg-7">
                 <div class="modern-card overflow-hidden" id="kelas-siswa-panel">
-                  <div class="card-header bg-white py-2 px-3 fw-bold border-bottom d-flex justify-content-between align-items-center">
+                  <div
+                    class="card-header bg-white py-2 px-3 fw-bold border-bottom d-flex justify-content-between align-items-center">
                     <span id="kelas-panel-title">Pilih kelas untuk melihat siswa</span>
-                    <button type="button" id="btn-cetak-kartu-kelas" class="btn btn-sm btn-success fw-semibold d-none" onclick="cetakKartuSiswa(activeViewedKelas)">
+                    <button type="button" id="btn-cetak-kartu-kelas" class="btn btn-sm btn-success fw-semibold d-none"
+                      onclick="cetakKartuSiswa(activeViewedKelas)">
                       <i class="bi bi-printer-fill me-1"></i> Cetak Kartu Siswa
                     </button>
                   </div>
@@ -1273,7 +3143,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                         </tr>
                       </thead>
                       <tbody id="tbody-kelas-siswa">
-                        <tr><td colspan="5" class="text-center text-muted py-4">Klik tombol "Lihat" pada salah satu kelas di sebelah kiri.</td></tr>
+                        <tr>
+                          <td colspan="5" class="text-center text-muted py-4">Klik tombol "Lihat" pada salah satu kelas
+                            di sebelah kiri.</td>
+                        </tr>
                       </tbody>
                     </table>
                   </div>
@@ -1311,7 +3184,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <div class="col-md-6">
                   <div class="input-with-icon">
                     <i class="bi bi-search"></i>
-                    <input type="text" id="search-siswa-guru" class="form-control" placeholder="Cari nama / username / kelas..." oninput="renderSiswaGuruTable()" />
+                    <input type="text" id="search-siswa-guru" class="form-control"
+                      placeholder="Cari nama / username / kelas..." oninput="renderSiswaGuruTable()" />
                   </div>
                 </div>
               </div>
@@ -1321,6 +3195,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
+                      <th style="width:38px;"><input type="checkbox" id="chk-mon-all" class="form-check-input"
+                          onchange="toggleAllMon(this.checked)" title="Centang Semua" /></th>
                       <th style="width:48px;">No</th>
                       <th>Username / NISN</th>
                       <th>Password</th>
@@ -1356,10 +3232,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <!-- KOLOM KIRI: IDENTITAS, TARGET & TOKEN -->
               <div class="col-12 col-lg-6">
                 <div class="p-3 bg-light rounded border h-100">
-                  <div class="small fw-bold text-primary mb-2"><i class="bi bi-card-heading me-1"></i>Identitas, Target &amp; Token</div>
+                  <div class="small fw-bold text-primary mb-2"><i class="bi bi-card-heading me-1"></i>Identitas, Target
+                    &amp; Token</div>
                   <div class="mb-2">
                     <label class="form-label small fw-semibold">Nama Ujian</label>
-                    <input type="text" id="sesi-nama" class="form-control" placeholder="Contoh: TKA Saintek Paket 1" required />
+                    <input type="text" id="sesi-nama" class="form-control" placeholder="Contoh: TKA Saintek Paket 1"
+                      required />
                   </div>
                   <div class="mb-2">
                     <label class="form-label small fw-semibold">Mata Pelajaran</label>
@@ -1383,8 +3261,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     <div class="col-sm-4">
                       <label class="form-label small fw-semibold">Token Ujian</label>
                       <div class="input-group">
-                        <input type="text" id="sesi-token" class="form-control text-uppercase fw-bold" maxlength="10" required />
-                        <button type="button" class="btn btn-outline-secondary" onclick="generateRandomToken()">Acak</button>
+                        <input type="text" id="sesi-token" class="form-control text-uppercase fw-bold" maxlength="10"
+                          required />
+                        <button type="button" class="btn btn-outline-secondary"
+                          onclick="generateRandomToken()">Acak</button>
                       </div>
                     </div>
                     <div class="col-sm-4">
@@ -1408,7 +3288,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <!-- KOLOM KANAN: JADWAL, KEAMANAN & PENGACAKAN -->
               <div class="col-12 col-lg-6">
                 <div class="p-3 bg-light rounded border h-100">
-                  <div class="small fw-bold text-primary mb-2"><i class="bi bi-shield-check me-1"></i>Jadwal, Pengawasan &amp; Pengaturan</div>
+                  <div class="small fw-bold text-primary mb-2"><i class="bi bi-shield-check me-1"></i>Jadwal, Pengawasan
+                    &amp; Pengaturan</div>
                   <div class="row g-2 mb-2">
                     <div class="col-6">
                       <label class="form-label small fw-semibold">Mulai Pukul (Opsional)</label>
@@ -1444,16 +3325,19 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   <div class="row g-2 mb-2">
                     <div class="col-6">
                       <label class="form-label small fw-semibold">Batas Pengerjaan (0 = Bebas)</label>
-                      <input type="number" id="sesi-max-percobaan" class="form-control" value="1" min="0" title="0 = Bisa dikerjakan terus selama aktif, 1 = 1x, 2 = 2x" />
+                      <input type="number" id="sesi-max-percobaan" class="form-control" value="1" min="0"
+                        title="0 = Bisa dikerjakan terus selama aktif, 1 = 1x, 2 = 2x" />
                     </div>
                     <div class="col-6">
                       <label class="form-label small fw-semibold">Maks. Pelanggaran Tab (0 = Bebas)</label>
-                      <input type="number" id="sesi-max-pelanggaran" class="form-control" value="3" min="0" title="Jika mencapai batas ini, nilai otomatis terkirim" />
+                      <input type="number" id="sesi-max-pelanggaran" class="form-control" value="3" min="0"
+                        title="Jika mencapai batas ini, nilai otomatis terkirim" />
                     </div>
                   </div>
                   <div class="mb-2">
                     <label class="form-label small fw-semibold">Password Pembahasan (Opsional)</label>
-                    <input type="text" id="sesi-pass-pembahasan" class="form-control form-control-sm" placeholder="Kosongkan jika siswa boleh langsung buka pembahasan" />
+                    <input type="text" id="sesi-pass-pembahasan" class="form-control form-control-sm"
+                      placeholder="Kosongkan jika siswa boleh langsung buka pembahasan" />
                   </div>
                   <div class="d-flex flex-wrap gap-4 pt-1">
                     <div class="form-check form-switch mb-0">
@@ -1495,11 +3379,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <div class="row g-2 mb-2">
                   <div class="col-4">
                     <label class="form-label small fw-semibold">Nama Depan Soal (Wajib)</label>
-                    <input type="text" id="soal-folder" class="form-control form-control-sm" placeholder="Misal: IPA 1" required oninput="autoCalcFolderNomor()" />
+                    <input type="text" id="soal-folder" class="form-control form-control-sm" placeholder="Misal: IPA 1"
+                      required oninput="autoCalcFolderNomor()" />
                   </div>
                   <div class="col-2">
                     <label class="form-label small fw-semibold">Nomor</label>
-                    <input type="number" id="soal-nomor" class="form-control form-control-sm" min="1" required oninput="updateSoalKodeBadge()" />
+                    <input type="number" id="soal-nomor" class="form-control form-control-sm" min="1" required
+                      oninput="updateSoalKodeBadge()" />
                   </div>
                   <div class="col-4">
                     <label class="form-label small fw-semibold">Tipe Soal</label>
@@ -1514,44 +3400,63 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   </div>
                   <div class="col-2">
                     <label class="form-label small fw-semibold">Bobot</label>
-                    <input type="number" id="soal-bobot" class="form-control form-control-sm" value="1" min="1" step="0.5" required />
+                    <input type="number" id="soal-bobot" class="form-control form-control-sm" value="1" min="1"
+                      step="0.5" required />
                   </div>
                   <div class="col-12 col-md-7">
                     <label class="form-label small fw-semibold">Elemen / Bab (Tag Materi untuk Analisis)</label>
-                    <input type="text" id="soal-elemen" class="form-control form-control-sm" placeholder="Misal: Bilangan Bulat, Kecepatan, Luas Bangun Datar" />
+                    <input type="text" id="soal-elemen" class="form-control form-control-sm"
+                      placeholder="Misal: Bilangan Bulat, Kecepatan, Luas Bangun Datar" />
                   </div>
                   <div class="col-12 col-md-5 d-flex align-items-end">
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="soal-kode-preview">Kode Soal: -</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle"
+                      id="soal-kode-preview">Kode Soal: -</span>
                   </div>
                 </div>
 
                 <!-- GAMBAR SOAL DI ATAS EDITOR WORD (MULTI GAMBAR / TAB) -->
                 <div class="p-2 bg-light rounded border mb-3">
                   <div class="d-flex justify-content-between align-items-center mb-2">
-                    <label class="form-label small fw-semibold mb-0">Gambar Soal (Auto Upload Drive / Paste URL atau &lt;svg&gt;)</label>
-                    <span id="soal-img-upload-status" class="small fw-semibold text-primary d-none"><span class="spinner-border spinner-border-sm me-1"></span>Mengupload...</span>
+                    <label class="form-label small fw-semibold mb-0">Gambar Soal (Auto Upload Drive / Paste URL atau
+                      &lt;svg&gt;)</label>
+                    <span id="soal-img-upload-status" class="small fw-semibold text-primary d-none"><span
+                        class="spinner-border spinner-border-sm me-1"></span>Mengupload...</span>
                   </div>
                   <div class="d-flex flex-wrap align-items-center gap-1 mb-2" id="soal-img-tabs"></div>
                   <div class="input-group input-group-sm mb-2">
-                    <input type="file" id="soal-file-img" class="form-control" accept="image/*" onchange="uploadImageSoal()" />
+                    <input type="file" id="soal-file-img" class="form-control" accept="image/*"
+                      onchange="uploadImageSoal()" />
                   </div>
                   <div class="input-group input-group-sm mb-2">
-                    <input type="text" id="soal-url-gambar" class="form-control bg-white" placeholder="Otomatis terisi saat pilih file, atau paste URL / kode <svg>...</svg>..." oninput="onManualUrlOrSvgInput()" />
-                    <button type="button" id="btn-delete-soal-img" class="btn btn-outline-danger d-none" onclick="deleteImageSoal()" title="Hapus gambar dari Drive & Database">
+                    <input type="text" id="soal-url-gambar" class="form-control bg-white"
+                      placeholder="Otomatis terisi saat pilih file, atau paste URL / kode <svg>...</svg>..."
+                      oninput="onManualUrlOrSvgInput()" />
+                    <button type="button" id="btn-delete-soal-img" class="btn btn-outline-danger d-none"
+                      onclick="deleteImageSoal()" title="Hapus gambar dari Drive & Database">
                       <i class="bi bi-trash"></i> Hapus Gambar
                     </button>
                   </div>
                   <div id="soal-img-controls" class="d-none d-flex flex-wrap align-items-center gap-1 mb-2">
                     <span class="small text-muted me-1">Ukuran:</span>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({width:'25%'})">25%</button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({width:'50%'})">50%</button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({width:'75%'})">75%</button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({width:'100%'})">100%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="setMainImgStyle({width:'25%'})">25%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="setMainImgStyle({width:'50%'})">50%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="setMainImgStyle({width:'75%'})">75%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="setMainImgStyle({width:'100%'})">100%</button>
                     <span class="vr mx-1"></span>
                     <span class="small text-muted me-1">Geser:</span>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({align:'left'})" title="Geser Kiri"><i class="bi bi-align-start"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({align:'center'})" title="Geser Tengah"><i class="bi bi-align-center"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="setMainImgStyle({align:'right'})" title="Geser Kanan"><i class="bi bi-align-end"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="setMainImgStyle({align:'left'})" title="Geser Kiri"><i
+                        class="bi bi-align-start"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="setMainImgStyle({align:'center'})" title="Geser Tengah"><i
+                        class="bi bi-align-center"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="setMainImgStyle({align:'right'})" title="Geser Kanan"><i
+                        class="bi bi-align-end"></i></button>
                   </div>
                   <div id="soal-img-preview-box" class="d-none">
                     <img id="soal-img-preview" src="" class="img-fluid rounded" style="max-height:140px;" />
@@ -1565,47 +3470,84 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   </div>
 
                   <!-- TOOLBAR ALA WORD -->
-                  <div class="d-flex flex-wrap align-items-center gap-1 p-1 bg-light border rounded-top" id="soal-editor-toolbar">
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('undo')" title="Undo"><i class="bi bi-arrow-counterclockwise"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('redo')" title="Redo"><i class="bi bi-arrow-clockwise"></i></button>
+                  <div class="d-flex flex-wrap align-items-center gap-1 p-1 bg-light border rounded-top"
+                    id="soal-editor-toolbar">
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('undo')"
+                      title="Undo"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('redo')"
+                      title="Redo"><i class="bi bi-arrow-clockwise"></i></button>
                     <span class="vr mx-1"></span>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 fw-bold" onclick="execSoalCmd('bold')" title="Tebal">B</button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 fst-italic" onclick="execSoalCmd('italic')" title="Miring">I</button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 text-decoration-underline" onclick="execSoalCmd('underline')" title="Garis Bawah">U</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 fw-bold"
+                      onclick="execSoalCmd('bold')" title="Tebal">B</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 fst-italic"
+                      onclick="execSoalCmd('italic')" title="Miring">I</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 text-decoration-underline"
+                      onclick="execSoalCmd('underline')" title="Garis Bawah">U</button>
                     <span class="vr mx-1"></span>
-                    <input type="color" id="ed-text-color" value="#000000" title="Warna Teks" style="width:24px;height:22px;padding:0;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;" onchange="execSoalCmd('foreColor', this.value)" />
-                    <input type="color" id="ed-bg-color" value="#fef08a" title="Warna Stabilo / Latar" style="width:24px;height:22px;padding:0;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;" onchange="execSoalCmd('hiliteColor', this.value)" />
+                    <input type="color" id="ed-text-color" value="#000000" title="Warna Teks"
+                      style="width:24px;height:22px;padding:0;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;"
+                      onchange="execSoalCmd('foreColor', this.value)" />
+                    <input type="color" id="ed-bg-color" value="#fef08a" title="Warna Stabilo / Latar"
+                      style="width:24px;height:22px;padding:0;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;"
+                      onchange="execSoalCmd('hiliteColor', this.value)" />
                     <span class="vr mx-1"></span>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('justifyLeft')" title="Rata Kiri"><i class="bi bi-text-left"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('justifyCenter')" title="Rata Tengah"><i class="bi bi-text-center"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('justifyRight')" title="Rata Kanan"><i class="bi bi-text-right"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('justifyFull')" title="Rata Kiri-Kanan"><i class="bi bi-justify"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1"
+                      onclick="execSoalCmd('justifyLeft')" title="Rata Kiri"><i class="bi bi-text-left"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1"
+                      onclick="execSoalCmd('justifyCenter')" title="Rata Tengah"><i
+                        class="bi bi-text-center"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1"
+                      onclick="execSoalCmd('justifyRight')" title="Rata Kanan"><i class="bi bi-text-right"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1"
+                      onclick="execSoalCmd('justifyFull')" title="Rata Kiri-Kanan"><i
+                        class="bi bi-justify"></i></button>
                     <span class="vr mx-1"></span>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('insertUnorderedList')" title="Daftar Bullet"><i class="bi bi-list-ul"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1" onclick="execSoalCmd('insertOrderedList')" title="Daftar Nomor"><i class="bi bi-list-ol"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-2 small" onclick="insertTableInEditor()" title="Tambah Tabel"><i class="bi bi-table"></i> Tabel</button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-2 small fw-semibold" onclick="insertRumusInEditor()" title="Sisipkan Rumus Matematika (LaTeX)">∑ Rumus</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1"
+                      onclick="execSoalCmd('insertUnorderedList')" title="Daftar Bullet"><i
+                        class="bi bi-list-ul"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1"
+                      onclick="execSoalCmd('insertOrderedList')" title="Daftar Nomor"><i
+                        class="bi bi-list-ol"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-2 small"
+                      onclick="insertTableInEditor()" title="Tambah Tabel"><i class="bi bi-table"></i> Tabel</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-2 small fw-semibold"
+                      onclick="insertRumusInEditor()" title="Sisipkan Rumus Matematika (LaTeX)">∑ Rumus</button>
                     <span class="vr mx-1"></span>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="alignEditorImg('left')" title="Geser Gambar Kiri"><i class="bi bi-align-start"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="alignEditorImg('center')" title="Geser Gambar Tengah"><i class="bi bi-align-center"></i></button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="alignEditorImg('right')" title="Geser Gambar Kanan"><i class="bi bi-align-end"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="alignEditorImg('left')" title="Geser Gambar Kiri"><i
+                        class="bi bi-align-start"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="alignEditorImg('center')" title="Geser Gambar Tengah"><i
+                        class="bi bi-align-center"></i></button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="alignEditorImg('right')" title="Geser Gambar Kanan"><i
+                        class="bi bi-align-end"></i></button>
                     <span class="vr mx-1"></span>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="resizeEditorImg('25%')" title="Ukuran Gambar 25%">25%</button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="resizeEditorImg('50%')" title="Ukuran Gambar 50%">50%</button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="resizeEditorImg('75%')" title="Ukuran Gambar 75%">75%</button>
-                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small" onclick="resizeEditorImg('100%')" title="Ukuran Gambar 100%">100%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="resizeEditorImg('25%')" title="Ukuran Gambar 25%">25%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="resizeEditorImg('50%')" title="Ukuran Gambar 50%">50%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="resizeEditorImg('75%')" title="Ukuran Gambar 75%">75%</button>
+                    <button type="button" class="btn btn-xs btn-light border py-0 px-1 small"
+                      onclick="resizeEditorImg('100%')" title="Ukuran Gambar 100%">100%</button>
                   </div>
 
                   <!-- EDITOR CONTENTEDITABLE -->
-                  <div id="soal-editor" contenteditable="true" class="form-control rounded-0 rounded-bottom" style="min-height: 140px; max-height: 220px; overflow-y: auto; font-size: 13.5px;" oninput="syncSoalEditor()"></div>
+                  <div id="soal-editor" contenteditable="true" class="form-control rounded-0 rounded-bottom"
+                    style="min-height: 140px; max-height: 220px; overflow-y: auto; font-size: 13.5px;"
+                    oninput="syncSoalEditor()"></div>
                   <textarea id="soal-pertanyaan" class="d-none"></textarea>
                 </div>
 
-                <div id="soal-builder-area" class="mb-3" oninput="updateSoalPreview()" onchange="updateSoalPreview()"></div>
+                <div id="soal-builder-area" class="mb-3" oninput="updateSoalPreview()" onchange="updateSoalPreview()">
+                </div>
 
                 <div class="border-top pt-2">
-                  <label class="form-label small fw-semibold">Pembahasan Soal (Ditampilkan ke siswa setelah ujian selesai)</label>
-                  <textarea id="soal-pembahasan" class="form-control form-control-sm" rows="3" placeholder="Tuliskan pembahasan / penjelasan kunci jawaban..."></textarea>
+                  <label class="form-label small fw-semibold">Pembahasan Soal (Ditampilkan ke siswa setelah ujian
+                    selesai)</label>
+                  <textarea id="soal-pembahasan" class="form-control form-control-sm" rows="3"
+                    placeholder="Tuliskan pembahasan / penjelasan kunci jawaban..."></textarea>
                 </div>
               </div>
 
@@ -1613,20 +3555,24 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <div class="col-12 col-lg-5">
                 <div id="soal-live-preview-wrap" class="p-3 border rounded bg-light" style="position: sticky; top: 0;">
                   <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                    <div class="small fw-bold text-primary"><i class="bi bi-eye-fill me-1"></i>Preview Otomatis Tampilan Soal</div>
+                    <div class="small fw-bold text-primary"><i class="bi bi-eye-fill me-1"></i>Preview Otomatis Tampilan
+                      Soal</div>
                     <span class="badge bg-primary-subtle text-primary" id="preview-tipe-badge">PG</span>
                   </div>
-                  <div id="soal-live-preview" class="bg-white p-3 rounded border small" style="min-height: 220px;"></div>
+                  <div id="soal-live-preview" class="bg-white p-3 rounded border small" style="min-height: 220px;">
+                  </div>
                 </div>
               </div>
             </div>
           </div>
           <div class="modal-footer justify-content-between py-2">
             <div class="d-flex gap-2" id="soal-nav-group">
-              <button type="button" id="btn-modal-prev-soal" class="btn btn-sm btn-outline-secondary fw-semibold" onclick="navigateModalSoal(-1)">
+              <button type="button" id="btn-modal-prev-soal" class="btn btn-sm btn-outline-secondary fw-semibold"
+                onclick="navigateModalSoal(-1)">
                 <i class="bi bi-chevron-left"></i> Prev Soal
               </button>
-              <button type="button" id="btn-modal-next-soal" class="btn btn-sm btn-outline-secondary fw-semibold" onclick="navigateModalSoal(1)">
+              <button type="button" id="btn-modal-next-soal" class="btn btn-sm btn-outline-secondary fw-semibold"
+                onclick="navigateModalSoal(1)">
                 Next Soal <i class="bi bi-chevron-right"></i>
               </button>
             </div>
@@ -1645,31 +3591,37 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Import Soal (JSON / Excel)</h5>
+          <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Import Soal (JSON /
+            Excel)</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="d-flex flex-wrap gap-2 mb-3">
-            <button type="button" class="btn btn-sm btn-outline-success fw-semibold" onclick="downloadTemplateSoalExcel()">
+            <button type="button" class="btn btn-sm btn-outline-success fw-semibold"
+              onclick="downloadTemplateSoalExcel()">
               <i class="bi bi-file-earmark-spreadsheet me-1"></i>Unduh Template Excel (.xlsx)
             </button>
-            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" onclick="downloadTemplateSoalJSON()">
+            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold"
+              onclick="downloadTemplateSoalJSON()">
               <i class="bi bi-filetype-json me-1"></i>Unduh Template JSON (.json)
             </button>
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold">Upload File JSON / Excel (.xlsx / .xls)</label>
-            <input type="file" id="import-soal-file" class="form-control form-control-sm" accept=".json,.xlsx,.xls" onchange="handleImportFile(this)" />
+            <input type="file" id="import-soal-file" class="form-control form-control-sm" accept=".json,.xlsx,.xls"
+              onchange="handleImportFile(this)" />
           </div>
           <div class="alert alert-info small">
             Atau copy-paste baris langsung dari Excel dengan urutan kolom:<br />
             <code>Nomor | Tipe (PG/PGK/ISIAN/URAIAN) | Pertanyaan | Opsi A | Opsi B | Opsi C | Opsi D | Opsi E | Kunci | Bobot | Pembahasan | Elemen/Bab | Folder</code>
           </div>
-          <textarea id="import-soal-text" class="form-control font-monospace small" rows="8" placeholder="Paste data dari Excel di sini, atau pilih file .xlsx / .json di atas..."></textarea>
+          <textarea id="import-soal-text" class="form-control font-monospace small" rows="8"
+            placeholder="Paste data dari Excel di sini, atau pilih file .xlsx / .json di atas..."></textarea>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-          <button type="button" id="btn-import-soal" class="btn btn-success fw-bold" onclick="processImportSoal()">Import ke Bank Soal</button>
+          <button type="button" id="btn-import-soal" class="btn btn-success fw-bold"
+            onclick="processImportSoal()">Import ke Bank Soal</button>
         </div>
       </div>
     </div>
@@ -1705,10 +3657,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <div class="row g-2 mb-3">
             <div class="col-md-6">
               <label class="form-label small fw-semibold">Nama Depan / Folder Soal (Wajib)</label>
-              <input type="text" id="ai-folder" class="form-control" placeholder="Misal: IPA 1 (otomatis lanjut nomor)" required oninput="updateAIFolderInfo()" />
+              <input type="text" id="ai-folder" class="form-control" placeholder="Misal: IPA 1 (otomatis lanjut nomor)"
+                required oninput="updateAIFolderInfo()" />
             </div>
             <div class="col-md-6 d-flex align-items-end">
-              <div class="small text-primary fw-semibold pb-2" id="ai-folder-info">Isi nama depan untuk melihat nomor lanjutan otomatis.</div>
+              <div class="small text-primary fw-semibold pb-2" id="ai-folder-info">Isi nama depan untuk melihat nomor
+                lanjutan otomatis.</div>
             </div>
           </div>
           <div class="row g-2 mb-3">
@@ -1738,7 +3692,9 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold">Materi / Referensi Soal (Opsional)</label>
-            <textarea id="ai-instruksi" class="form-control" rows="2" style="overflow:hidden; resize:vertical;" placeholder="Tempel atau tulis materi pelajaran di sini (kotak otomatis membesar jika teks panjang)..." oninput="this.style.height='auto';this.style.height=(this.scrollHeight)+'px';"></textarea>
+            <textarea id="ai-instruksi" class="form-control" rows="2" style="overflow:hidden; resize:vertical;"
+              placeholder="Tempel atau tulis materi pelajaran di sini (kotak otomatis membesar jika teks panjang)..."
+              oninput="this.style.height='auto';this.style.height=(this.scrollHeight)+'px';"></textarea>
           </div>
           <button type="button" id="btn-gen-ai" class="btn btn-primary w-100 fw-bold mb-3" onclick="runGenerateAI()">
             <i class="bi bi-magic me-1"></i> Generate Soal Sekarang
@@ -1801,17 +3757,21 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header py-2">
-          <h6 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Tabel Excel Data Siswa</h6>
+          <h6 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Tabel Excel Data
+            Siswa</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div class="small text-muted">
-              <strong>Nomor</strong> otomatis tetap (1, 2, 3...). Klik sel lalu ketik atau <strong>Paste dari Excel (Ctrl+V)</strong> per kolom atau sekaligus (<code>Nama | Username | Password | Kelas</code>).
+              <strong>Nomor</strong> otomatis tetap (1, 2, 3...). Klik sel lalu ketik atau <strong>Paste dari Excel
+                (Ctrl+V)</strong> per kolom atau sekaligus (<code>Nama | Username | Password | Kelas</code>).
             </div>
             <div class="d-flex gap-2">
-              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addExcelSiswaRow(5)">+ 5 Baris</button>
-              <button type="button" class="btn btn-sm btn-outline-danger" onclick="resetExcelSiswaGrid()">Bersihkan</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addExcelSiswaRow(5)">+ 5
+                Baris</button>
+              <button type="button" class="btn btn-sm btn-outline-danger"
+                onclick="resetExcelSiswaGrid()">Bersihkan</button>
             </div>
           </div>
 
@@ -1834,7 +3794,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         <div class="modal-footer py-2">
           <span class="small text-muted me-auto" id="excel-siswa-count">0 siswa siap diimport</span>
           <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Tutup</button>
-          <button type="button" id="btn-import-sg" class="btn btn-sm btn-success fw-bold px-3" onclick="processImportSiswaGuru()">Import Data Siswa</button>
+          <button type="button" id="btn-import-sg" class="btn btn-sm btn-success fw-bold px-3"
+            onclick="processImportSiswaGuru()">Import Data Siswa</button>
         </div>
       </div>
     </div>
@@ -1845,20 +3806,24 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header py-2">
-          <h6 class="modal-title fw-bold"><i class="bi bi-images me-2 text-primary"></i>Galeri Foto: <span id="galeri-siswa-title"></span></h6>
+          <h6 class="modal-title fw-bold"><i class="bi bi-images me-2 text-primary"></i>Galeri Foto: <span
+              id="galeri-siswa-title"></span></h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
             <label class="form-check-label small fw-semibold d-flex align-items-center gap-2">
-              <input type="checkbox" class="form-check-input m-0" id="chk-cap-all" onchange="toggleAllCaptureModal(this.checked)" />
+              <input type="checkbox" class="form-check-input m-0" id="chk-cap-all"
+                onchange="toggleAllCaptureModal(this.checked)" />
               Pilih Semua Foto
             </label>
             <div class="d-flex gap-2">
-              <button type="button" id="btn-del-cap-selected" class="btn btn-sm btn-warning fw-semibold d-none" onclick="deleteSelectedCaptures()">
+              <button type="button" id="btn-del-cap-selected" class="btn btn-sm btn-warning fw-semibold d-none"
+                onclick="deleteSelectedCaptures()">
                 <i class="bi bi-trash"></i> Hapus Terpilih (<span id="cnt-cap-selected">0</span>)
               </button>
-              <button type="button" id="btn-del-cap-all" class="btn btn-sm btn-danger fw-semibold" onclick="deleteAllCapturesForUser()">
+              <button type="button" id="btn-del-cap-all" class="btn btn-sm btn-danger fw-semibold"
+                onclick="deleteAllCapturesForUser()">
                 <i class="bi bi-trash-fill"></i> Hapus Semua
               </button>
             </div>
@@ -2260,11 +4225,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     function renderSesiTable() {
       const tbody = document.getElementById("tbody-sesi");
       if (!sesiList.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada sesi ujian.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">Belum ada sesi ujian.</td></tr>`;
         return;
       }
-      tbody.innerHTML = sesiList.map(s => `
+      const reversed = [...sesiList].reverse();
+      tbody.innerHTML = reversed.map((s, idx) => `
         <tr>
+          <td class="text-muted fw-semibold">${reversed.length - idx}</td>
           <td>
             <div class="fw-bold">${escapeHtml(s.Nama_Ujian)}</div>
             <div class="small text-muted">${escapeHtml(s.Mapel)} • Kelas: <span class="badge bg-primary-subtle text-primary">${escapeHtml(s.Target_Kelas || "SEMUA")}</span>${s.Folder_Soal ? ` • Folder: <span class="badge bg-warning-subtle text-warning-emphasis">${escapeHtml(s.Folder_Soal)}</span>` : ""}</div>
@@ -2305,7 +4272,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               `${selesai} / ${sedang} / ${belum}` +
               `<div class="stat-sub">Selesai / Online / Belum</div>`;
           }
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
 
@@ -2953,7 +4920,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       sessionUploadedImages.clear();
       urls.forEach(url => {
         if (!url || url.toLowerCase().startsWith("<svg")) return;
-        callAPI("deleteGambarSoal", { url, id_soal: "" }, { silent: true }).catch(() => {});
+        callAPI("deleteGambarSoal", { url, id_soal: "" }, { silent: true }).catch(() => { });
       });
     }
 
@@ -3179,7 +5146,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         if (!confirm("Hapus gambar pada tab ini dari Drive?")) return;
         const url = item.url.trim();
         sessionUploadedImages.delete(url);
-        callAPI("deleteGambarSoal", { url, id_soal: document.getElementById("soal-id").value || "" }, { silent: true }).catch(() => {});
+        callAPI("deleteGambarSoal", { url, id_soal: document.getElementById("soal-id").value || "" }, { silent: true }).catch(() => { });
       }
       soalImageList.splice(idx, 1);
       if (activeImgTabIdx >= soalImageList.length) activeImgTabIdx = soalImageList.length - 1;
@@ -3272,8 +5239,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             const isKey = r.querySelector(".pg-kunci")?.checked;
             const imgPreview = imgVal
               ? (imgVal.toLowerCase().startsWith("<svg")
-                  ? `<div class="mt-1" style="max-width:150px;">${imgVal}</div>`
-                  : `<div class="mt-1"><img src="${escapeHtml(imgVal)}" class="img-fluid rounded border" style="max-height:90px;" /></div>`)
+                ? `<div class="mt-1" style="max-width:150px;">${imgVal}</div>`
+                : `<div class="mt-1"><img src="${escapeHtml(imgVal)}" class="img-fluid rounded border" style="max-height:90px;" /></div>`)
               : "";
             return `<div class="p-2 rounded border ${isKey ? "border-success bg-success-subtle" : "bg-light"}">
               <strong class="me-2">${escapeHtml(key)}.</strong>${escapeHtml(txt || (imgVal ? "" : "(Kosong)"))}
@@ -3304,14 +5271,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         const kunciSet = new Set(Array.isArray(existingKunci) ? existingKunci : (existingKunci ? [existingKunci] : []));
         area.innerHTML = `<label class="form-label small fw-bold">Opsi Jawaban & Kunci (${tipe === "PG" ? "Pilih 1 Benar" : "Centang Semua Benar"}):</label>
           <div id="pg-rows">${opts.map((o, idx) => {
-            const imgVal = o.image || "";
-            const hasImg = Boolean(imgVal.trim());
-            const prevHtml = hasImg
-              ? (imgVal.trim().toLowerCase().startsWith("<svg")
-                  ? `<div class="mt-1" style="max-width:120px;">${imgVal}</div>`
-                  : `<img src="${escapeHtml(imgVal)}" class="img-fluid rounded border mt-1" style="max-height:70px;" />`)
-              : "";
-            return `
+          const imgVal = o.image || "";
+          const hasImg = Boolean(imgVal.trim());
+          const prevHtml = hasImg
+            ? (imgVal.trim().toLowerCase().startsWith("<svg")
+              ? `<div class="mt-1" style="max-width:120px;">${imgVal}</div>`
+              : `<img src="${escapeHtml(imgVal)}" class="img-fluid rounded border mt-1" style="max-height:70px;" />`)
+            : "";
+          return `
             <div class="p-2 mb-2 border rounded bg-white pg-row" data-idx="${idx}">
               <div class="input-group input-group-sm mb-1">
                 <span class="input-group-text fw-bold pg-key" style="width:40px;">${escapeHtml(o.key)}</span>
@@ -3331,7 +5298,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               </div>
               <div class="pg-img-preview">${prevHtml}</div>
             </div>`;
-          }).join("")}</div>`;
+        }).join("")}</div>`;
       } else if (tipe === "BS") {
         const rows = Array.isArray(existingOpsi) && existingOpsi.length ? existingOpsi : [{ id: "0", text: "" }, { id: "1", text: "" }];
         const kunciObj = existingKunci && typeof existingKunci === "object" ? existingKunci : {};
@@ -3418,8 +5385,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (prev) {
         prev.innerHTML = hasImg
           ? (val.toLowerCase().startsWith("<svg")
-              ? `<div class="mt-1" style="max-width:120px;">${val}</div>`
-              : `<img src="${escapeHtml(val)}" class="img-fluid rounded border mt-1" style="max-height:70px;" />`)
+            ? `<div class="mt-1" style="max-width:120px;">${val}</div>`
+            : `<img src="${escapeHtml(val)}" class="img-fluid rounded border mt-1" style="max-height:70px;" />`)
           : "";
       }
     }
@@ -3471,7 +5438,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       updateSoalPreview();
       if (url.toLowerCase().startsWith("<svg")) return;
       sessionUploadedImages.delete(url);
-      callAPI("deleteGambarSoal", { url, id_soal: "" }, { silent: true }).catch(() => {});
+      callAPI("deleteGambarSoal", { url, id_soal: "" }, { silent: true }).catch(() => { });
     }
 
     async function uploadImageSoal() {
@@ -3654,13 +5621,36 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     function renderMonitoringTable() {
       const tbody = document.getElementById("tbody-monitoring");
       const list = monitoringData.peserta || [];
-      if (!list.length) { tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada siswa yang mengerjakan sesi ini.</td></tr>`; return; }
+      const chkAll = document.getElementById("chk-mon-all");
+      if (chkAll) chkAll.checked = false;
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted py-4">Belum ada siswa yang mengerjakan sesi ini.</td></tr>`;
+        updateMonBulkDeleteBtn();
+        return;
+      }
+
+      const formatJamMenit = (sec) => {
+        const total = Math.max(0, Math.round(Number(sec || 0)));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h > 0) return `${h} jam ${m} mnt`;
+        if (m > 0) return `${m} mnt`;
+        return `${s} dtk`;
+      };
 
       tbody.innerHTML = list.map((p, idx) => {
         const cCount = getPhotosForAttempt(p).length;
-        const waktuInfo = p.waktu_mulai ? new Date(p.waktu_mulai).toLocaleString("id-ID", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+        const mulaiStr = p.waktu_mulai ? new Date(p.waktu_mulai).toLocaleString("id-ID", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+        const selesaiStr = p.waktu_selesai ? new Date(p.waktu_selesai).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
+        const waktuInfo = mulaiStr ? (selesaiStr ? `${mulaiStr} - ${selesaiStr}` : mulaiStr) : "";
+        const startMs = p.waktu_mulai ? new Date(p.waktu_mulai).getTime() : NaN;
+        const endMs = p.waktu_selesai ? new Date(p.waktu_selesai).getTime() : (p.status === "Mengerjakan" ? Date.now() : NaN);
+        const durasiSec = (!isNaN(startMs) && !isNaN(endMs) && endMs >= startMs) ? Math.round((endMs - startMs) / 1000) : null;
+        const durasiLabel = durasiSec !== null ? formatJamMenit(durasiSec) : "-";
         return `
         <tr>
+          <td><input type="checkbox" class="form-check-input chk-mon-item" value="${escapeHtml(p.id_log)}" onchange="updateMonBulkDeleteBtn()" /></td>
           <td class="text-muted fw-semibold">${idx + 1}</td>
           <td class="fw-semibold">${escapeHtml(p.username)}</td>
           <td>
@@ -3670,6 +5660,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <td><span class="status-pill ${p.status === "Selesai" ? "is-online" : "is-warning"}"><span class="dot"></span>${escapeHtml(p.status)}</span></td>
           <td><span class="badge ${(p.jawaban.tab_switches || 0) > 0 ? "bg-danger" : "bg-light text-dark border"}">${p.jawaban.tab_switches || 0}x</span></td>
           <td class="font-monospace">${formatTimeHMS(p.sisa_waktu)}</td>
+          <td class="small fw-semibold text-nowrap">${durasiLabel}</td>
           <td class="fw-bold fs-6">${p.nilai}</td>
           <td class="text-end text-nowrap">
             <button class="btn btn-sm btn-outline-info me-1" onclick="openGaleriSiswa('${escapeHtml(p.id_log)}')" title="Lihat Galeri Foto Capture Sesi Ini">
@@ -3679,6 +5670,42 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           </td>
         </tr>`;
       }).join("");
+      updateMonBulkDeleteBtn();
+    }
+
+    function toggleAllMon(checked) {
+      document.querySelectorAll(".chk-mon-item").forEach(cb => { cb.checked = checked; });
+      updateMonBulkDeleteBtn();
+    }
+
+    function updateMonBulkDeleteBtn() {
+      const all = document.querySelectorAll(".chk-mon-item");
+      const checked = document.querySelectorAll(".chk-mon-item:checked");
+      const btn = document.getElementById("btn-delete-selected-mon");
+      const cnt = document.getElementById("cnt-selected-mon");
+      const chkAll = document.getElementById("chk-mon-all");
+      if (cnt) cnt.textContent = checked.length;
+      if (btn) btn.classList.toggle("d-none", checked.length === 0);
+      if (chkAll) chkAll.checked = all.length > 0 && checked.length === all.length;
+    }
+
+    async function deleteSelectedMonitoring() {
+      const ids = Array.from(document.querySelectorAll(".chk-mon-item:checked")).map(cb => cb.value);
+      if (!ids.length) return;
+      if (!confirm(`Hapus ${ids.length} hasil ujian siswa yang dipilih?`)) return;
+      const prev = [...(monitoringData.peserta || [])];
+      const idSet = new Set(ids.map(String));
+      monitoringData.peserta = prev.filter(p => !idSet.has(String(p.id_log)));
+      renderMonitoringTable();
+      showToast(`${ids.length} hasil ujian dihapus. Menyinkronkan di latar belakang...`, "info");
+      callAPI("deleteJawabanBatch", { id_logs: ids }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+        document.getElementById("stat-total-peserta").textContent = (monitoringData.peserta || []).length;
+      }).catch(err => {
+        monitoringData.peserta = prev;
+        renderMonitoringTable();
+        showToast("Gagal menghapus hasil ujian: " + err.message, "danger");
+      });
     }
 
     function formatJawabanDetailSiswa(s, rawVal, isKunci) {
@@ -3942,6 +5969,14 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     function loadAktivitasTab() { fetchActivityLogsGlobal(); }
 
+    let aktPage = 1;
+    const AKT_PAGE_SIZE = 50;
+
+    function changeAktPage(delta) {
+      aktPage += delta;
+      renderGlobalActivityLogs(false);
+    }
+
     async function fetchActivityLogsGlobal() {
       try {
         const res = await callAPI("getActivityLogs", {});
@@ -3952,7 +5987,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         if (infoEl) {
           infoEl.textContent = days > 0 ? `Otomatis dihapus setelah ${days} hari.` : `Hapus otomatis nonaktif.`;
         }
-        renderGlobalActivityLogs();
+        renderGlobalActivityLogs(true);
       } catch (err) { showToast("Gagal memuat aktivitas siswa: " + err.message, "danger"); }
     }
 
@@ -3960,7 +5995,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       return `${l.Timestamp}||${l.Username}||${l.Aksi}`;
     }
 
-    function renderGlobalActivityLogs() {
+    function renderGlobalActivityLogs(resetPage = true) {
+      if (resetPage) aktPage = 1;
       const tbody = document.getElementById("tbody-global-aktivitas");
       const jenis = document.getElementById("akt-filter-jenis").value;
       const q = (document.getElementById("akt-search").value || "").trim().toLowerCase();
@@ -3982,14 +6018,32 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("btn-del-akt-all").classList.toggle("d-none", globalActivityLogs.length === 0);
       updateGlobalLogDeleteBtn();
 
+      const pagEl = document.getElementById("akt-pagination");
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada data aktivitas Login, Submit, atau Pelanggaran.</td></tr>`;
+        if (pagEl) pagEl.classList.add("d-none");
         return;
       }
 
       const total = filtered.length;
-      tbody.innerHTML = filtered.map((l, idx) => {
-        const noFromBottom = total - idx;
+      const totalPages = Math.max(1, Math.ceil(total / AKT_PAGE_SIZE));
+      if (aktPage < 1) aktPage = 1;
+      if (aktPage > totalPages) aktPage = totalPages;
+      const startIdx = (aktPage - 1) * AKT_PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + AKT_PAGE_SIZE);
+
+      if (pagEl) {
+        pagEl.classList.toggle("d-none", total <= AKT_PAGE_SIZE);
+        const info = document.getElementById("akt-page-info");
+        if (info) info.textContent = `Menampilkan ${startIdx + 1}-${startIdx + pageItems.length} dari ${total} aktivitas • Hal ${aktPage} / ${totalPages}`;
+        const prevBtn = document.getElementById("btn-akt-prev");
+        const nextBtn = document.getElementById("btn-akt-next");
+        if (prevBtn) prevBtn.disabled = aktPage <= 1;
+        if (nextBtn) nextBtn.disabled = aktPage >= totalPages;
+      }
+
+      tbody.innerHTML = pageItems.map((l, idx) => {
+        const noFromBottom = total - (startIdx + idx);
         const aksi = String(l.Aksi || "").toUpperCase();
         let badgeCls = "bg-primary";
         let labelAksi = l.Aksi;
@@ -4206,15 +6260,15 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const listSudahEl = document.getElementById("ana-list-sudah");
       listSudahEl.innerHTML = pesertaWithAttempt.length
         ? pesertaWithAttempt.map((p, idx) => {
-            const isSel = String(activeAnalisisLogId) === String(p.id_log);
-            return `
+          const isSel = String(activeAnalisisLogId) === String(p.id_log);
+          return `
               <button type="button" onclick="selectAnalisisStudent('${escapeHtml(p.id_log)}')"
                 class="w-100 text-start btn btn-sm mb-1 d-flex justify-content-between align-items-center ${isSel ? "btn-warning-subtle border-warning fw-bold" : "btn-white border bg-white"}"
                 style="${isSel ? "background:#fff7ed;border:1.5px solid #fb923c;" : ""}">
                 <span class="text-truncate small me-1">${idx + 1}. ${escapeHtml(p.nama_siswa)} ${p.attempt_no > 1 ? `<span class="text-warning-emphasis">(Ke-${p.attempt_no})</span>` : ""}</span>
                 <span class="badge bg-light text-primary border font-monospace">(${p.nilai})</span>
               </button>`;
-          }).join("")
+        }).join("")
         : `<div class="text-center text-muted small py-3">Belum ada yang mengerjakan.</div>`;
 
       const listBelumEl = document.getElementById("ana-list-belum");
@@ -4271,10 +6325,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const tbodyMat = document.getElementById("ana-tbody-materi");
       tbodyMat.innerHTML = materiList.length
         ? materiList.map(m => {
-            const pct = m.totalEval ? Math.round((m.ratioSum / m.totalEval) * 100) : 0;
-            const barColor = pct >= 70 ? "#10b981" : (pct >= 50 ? "#f59e0b" : "#ef4444");
-            const txtClass = pct >= 70 ? "text-success" : "text-danger";
-            return `
+          const pct = m.totalEval ? Math.round((m.ratioSum / m.totalEval) * 100) : 0;
+          const barColor = pct >= 70 ? "#10b981" : (pct >= 50 ? "#f59e0b" : "#ef4444");
+          const txtClass = pct >= 70 ? "text-success" : "text-danger";
+          return `
               <tr>
                 <td class="fw-semibold small">${escapeHtml(m.tag)}</td>
                 <td class="text-center small">${m.soalCount}</td>
@@ -4293,7 +6347,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   </div>
                 </td>
               </tr>`;
-          }).join("")
+        }).join("")
         : `<tr><td colspan="4" class="text-center text-muted py-4">Belum ada soal atau data pengerjaan.</td></tr>`;
 
       // Render tabel Butir Soal 2 kolom (Kiri & Kanan)
@@ -5261,4 +7315,5 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
   </script>
 </body>
+
 </html>

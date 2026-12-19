@@ -1302,12 +1302,10 @@
 
       btn.disabled = true; btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Memverifikasi...`;
       try {
-        const savedSessionToken = localStorage.getItem(`CBT_SESS_TOKEN_${username}`) || "";
-        const res = await callAPI("loginSiswa", { username, password, session_token: savedSessionToken });
+        const res = await callAPI("loginSiswa", { username, password });
         if (res.status !== "ok") throw new Error(res.message || "Login gagal.");
         studentAuth = res.data;
         sessionStorage.setItem("CBT_SISWA_AUTH", JSON.stringify(studentAuth));
-        localStorage.setItem(`CBT_SESS_TOKEN_${studentAuth.user.username}`, studentAuth.user.session_token);
         if (studentAuth.config) applyLoginBranding(studentAuth.config);
         showDashboard();
       } catch (err) {
@@ -1562,6 +1560,7 @@
       }
       const btn = document.getElementById("btn-mulai-konfirmasi");
       btn.disabled = true; btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Memuat...`;
+      enterFullscreenSafe();
       try {
         const needCam = !previewSesi || (previewSesi.akses_foto !== false && Number(previewSesi.interval_capture ?? 60) > 0);
         if (needCam) await initWebcam();
@@ -2281,7 +2280,12 @@
       document.getElementById("fin-answered").textContent = answered;
       document.getElementById("fin-ragu").textContent = ragu;
       document.getElementById("fin-empty").textContent = empty;
-      new bootstrap.Modal(document.getElementById("modalFinish")).show();
+      const btn = document.getElementById("btn-confirm-submit");
+      if (btn && !isSubmitting) {
+        btn.disabled = false;
+        btn.textContent = "SELESAI TES";
+      }
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("modalFinish")).show();
     }
 
     async function submitExam() {
@@ -2323,6 +2327,8 @@
 
           document.getElementById("exam-screen").classList.add("d-none");
           document.getElementById("finish-screen").classList.remove("d-none");
+          isSubmitting = false;
+          if (btn) { btn.disabled = false; btn.textContent = "SELESAI TES"; }
         } else throw new Error(res.message || "Gagal mengumpulkan ujian.");
       } catch (err) {
         isSubmitting = false;
@@ -2509,6 +2515,15 @@
       document.documentElement.style.setProperty("--soal-font-size", px + "px");
       document.querySelectorAll(".font-btn").forEach(b => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
+    }
+    function enterFullscreenSafe() {
+      try {
+        if (document.fullscreenElement || document.webkitFullscreenElement) return;
+        const el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        else if (el.msRequestFullscreen) el.msRequestFullscreen();
+      } catch (e) { /* ignore */ }
     }
     function toggleFullscreen() {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
