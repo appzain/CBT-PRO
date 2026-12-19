@@ -775,6 +775,11 @@
             <div class="fs-6 text-dark"><span id="konf-durasi">90</span> Menit</div>
           </div>
 
+          <div id="konf-token-wrap" class="border-bottom pb-3 mb-3 d-none">
+            <label class="small fw-bold text-dark mb-1" style="font-size:12px;" for="konf-token-input">Token Ujian (Wajib Diisi)</label>
+            <input type="text" id="konf-token-input" class="form-control text-uppercase fw-bold" placeholder="Masukkan token dari pengawas..." maxlength="12" />
+          </div>
+
           <div class="rounded-3 p-3 mb-4" style="background:#fef2f2; border:1px solid #fecaca;">
             <div class="fw-bold text-danger small mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Info Peringatan:</div>
             <ul class="small text-dark ps-3 mb-2">
@@ -1243,6 +1248,15 @@
       if (avEl) avEl.textContent = dashInitials(namaSiswa);
       renderActiveSessions();
       renderHistory();
+      if (studentAuth && studentAuth.user) {
+        callAPI("refreshStudentSessions", { username: studentAuth.user.username }, { silent: true, retries: 1 }).then(r => {
+          if (r.status === "ok" && Array.isArray(r.active_sessions)) {
+            studentAuth.active_sessions = r.active_sessions;
+            sessionStorage.setItem("CBT_SISWA_AUTH", JSON.stringify(studentAuth));
+            renderActiveSessions();
+          }
+        }).catch(() => {});
+      }
     }
 
     function renderActiveSessions() {
@@ -1370,20 +1384,30 @@
           ? `Kamera (Webcam) <strong>AKTIF</strong> selama ujian berlangsung.`
           : `Kamera (Webcam) <strong>TIDAK AKTIF</strong> pada sesi ujian ini.`;
       }
+      const tokWrap = document.getElementById("konf-token-wrap");
+      const tokInp = document.getElementById("konf-token-input");
+      if (tokWrap && tokInp) {
+        tokInp.value = "";
+        tokWrap.classList.toggle("d-none", !sesi.wajib_token);
+      }
       new bootstrap.Modal(document.getElementById("modalKonfirmasiUjian")).show();
     }
 
     async function confirmStartExamNow() {
+      const previewSesi = (studentAuth.active_sessions || []).find(s => s.id_sesi === pendingSessionId);
+      const tokenVal = (document.getElementById("konf-token-input")?.value || "").trim().toUpperCase();
+      if (previewSesi && previewSesi.wajib_token && !tokenVal) {
+        return showToast("Token ujian wajib diisi terlebih dahulu!", "warning");
+      }
       const btn = document.getElementById("btn-mulai-konfirmasi");
       btn.disabled = true; btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Memuat...`;
       try {
-        const previewSesi = (studentAuth.active_sessions || []).find(s => s.id_sesi === pendingSessionId);
         const needCam = !previewSesi || (previewSesi.akses_foto !== false && Number(previewSesi.interval_capture ?? 60) > 0);
         if (needCam) await initWebcam();
         else {
           if (webcamStream) { webcamStream.getTracks().forEach(t => t.stop()); webcamStream = null; }
         }
-        const res = await callAPI("mulaiUjianSiswa", { username: studentAuth.user.username, id_sesi: pendingSessionId });
+        const res = await callAPI("mulaiUjianSiswa", { username: studentAuth.user.username, id_sesi: pendingSessionId, token: tokenVal });
         if (res.status !== "ok") throw new Error(res.message);
         const { sesi, progress, soal } = res.data;
         if (!soal || !soal.length) throw new Error("Soal untuk sesi ini belum tersedia.");

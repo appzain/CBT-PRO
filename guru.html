@@ -1371,14 +1371,21 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <input type="text" id="sesi-mapel" class="form-control" placeholder="Contoh: Matematika" required />
             </div>
             <div class="row g-2 mb-2">
-              <div class="col-7">
+              <div class="col-4">
                 <label class="form-label small fw-semibold">Token Ujian</label>
                 <div class="input-group">
                   <input type="text" id="sesi-token" class="form-control text-uppercase fw-bold" maxlength="10" required />
                   <button type="button" class="btn btn-outline-secondary" onclick="generateRandomToken()">Acak</button>
                 </div>
               </div>
-              <div class="col-5">
+              <div class="col-4">
+                <label class="form-label small fw-semibold">Wajib Token</label>
+                <select id="sesi-wajib-token" class="form-select">
+                  <option value="0">OFF (Tanpa Token)</option>
+                  <option value="1">ON (Siswa Isi Token)</option>
+                </select>
+              </div>
+              <div class="col-4">
                 <label class="form-label small fw-semibold">Status</label>
                 <select id="sesi-status" class="form-select">
                   <option value="Aktif">Aktif</option>
@@ -2265,7 +2272,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="fw-bold">${escapeHtml(s.Nama_Ujian)}</div>
             <div class="small text-muted">${escapeHtml(s.Mapel)} • Kelas: <span class="badge bg-primary-subtle text-primary">${escapeHtml(s.Target_Kelas || "SEMUA")}</span>${s.Folder_Soal ? ` • Folder: <span class="badge bg-warning-subtle text-warning-emphasis">${escapeHtml(s.Folder_Soal)}</span>` : ""}</div>
           </td>
-          <td><span class="badge bg-dark font-monospace">${escapeHtml(s.Token)}</span></td>
+          <td><span class="badge bg-dark font-monospace">${escapeHtml(s.Token)}</span><div class="small text-muted" style="font-size:10px;">${(s.Wajib_Token === true || String(s.Wajib_Token).toUpperCase() === "TRUE") ? "Wajib Token: ON" : "Tanpa Token"}</div></td>
           <td class="small">
             <div>Mulai: <strong>${formatJadwal(s.Waktu_Mulai)}</strong></div>
             <div>Selesai: <strong>${formatJadwal(s.Waktu_Selesai)}</strong></div>
@@ -2369,6 +2376,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (!sesi) generateRandomToken();
       populateTargetKelasDropdown(sesi ? (sesi.Target_Kelas || "SEMUA") : "SEMUA");
       populateSesiFolderDropdown(sesi ? (sesi.Folder_Soal || "") : "");
+      const wajibTok = sesi && (sesi.Wajib_Token === true || String(sesi.Wajib_Token).toUpperCase() === "TRUE");
+      document.getElementById("sesi-wajib-token").value = wajibTok ? "1" : "0";
       document.getElementById("sesi-status").value = sesi ? sesi.Status : "Aktif";
       document.getElementById("sesi-mulai").value = sesi && sesi.Waktu_Mulai ? String(sesi.Waktu_Mulai).slice(0, 16) : "";
       document.getElementById("sesi-selesai").value = sesi && sesi.Waktu_Selesai ? String(sesi.Waktu_Selesai).slice(0, 16) : "";
@@ -2397,6 +2406,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           Nama_Ujian: document.getElementById("sesi-nama").value.trim(),
           Mapel: document.getElementById("sesi-mapel").value.trim(),
           Token: document.getElementById("sesi-token").value.trim().toUpperCase(),
+          Wajib_Token: document.getElementById("sesi-wajib-token").value === "1",
           Status: document.getElementById("sesi-status").value,
           Target_Kelas: document.getElementById("sesi-kelas").value.trim() || "SEMUA",
           Folder_Soal: document.getElementById("sesi-folder").value.trim(),
