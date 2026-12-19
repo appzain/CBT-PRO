@@ -2305,9 +2305,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     function populateSesiDropdowns() {
       const opts = sesiList.map(s => `<option value="${escapeHtml(s.ID_Sesi)}">${escapeHtml(s.Nama_Ujian)} (${escapeHtml(s.Token)})</option>`).join("");
       const prevSoalSesi = document.getElementById("soal-sesi-select").value;
-      document.getElementById("soal-sesi-select").innerHTML = opts + `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
+      document.getElementById("soal-sesi-select").innerHTML = opts + `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option><option value="ALL">Semua Soal di Database</option>`;
       if (prevSoalSesi && Array.from(document.getElementById("soal-sesi-select").options).some(o => o.value === prevSoalSesi)) {
         document.getElementById("soal-sesi-select").value = prevSoalSesi;
+      } else if (!opts) {
+        document.getElementById("soal-sesi-select").value = "ALL";
       }
       document.getElementById("mon-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
       document.getElementById("online-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
@@ -2425,7 +2427,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     // ==================== BANK SOAL ====================
     function loadSoalTab() {
       const sel = document.getElementById("soal-sesi-select");
-      if (sel && !sel.value) sel.innerHTML = `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
+      if (sel && !sel.value) sel.innerHTML = `<option value="ALL">Semua Soal di Database</option><option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
       fetchBankSoal();
     }
 
