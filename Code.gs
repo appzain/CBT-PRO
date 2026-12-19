@@ -1634,7 +1634,9 @@ function cleanupOldExamData() {
 }
 
 function getSuperAdminSummary() {
-  const config = getConfigMap();
+  const cfgRows = sheetToObjects(getSheet(SHEETS.CONFIG));
+  const config = {};
+  cfgRows.forEach(r => { config[r.Key] = r.Value; });
   const bankRows = sheetToObjects(getSheet(SHEETS.BANK_SOAL));
   const users = sheetToObjects(getSheet(SHEETS.USERS));
 
@@ -1659,7 +1661,8 @@ function getSuperAdminSummary() {
       jumlah_siswa: siswaList.length,
       guru: guruList,
       siswa: siswaList,
-      admins: adminList
+      admins: adminList,
+      server_time: new Date().toISOString()
     }
   };
 }
