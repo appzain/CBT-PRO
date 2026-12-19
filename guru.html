@@ -1386,11 +1386,19 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 </select>
               </div>
             </div>
-            <div class="mb-2">
-              <label class="form-label small fw-semibold">Target Kelas</label>
-              <select id="sesi-kelas" class="form-select">
-                <option value="SEMUA">SEMUA KELAS</option>
-              </select>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Target Kelas</label>
+                <select id="sesi-kelas" class="form-select">
+                  <option value="SEMUA">SEMUA KELAS</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Folder Soal yang Diujikan *</label>
+                <select id="sesi-folder" class="form-select" required>
+                  <option value="">-- Pilih Folder Soal --</option>
+                </select>
+              </div>
             </div>
             <div class="row g-2 mb-2">
               <div class="col-6">
@@ -2255,7 +2263,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         <tr>
           <td>
             <div class="fw-bold">${escapeHtml(s.Nama_Ujian)}</div>
-            <div class="small text-muted">${escapeHtml(s.Mapel)} • Kelas: <span class="badge bg-primary-subtle text-primary">${escapeHtml(s.Target_Kelas || "SEMUA")}</span></div>
+            <div class="small text-muted">${escapeHtml(s.Mapel)} • Kelas: <span class="badge bg-primary-subtle text-primary">${escapeHtml(s.Target_Kelas || "SEMUA")}</span>${s.Folder_Soal ? ` • Folder: <span class="badge bg-warning-subtle text-warning-emphasis">${escapeHtml(s.Folder_Soal)}</span>` : ""}</div>
           </td>
           <td><span class="badge bg-dark font-monospace">${escapeHtml(s.Token)}</span></td>
           <td class="small">
@@ -2319,6 +2327,39 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (sel) sel.disabled = !aktif;
     }
 
+    async function populateSesiFolderDropdown(selected = "") {
+      const sel = document.getElementById("sesi-folder");
+      if (!sel) return;
+      const fillFromList = (list) => {
+        const counts = {};
+        (list || []).forEach(s => {
+          const f = extractSoalFolder(s);
+          counts[f] = (counts[f] || 0) + 1;
+        });
+        if (selected && !counts[selected]) counts[selected] = 0;
+        const opts = Object.keys(counts).sort().map(f =>
+          `<option value="${escapeHtml(f)}">${escapeHtml(f)}${counts[f] ? ` (${counts[f]} soal)` : ""}</option>`
+        ).join("");
+        sel.innerHTML = `<option value="">-- Pilih Folder Soal --</option>` + opts;
+        sel.value = selected || "";
+      };
+
+      if (currentSoalList && currentSoalList.length) fillFromList(currentSoalList);
+      else sel.innerHTML = `<option value="">Memuat folder soal...</option>`;
+
+      try {
+        const res = await callAPI("getBankSoal", {
+          id_sesi: "ALL",
+          requester_username: guruUser ? guruUser.username : ""
+        }, { silent: true });
+        if (res.status === "ok" && Array.isArray(res.data)) {
+          fillFromList(res.data);
+        }
+      } catch (e) {
+        if (!currentSoalList.length) fillFromList([]);
+      }
+    }
+
     function openSesiModal(sesi = null) {
       document.getElementById("modal-sesi-title").textContent = sesi ? "Edit Sesi Ujian" : "Buat Sesi Ujian Baru";
       document.getElementById("sesi-id").value = sesi ? sesi.ID_Sesi : "";
@@ -2327,6 +2368,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("sesi-token").value = sesi ? sesi.Token : "";
       if (!sesi) generateRandomToken();
       populateTargetKelasDropdown(sesi ? (sesi.Target_Kelas || "SEMUA") : "SEMUA");
+      populateSesiFolderDropdown(sesi ? (sesi.Folder_Soal || "") : "");
       document.getElementById("sesi-status").value = sesi ? sesi.Status : "Aktif";
       document.getElementById("sesi-mulai").value = sesi && sesi.Waktu_Mulai ? String(sesi.Waktu_Mulai).slice(0, 16) : "";
       document.getElementById("sesi-selesai").value = sesi && sesi.Waktu_Selesai ? String(sesi.Waktu_Selesai).slice(0, 16) : "";
@@ -2357,6 +2399,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           Token: document.getElementById("sesi-token").value.trim().toUpperCase(),
           Status: document.getElementById("sesi-status").value,
           Target_Kelas: document.getElementById("sesi-kelas").value.trim() || "SEMUA",
+          Folder_Soal: document.getElementById("sesi-folder").value.trim(),
           Waktu_Mulai: document.getElementById("sesi-mulai").value || "",
           Waktu_Selesai: document.getElementById("sesi-selesai").value || "",
           Durasi_Menit: Number(document.getElementById("sesi-durasi").value),
