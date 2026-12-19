@@ -1441,7 +1441,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <div class="col-4" id="wrap-sesi-capture">
                 <label class="form-label small fw-semibold">Interval Capture</label>
                 <select id="sesi-capture" class="form-select">
-                  <option value="30">30 Detik</option>
                   <option value="60" selected>60 Detik</option>
                   <option value="90">90 Detik</option>
                   <option value="120">120 Detik</option>
@@ -2403,7 +2402,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const capVal = (sesi && sesi.Interval_Capture_Detik !== undefined && sesi.Interval_Capture_Detik !== "") ? Number(sesi.Interval_Capture_Detik) : 60;
       document.getElementById("sesi-akses-foto").value = capVal > 0 ? "1" : "0";
       const capSelect = document.getElementById("sesi-capture");
-      const allowedCap = ["30", "60", "90", "120", "180"];
+      const allowedCap = ["60", "90", "120", "180"];
       capSelect.value = (capVal > 0 && allowedCap.includes(String(capVal))) ? String(capVal) : "60";
       toggleIntervalCaptureField();
       document.getElementById("sesi-max-percobaan").value = sesi && sesi.Max_Percobaan !== undefined ? sesi.Max_Percobaan : 1;
