@@ -848,29 +848,25 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <section id="sec-soal" class="guru-section d-none">
             <div class="page-head">
               <div>
-                <h6 class="page-head-title">Daftar Soal</h6>
-                <p class="page-head-desc">Kelola soal per sesi: PG, PGK, Benar/Salah, menjodohkan, isian, dan uraian.</p>
+                <h6 class="page-head-title">Bank Soal</h6>
+                <p class="page-head-desc">Kelola folder soal (PG, PGK, Benar/Salah, Menjodohkan, Isian, Uraian), lalu pilih foldernya saat membuat Sesi Ujian.</p>
               </div>
-            </div>
-            <div class="toolbar-panel">
-              <div class="row g-2 align-items-center">
-                <div class="col-md-5">
-                  <select id="soal-sesi-select" class="form-select fw-semibold" onchange="fetchBankSoal()"></select>
-                </div>
-                <div class="col-md-7 text-md-end d-flex flex-wrap gap-2 justify-content-md-end">
-                  <button class="btn btn-danger btn-sm d-none" id="btn-delete-selected" onclick="deleteSelectedSoal()">
-                    <i class="bi bi-trash3"></i> Hapus Terpilih (<span id="cnt-selected-soal">0</span>)
-                  </button>
-                  <button class="btn btn-outline-primary btn-sm" onclick="openImportSoalModal()">
-                    <i class="bi bi-file-earmark-excel"></i> Import JSON / Excel
-                  </button>
-                  <button class="btn btn-outline-primary btn-sm" onclick="openAISoalModal()">
-                    <i class="bi bi-stars"></i> Generate Soal AI
-                  </button>
-                  <button class="btn btn-primary btn-sm" onclick="openSoalModal()">
-                    <i class="bi bi-plus-circle"></i> Tambah Soal
-                  </button>
-                </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-danger btn-sm d-none" id="btn-delete-selected" onclick="deleteSelectedSoal()">
+                  <i class="bi bi-trash3"></i> Hapus Terpilih (<span id="cnt-selected-soal">0</span>)
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" onclick="fetchBankSoal()">
+                  <i class="bi bi-arrow-clockwise"></i> Refresh
+                </button>
+                <button class="btn btn-outline-primary btn-sm" onclick="openImportSoalModal()">
+                  <i class="bi bi-file-earmark-excel"></i> Import JSON / Excel
+                </button>
+                <button class="btn btn-outline-primary btn-sm" onclick="openAISoalModal()">
+                  <i class="bi bi-stars"></i> Generate Soal AI
+                </button>
+                <button class="btn btn-primary btn-sm" onclick="openSoalModal()">
+                  <i class="bi bi-plus-circle"></i> Tambah Soal
+                </button>
               </div>
             </div>
             <div id="soal-folder-grid" class="row g-2 mb-3"></div>
@@ -2111,7 +2107,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <div class="text-muted" style="font-size:11.5px;">${escapeHtml(s.Mapel)} • Kelas: <strong>${escapeHtml(s.Target_Kelas || "SEMUA")}</strong> • ${s.Durasi_Menit} mnt</div>
           </div>
           <div class="d-flex gap-1">
-            <button class="btn btn-xs btn-outline-primary py-1 px-2 small" onclick="document.getElementById('soal-sesi-select').value='${escapeHtml(s.ID_Sesi)}'; document.querySelector('[data-section=sec-soal]').click();">Soal</button>
+            <button class="btn btn-xs btn-outline-primary py-1 px-2 small" onclick="document.querySelector('[data-section=sec-soal]').click();">Soal</button>
             <button class="btn btn-xs btn-primary py-1 px-2 small" onclick="document.getElementById('online-sesi-select').value='${escapeHtml(s.ID_Sesi)}'; document.querySelector('[data-section=sec-online]').click();">Pantau</button>
           </div>
         </div>
@@ -2299,13 +2295,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     function populateSesiDropdowns() {
       const opts = sesiList.map(s => `<option value="${escapeHtml(s.ID_Sesi)}">${escapeHtml(s.Nama_Ujian)} (${escapeHtml(s.Token)})</option>`).join("");
-      const prevSoalSesi = document.getElementById("soal-sesi-select").value;
-      document.getElementById("soal-sesi-select").innerHTML = opts + `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option><option value="ALL">Semua Soal di Database</option>`;
-      if (prevSoalSesi && Array.from(document.getElementById("soal-sesi-select").options).some(o => o.value === prevSoalSesi)) {
-        document.getElementById("soal-sesi-select").value = prevSoalSesi;
-      } else if (!opts) {
-        document.getElementById("soal-sesi-select").value = "ALL";
-      }
       document.getElementById("mon-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
       document.getElementById("online-sesi-select").innerHTML = opts || `<option value="">-- Belum ada sesi --</option>`;
       const anaSel = document.getElementById("ana-sesi-select");
@@ -2459,16 +2448,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     // ==================== BANK SOAL ====================
     function loadSoalTab() {
-      const sel = document.getElementById("soal-sesi-select");
-      if (sel && !sel.value) sel.innerHTML = `<option value="ALL">Semua Soal di Database</option><option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
       fetchBankSoal();
     }
 
     async function fetchBankSoal() {
-      const idSesi = document.getElementById("soal-sesi-select").value || "ALL";
       try {
         const res = await callAPI("getBankSoal", {
-          id_sesi: idSesi,
+          id_sesi: "ALL",
           requester_username: guruUser ? guruUser.username : ""
         });
         if (res.status === "ok") {
@@ -2575,7 +2561,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const folders = Object.keys(folderMeta).sort();
       if (activeSoalFolder && activeSoalFolder !== "ALL" && !folderMeta[activeSoalFolder]) activeSoalFolder = "";
 
-      const selectedSesi = document.getElementById("soal-sesi-select")?.value || "";
       const myUname = guruUser ? String(guruUser.username || "").trim() : "";
 
       if (folderGrid) {
@@ -2593,7 +2578,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             const m = folderMeta[f];
             const isMine = !m.owner || m.owner === myUname;
             const isPublik = m.vis === "PUBLIK";
-            const canUseToSesi = selectedSesi && selectedSesi !== "ALL" && selectedSesi !== "BANK_UMUM";
             return `
             <div class="col-6 col-md-4 col-xl-3">
               <div class="modern-card p-2 px-3 h-100 d-flex flex-column justify-content-between gap-2 ${activeSoalFolder === f ? "border-primary bg-primary-subtle" : ""}" style="cursor:pointer;" onclick="selectSoalFolder('${escapeHtml(f)}')">
@@ -2615,11 +2599,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                       onclick="toggleFolderVisibility('${escapeHtml(f)}', '${isPublik ? "PRIVAT" : "PUBLIK"}')">
                       <i class="bi ${isPublik ? "bi-lock" : "bi-globe2"} me-1"></i>${isPublik ? "Jadikan Privat" : "Jadikan Publik"}
                     </button>` : `<span class="small text-muted flex-grow-1" style="font-size:10.5px;">Dari guru lain (Publik)</span>`}
-                  ${canUseToSesi ? `
-                    <button type="button" class="btn btn-xs btn-primary py-0 px-2" style="font-size:11px;"
-                      onclick="useFolderInSesi('${escapeHtml(f)}', '${escapeHtml(m.owner)}')" title="Salin soal folder ini ke sesi ujian aktif">
-                      <i class="bi bi-plus-lg"></i> Pakai di Sesi
-                    </button>` : ""}
                 </div>
               </div>
             </div>`;
@@ -2846,8 +2825,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     let activeModalSoalIdx = -1;
 
     function openSoalModal(soal = null, skipShow = false) {
-      const selSesi = document.getElementById("soal-sesi-select");
-      if (selSesi && !selSesi.value) selSesi.innerHTML = `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
       activeModalSoalIdx = soal ? currentSoalList.findIndex(s => String(s.ID_Soal) === String(soal.ID_Soal)) : -1;
 
       document.getElementById("modal-soal-title").textContent = soal ? `Edit Soal #${soal.Nomor}` : "Tambah Soal Baru";
@@ -3260,10 +3237,9 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
       const btn = document.getElementById("btn-save-soal"); btn.disabled = true;
       try {
-        const rawSesiVal = document.getElementById("soal-sesi-select").value;
         const res = await callAPI("saveSoal", {
           ID_Soal: document.getElementById("soal-id").value || undefined,
-          ID_Sesi: (rawSesiVal && rawSesiVal !== "ALL") ? rawSesiVal : "BANK_UMUM",
+          ID_Sesi: "BANK_UMUM",
           Nomor: Number(document.getElementById("soal-nomor").value),
           Tipe_Soal: tipe,
           Pertanyaan_HTML: (document.getElementById("soal-folder").value.trim()
@@ -3996,8 +3972,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     // ==================== IMPORT SOAL JSON / EXCEL / CSV ====================
     function openImportSoalModal() {
-      const selSesi = document.getElementById("soal-sesi-select");
-      if (selSesi && !selSesi.value) selSesi.innerHTML = `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
       document.getElementById("import-soal-text").value = "";
       document.getElementById("import-soal-file").value = "";
       new bootstrap.Modal(document.getElementById("modalImportSoal")).show();
@@ -4012,8 +3986,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
 
     async function processImportSoal() {
       const raw = document.getElementById("import-soal-text").value.trim();
-      const rawSesiImp = document.getElementById("soal-sesi-select").value;
-      const idSesi = (rawSesiImp && rawSesiImp !== "ALL") ? rawSesiImp : "BANK_UMUM";
+      const idSesi = "BANK_UMUM";
       if (!raw) return showToast("Data import masih kosong.", "warning");
 
       let soalList = [];
@@ -4058,8 +4031,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     // ==================== GENERATE SOAL AI ====================
     let generatedAIList = [];
     function openAISoalModal() {
-      const selSesi = document.getElementById("soal-sesi-select");
-      if (selSesi && !selSesi.value) selSesi.innerHTML = `<option value="BANK_UMUM">Bank Soal Umum (Tanpa Sesi)</option>`;
       document.getElementById("ai-preview-area").classList.add("d-none"); generatedAIList = [];
       document.getElementById("ai-folder").value = activeSoalFolder !== "ALL" ? activeSoalFolder : "";
       updateAIFolderInfo();
@@ -4110,8 +4081,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const folderRaw = document.getElementById("ai-folder").value.trim();
       if (!folderRaw) return showToast("Nama Depan / Folder Soal wajib diisi!", "warning");
       const folderName = normalizeFolderName(folderRaw);
-      const rawSesiAi = document.getElementById("soal-sesi-select").value;
-      const idSesi = (rawSesiAi && rawSesiAi !== "ALL") ? rawSesiAi : "BANK_UMUM";
+      const idSesi = "BANK_UMUM";
       const startNo = getNextFolderNumber(folderName);
       const payload = generatedAIList.map((s, idx) => ({
         ...s,
