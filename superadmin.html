@@ -7,14 +7,34 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <style>
-    body { background: #f1f5f9; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; }
-    .sa-topbar { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; padding: 14px 20px; }
-    .sa-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
-    .stat-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
-    .stat-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #64748b; }
-    .stat-val { font-size: 1.65rem; font-weight: 800; color: #0f172a; }
-    .school-card { transition: transform .15s, box-shadow .15s; cursor: pointer; }
-    .school-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15,23,42,.08); }
+    :root { --sa-bg:#f4f7fb; --sa-surface:#ffffff; --sa-border:#e2e8f0; --sa-primary:#2563eb; }
+    body { background: var(--sa-bg); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0f172a; }
+    .sa-topbar {
+      background: linear-gradient(120deg, #0f172a 0%, #1d4ed8 100%);
+      color: #fff; padding: 12px 22px; box-shadow: 0 4px 18px rgba(15,23,42,.12);
+    }
+    .sa-brand-badge {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(255,255,255,.16); display: inline-flex;
+      align-items: center; justify-content: center; font-size: 1.2rem;
+    }
+    .sa-card { background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.035); }
+    .stat-box {
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 14px;
+      padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(15,23,42,.03);
+    }
+    .stat-icon {
+      width: 42px; height: 42px; border-radius: 11px;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;
+    }
+    .stat-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #64748b; }
+    .stat-val { font-size: 1.55rem; font-weight: 800; color: #0f172a; line-height: 1.15; }
+    .school-card { transition: transform .15s, box-shadow .15s, border-color .15s; cursor: pointer; }
+    .school-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(15,23,42,.08); border-color: #bfdbfe; }
+    .sa-search-wrap { position: relative; max-width: 340px; width: 100%; }
+    .sa-search-wrap i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+    .sa-search-wrap input { padding-left: 34px; border-radius: 10px; }
   </style>
 </head>
 <body>
@@ -44,18 +64,21 @@
   <div id="sa-app" class="d-none">
     <header class="sa-topbar d-flex flex-wrap justify-content-between align-items-center gap-2">
       <div class="d-flex align-items-center gap-2">
-        <i class="bi bi-buildings-fill fs-4"></i>
+        <span class="sa-brand-badge"><i class="bi bi-buildings-fill"></i></span>
         <div>
           <div class="fw-bold lh-1">SUPER ADMIN CBT TKA PRO</div>
-          <div class="small opacity-75" style="font-size:11px;">Monitoring Multi-Sekolah Terpusat</div>
+          <div class="small opacity-75" style="font-size:11px;">Monitoring &amp; Pengaturan Multi-Sekolah Terpusat</div>
         </div>
       </div>
-      <div class="d-flex flex-wrap gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
         <button class="btn btn-sm btn-light fw-semibold" onclick="refreshAllSchools()">
-          <i class="bi bi-arrow-clockwise"></i> Refresh Semua
+          <i class="bi bi-arrow-clockwise"></i> Refresh
         </button>
         <button class="btn btn-sm btn-warning fw-semibold" onclick="openAddSchoolModal()">
           <i class="bi bi-plus-circle"></i> Tambah Sekolah
+        </button>
+        <button class="btn btn-sm btn-outline-light" onclick="openChangeSaPassModal()" title="Ganti Password Super Admin">
+          <i class="bi bi-key-fill"></i> <span class="d-none d-sm-inline">Ganti Password</span>
         </button>
         <button class="btn btn-sm btn-outline-light" onclick="exportSchoolsJSON()" title="Backup daftar sekolah">
           <i class="bi bi-download"></i>
@@ -64,7 +87,7 @@
           <i class="bi bi-upload"></i>
         </button>
         <input type="file" id="imp-sa-file" accept=".json" class="d-none" onchange="importSchoolsJSON(event)" />
-        <button class="btn btn-sm btn-danger" onclick="logoutSuperAdmin()">Keluar</button>
+        <button class="btn btn-sm btn-danger" onclick="logoutSuperAdmin()"><i class="bi bi-box-arrow-right"></i></button>
       </div>
     </header>
 
@@ -73,33 +96,73 @@
       <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
           <div class="stat-box">
-            <div class="stat-lbl">Total Sekolah</div>
-            <div class="stat-val text-primary" id="sa-stat-sekolah">0</div>
+            <div><div class="stat-lbl">Total Sekolah</div><div class="stat-val text-primary" id="sa-stat-sekolah">0</div></div>
+            <span class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-building"></i></span>
           </div>
         </div>
         <div class="col-6 col-md-3">
           <div class="stat-box">
-            <div class="stat-lbl">Total Soal</div>
-            <div class="stat-val text-success" id="sa-stat-soal">0</div>
+            <div><div class="stat-lbl">Total Soal</div><div class="stat-val text-success" id="sa-stat-soal">0</div></div>
+            <span class="stat-icon bg-success-subtle text-success"><i class="bi bi-journal-text"></i></span>
           </div>
         </div>
         <div class="col-6 col-md-3">
           <div class="stat-box">
-            <div class="stat-lbl">Total Guru</div>
-            <div class="stat-val text-info" id="sa-stat-guru">0</div>
+            <div><div class="stat-lbl">Total Guru</div><div class="stat-val text-info" id="sa-stat-guru">0</div></div>
+            <span class="stat-icon bg-info-subtle text-info"><i class="bi bi-person-badge"></i></span>
           </div>
         </div>
         <div class="col-6 col-md-3">
           <div class="stat-box">
-            <div class="stat-lbl">Total Siswa</div>
-            <div class="stat-val text-warning" id="sa-stat-siswa">0</div>
+            <div><div class="stat-lbl">Total Siswa</div><div class="stat-val text-warning" id="sa-stat-siswa">0</div></div>
+            <span class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-people"></i></span>
           </div>
+        </div>
+      </div>
+
+      <!-- TOOLBAR CARI SEKOLAH -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="fw-bold text-secondary small text-uppercase" style="letter-spacing:.05em;">Daftar Sekolah Terhubung</div>
+        <div class="sa-search-wrap">
+          <i class="bi bi-search"></i>
+          <input type="text" id="sa-search-school" class="form-control form-control-sm" placeholder="Cari nama sekolah..." oninput="renderSchoolGrid(false)" />
         </div>
       </div>
 
       <!-- DAFTAR SEKOLAH -->
       <div id="sa-school-grid" class="row g-3"></div>
     </main>
+  </div>
+
+  <!-- MODAL GANTI PASSWORD SUPER ADMIN -->
+  <div class="modal fade" id="modalChangeSaPass" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold"><i class="bi bi-key-fill text-primary me-1"></i>Ganti Password</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="form-sa-change-pass">
+          <div class="modal-body">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Password Lama</label>
+              <input type="password" id="sa-old-pass" class="form-control form-control-sm" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Password Baru</label>
+              <input type="password" id="sa-new-pass" class="form-control form-control-sm" minlength="4" required />
+            </div>
+            <div class="mb-1">
+              <label class="form-label small fw-semibold">Konfirmasi Password Baru</label>
+              <input type="password" id="sa-confirm-pass" class="form-control form-control-sm" minlength="4" required />
+            </div>
+          </div>
+          <div class="modal-footer py-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold">Simpan Password Baru</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL TAMBAH / EDIT SEKOLAH -->
@@ -306,7 +369,15 @@
         return;
       }
 
-      grid.innerHTML = schools.map((s, idx) => {
+      const q = (document.getElementById("sa-search-school")?.value || "").trim().toLowerCase();
+      const filteredList = schools.map((s, idx) => ({ s, idx })).filter(({ s, idx }) => {
+        if (!q) return true;
+        const d = schoolCache[idx];
+        const nama = ((d && d.ok && d.nama_sekolah) ? d.nama_sekolah : (s.label || "")).toLowerCase();
+        return nama.includes(q) || String(s.admin_url || "").toLowerCase().includes(q);
+      });
+
+      grid.innerHTML = filteredList.map(({ s, idx }) => {
         const d = schoolCache[idx];
         const nama = (d && d.ok && d.nama_sekolah) ? d.nama_sekolah : (s.label || "Memuat...");
         const soal = (d && d.ok) ? d.jumlah_soal : "-";
@@ -506,6 +577,24 @@
         alert(res.message || "Cache sekolah dibersihkan.");
       } catch (err) { alert("Gagal: " + err.message); }
     }
+
+    function openChangeSaPassModal() {
+      document.getElementById("form-sa-change-pass").reset();
+      new bootstrap.Modal(document.getElementById("modalChangeSaPass")).show();
+    }
+
+    document.getElementById("form-sa-change-pass").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const oldP = document.getElementById("sa-old-pass").value;
+      const newP = document.getElementById("sa-new-pass").value;
+      const confP = document.getElementById("sa-confirm-pass").value;
+      const curP = localStorage.getItem(SA_PASS_KEY) || "superadmin123";
+      if (oldP !== curP) return alert("Password lama salah!");
+      if (newP !== confP) return alert("Konfirmasi password baru tidak cocok!");
+      localStorage.setItem(SA_PASS_KEY, newP);
+      bootstrap.Modal.getInstance(document.getElementById("modalChangeSaPass")).hide();
+      alert("Password Super Admin berhasil diperbarui!");
+    });
 
     function exportSchoolsJSON() {
       const blob = new Blob([JSON.stringify(schools, null, 2)], { type: "application/json" });

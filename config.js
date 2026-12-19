@@ -18,72 +18,114 @@ function getApiUrl() {
  * @param {object} data - Payload data
  * @param {object} options - { retries: number, timeoutMs: number, onRetry: function }
  */
+let _activeApiCount = 0;
+const _SILENT_API_ACTIONS = new Set(["syncJawaban", "uploadCapture", "logAktivitas", "getPublicConfig"]);
+
+function setGlobalApiLoading(show) {
+  if (!document.body) return;
+  let bar = document.getElementById("cbt-global-loader");
+  if (!bar) {
+    const st = document.createElement("style");
+    st.textContent = `
+      @keyframes cbtSlideBar { 0%{transform:translateX(-100%);} 100%{transform:translateX(260%);} }
+      #cbt-global-loader { position:fixed; top:0; left:0; right:0; z-index:9998; pointer-events:none; display:none; }
+      #cbt-global-loader.is-active { display:block; }
+      .cbt-loader-track { height:3px; background:rgba(37,99,235,.15); overflow:hidden; }
+      .cbt-loader-fill { width:40%; height:100%; background:linear-gradient(90deg,#3b82f6,#2563eb,#60a5fa); animation:cbtSlideBar 1.1s infinite ease-in-out; }
+      .cbt-loader-pill {
+        margin:10px auto 0; width:fit-content; background:#0f172a; color:#fff;
+        padding:6px 14px; border-radius:999px; font-size:12px; font-weight:600;
+        display:flex; align-items:center; gap:8px; box-shadow:0 8px 20px rgba(15,23,42,.22);
+      }
+    `;
+    document.head.appendChild(st);
+    bar = document.createElement("div");
+    bar.id = "cbt-global-loader";
+    bar.innerHTML = `<div class="cbt-loader-track"><div class="cbt-loader-fill"></div></div><div class="cbt-loader-pill"><span class="spinner-border spinner-border-sm text-info" style="width:13px;height:13px;"></span><span>Memuat data server...</span></div>`;
+    document.body.appendChild(bar);
+  }
+  bar.classList.toggle("is-active", show);
+}
+
 async function callAPI(action, data = {}, options = {}) {
   const maxRetries = options.retries !== undefined ? options.retries : 3;
   const timeoutMs = options.timeoutMs || 25000;
   const apiUrl = getApiUrl();
+  const useLoader = !options.silent && !_SILENT_API_ACTIONS.has(action);
 
   if (!apiUrl || apiUrl.includes("YOUR_DEPLOYMENT_ID")) {
     throw new Error("API_URL belum dikonfigurasi! Silakan isi DEFAULT_API_URL di config.js.");
   }
 
-  let lastError = null;
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-      const response = await fetch(apiUrl, {
-        method: "POST",
-        // WAJIB text/plain;charset=utf-8 agar browser tidak mengirim preflight OPTIONS
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify({ action, data }),
-        redirect: "follow",
-        signal: controller.signal
-      });
-
-      clearTimeout(timer);
-
-      if (!response.ok) {
-        throw new Error(`HTTP Error ${response.status}`);
-      }
-
-      const json = await response.json();
-
-      // Jika server sedang sibuk (LockService penuh), lakukan retry otomatis
-      if (
-        json.status === "error" &&
-        json.message &&
-        (json.message.includes("padat") || json.message.includes("sibuk")) &&
-        attempt < maxRetries
-      ) {
-        throw new Error(json.message);
-      }
-
-      return json;
-    } catch (err) {
-      clearTimeout(timer);
-      lastError = err;
-
-      if (attempt < maxRetries) {
-        // Exponential backoff + random jitter (500ms - 1500ms)
-        const baseDelay = Math.pow(2, attempt) * 800;
-        const jitter = Math.floor(Math.random() * 1000);
-        const waitMs = baseDelay + jitter;
-
-        if (typeof options.onRetry === "function") {
-          options.onRetry(attempt + 1, maxRetries, waitMs);
-        }
-
-        await new Promise(resolve => setTimeout(resolve, waitMs));
-      }
-    }
+  if (useLoader) {
+    _activeApiCount++;
+    setGlobalApiLoading(true);
   }
 
-  throw lastError || new Error("Gagal terhubung ke server.");
+  let lastError = null;
+
+  try {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        const response = await fetch(apiUrl, {
+          method: "POST",
+          // WAJIB text/plain;charset=utf-8 agar browser tidak mengirim preflight OPTIONS
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify({ action, data }),
+          redirect: "follow",
+          signal: controller.signal
+        });
+
+        clearTimeout(timer);
+
+        if (!response.ok) {
+          throw new Error(`HTTP Error ${response.status}`);
+        }
+
+        const json = await response.json();
+
+        // Jika server sedang sibuk (LockService penuh), lakukan retry otomatis
+        if (
+          json.status === "error" &&
+          json.message &&
+          (json.message.includes("padat") || json.message.includes("sibuk")) &&
+          attempt < maxRetries
+        ) {
+          throw new Error(json.message);
+        }
+
+        return json;
+      } catch (err) {
+        clearTimeout(timer);
+        lastError = err;
+
+        if (attempt < maxRetries) {
+          // Exponential backoff + random jitter (500ms - 1500ms)
+          const baseDelay = Math.pow(2, attempt) * 800;
+          const jitter = Math.floor(Math.random() * 1000);
+          const waitMs = baseDelay + jitter;
+
+          if (typeof options.onRetry === "function") {
+            options.onRetry(attempt + 1, maxRetries, waitMs);
+          }
+
+          await new Promise(resolve => setTimeout(resolve, waitMs));
+        }
+      }
+    }
+
+    throw lastError || new Error("Gagal terhubung ke server.");
+  } finally {
+    if (useLoader) {
+      _activeApiCount = Math.max(0, _activeApiCount - 1);
+      if (_activeApiCount === 0) setGlobalApiLoading(false);
+    }
+  }
 }
 
 /**

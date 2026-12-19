@@ -1111,21 +1111,33 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <section id="sec-analisis" class="guru-section d-none">
             <div class="page-head">
               <div>
-                <h6 class="page-head-title" style="border-left:4px solid #6366f1; padding-left:10px;">Analisis Butir Soal</h6>
+                <h6 class="page-head-title">Analisis Butir Soal</h6>
                 <p class="page-head-desc">Cek ketercapaian materi (Elemen/Bab) dan persentase benar/salah/kosong per soal.</p>
               </div>
               <div class="d-flex flex-wrap gap-2 align-items-center">
                 <select id="ana-sesi-select" class="form-select form-select-sm fw-semibold" style="min-width:210px;" onchange="fetchAnalisisData()"></select>
-                <button class="btn btn-sm fw-semibold text-white" style="background:#7c3aed; border-color:#7c3aed;" onclick="fetchAnalisisData()">
+                <button id="btn-ana-run" class="btn btn-sm btn-primary fw-semibold" onclick="fetchAnalisisData()">
                   <i class="bi bi-search"></i> Analisis
                 </button>
-                <button class="btn btn-sm btn-dark fw-semibold" onclick="printAnalisisSoal()">
+                <button class="btn btn-sm btn-outline-secondary fw-semibold" onclick="printAnalisisSoal()">
                   <i class="bi bi-printer"></i> Cetak
                 </button>
               </div>
             </div>
 
+            <!-- LOADING ANIMASI ANALISIS -->
+            <div id="ana-loading-box" class="modern-card p-4 text-center mb-3 d-none">
+              <div class="spinner-border text-primary mb-2" role="status" style="width:2rem;height:2rem;"></div>
+              <div class="fw-semibold small text-dark">Sedang memuat &amp; menganalisis data soal...</div>
+              <div class="text-muted" style="font-size:11.5px;">Menghitung ketercapaian Elemen/Bab dan jawaban siswa</div>
+              <div class="placeholder-glow mt-3 mx-auto" style="max-width:420px;">
+                <span class="placeholder col-8 rounded bg-primary-subtle"></span>
+                <span class="placeholder col-6 rounded bg-secondary-subtle"></span>
+              </div>
+            </div>
+
             <!-- BARIS ATAS: STATUS PENGERJAAN & PENGUASAAN MATERI -->
+            <div id="ana-content-wrap">
             <div class="row g-3 mb-3">
               <div class="col-12 col-lg-5">
                 <div class="modern-card p-3 h-100">
@@ -1133,16 +1145,16 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     <div class="fw-bold small"><i class="bi bi-people-fill text-primary me-1"></i> Status Pengerjaan</div>
                     <div class="fw-bold small"><span class="text-primary" id="ana-cnt-sudah">0</span> <span class="text-muted">/ <span id="ana-cnt-total">0</span></span></div>
                   </div>
-                  <button type="button" id="btn-ana-all-students" class="btn btn-sm w-100 fw-semibold mb-2" style="background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe;" onclick="selectAnalisisStudent('ALL')">
+                  <button type="button" id="btn-ana-all-students" class="btn btn-sm w-100 fw-semibold mb-2" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;" onclick="selectAnalisisStudent('ALL')">
                     <i class="bi bi-people me-1"></i> Analisis Semua Siswa (Kelas)
                   </button>
                   <div class="row g-2">
                     <div class="col-6">
-                      <div class="rounded-top text-white text-center fw-bold py-1 small" style="background:#10b981;">SUDAH</div>
+                      <div class="rounded-top text-center fw-bold py-1 small" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;">SUDAH</div>
                       <div id="ana-list-sudah" class="border border-top-0 rounded-bottom p-1 bg-light" style="max-height:240px; overflow-y:auto;"></div>
                     </div>
                     <div class="col-6">
-                      <div class="rounded-top text-white text-center fw-bold py-1 small" style="background:#ef4444;">BELUM</div>
+                      <div class="rounded-top text-center fw-bold py-1 small" style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">BELUM</div>
                       <div id="ana-list-belum" class="border border-top-0 rounded-bottom p-1 bg-light" style="max-height:240px; overflow-y:auto;"></div>
                     </div>
                   </div>
@@ -1152,7 +1164,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
               <div class="col-12 col-lg-7">
                 <div class="modern-card p-3 h-100">
                   <div class="d-flex justify-content-between align-items-center mb-2">
-                    <div class="fw-bold small"><i class="bi bi-bullseye text-danger me-1"></i> <span id="ana-materi-title">Penguasaan Materi (Analisis Kelas)</span></div>
+                    <div class="fw-bold small"><i class="bi bi-bullseye text-primary me-1"></i> <span id="ana-materi-title">Penguasaan Materi (Analisis Kelas)</span></div>
                     <span class="badge bg-primary-subtle text-primary" id="ana-filter-badge">Semua Siswa</span>
                   </div>
                   <div class="table-responsive" style="max-height:285px; overflow-y:auto;">
@@ -1178,7 +1190,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <div class="modern-card overflow-hidden">
                   <div class="table-responsive">
                     <table class="table table-sm table-hover align-middle mb-0">
-                      <thead class="table-dark">
+                      <thead class="table-light">
                         <tr>
                           <th style="width:42px;">NO</th>
                           <th>POTONGAN SOAL</th>
@@ -1198,7 +1210,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                 <div class="modern-card overflow-hidden">
                   <div class="table-responsive">
                     <table class="table table-sm table-hover align-middle mb-0">
-                      <thead class="table-dark">
+                      <thead class="table-light">
                         <tr>
                           <th style="width:42px;">NO</th>
                           <th>POTONGAN SOAL</th>
@@ -1214,6 +1226,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   </div>
                 </div>
               </div>
+            </div>
             </div>
           </section>
 
@@ -1766,7 +1779,9 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             </div>
             <div class="mb-2">
               <label class="form-label small fw-semibold">Kelas</label>
-              <input type="text" id="sg-kelas" class="form-control" placeholder="Contoh: XII-IPA-1" required />
+              <select id="sg-kelas" class="form-select" required>
+                <option value="">-- Pilih Kelas --</option>
+              </select>
             </div>
           </div>
           <div class="modal-footer">
@@ -3465,6 +3480,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     async function fetchAnalisisData() {
       const idSesi = document.getElementById("ana-sesi-select").value;
       if (!idSesi) return;
+      const ldBox = document.getElementById("ana-loading-box");
+      const contentWrap = document.getElementById("ana-content-wrap");
+      const btn = document.getElementById("btn-ana-run");
+      if (ldBox) ldBox.classList.remove("d-none");
+      if (contentWrap) contentWrap.classList.add("d-none");
+      if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Memuat...`; }
       try {
         const res = await callAPI("getMonitoring", { id_sesi: idSesi });
         if (res.status !== "ok") throw new Error(res.message);
@@ -3473,6 +3494,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         renderAnalisisAll();
       } catch (err) {
         showToast("Gagal memuat analisis soal: " + err.message, "danger");
+      } finally {
+        if (ldBox) ldBox.classList.add("d-none");
+        if (contentWrap) contentWrap.classList.remove("d-none");
+        if (btn) { btn.disabled = false; btn.innerHTML = `<i class="bi bi-search"></i> Analisis`; }
       }
     }
 
@@ -4008,23 +4033,44 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         </tr>`).join("");
     }
 
+    const MAX_SISWA_GURU = 35;
+
+    function populateSiswaKelasDropdown(selected = "") {
+      const sel = document.getElementById("sg-kelas");
+      if (!sel) return;
+      const set = new Set((guruKelasList || []).map(k => String(k).trim()).filter(Boolean));
+      (siswaGuruList || []).forEach(u => { const k = String(u.Kelas || "").trim(); if (k && k !== "-") set.add(k); });
+      if (selected && selected !== "-" && !set.has(selected)) set.add(selected);
+      const list = Array.from(set).sort();
+      sel.innerHTML = `<option value="">-- Pilih Kelas --</option>` +
+        list.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
+      sel.value = selected || "";
+    }
+
     function openSiswaModal(u = null) {
+      if (!u && siswaGuruList.length >= MAX_SISWA_GURU) {
+        return showToast(`Batas maksimal ${MAX_SISWA_GURU} siswa untuk guru sudah tercapai.`, "warning");
+      }
       document.getElementById("modal-siswa-title").textContent = u ? "Edit Siswa" : "Tambah Siswa Baru";
       document.getElementById("sg-id").value = u ? u.ID : "";
       document.getElementById("sg-username").value = u ? u.Username : "";
       document.getElementById("sg-username").readOnly = Boolean(u);
       document.getElementById("sg-password").value = u ? u.Password : "";
       document.getElementById("sg-nama").value = u ? u.Nama : "";
-      document.getElementById("sg-kelas").value = u ? u.Kelas : "";
+      populateSiswaKelasDropdown(u ? (u.Kelas || "") : (activeViewedKelas || ""));
       new bootstrap.Modal(document.getElementById("modalSiswaGuru")).show();
     }
 
     document.getElementById("form-siswa-guru").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const editId = document.getElementById("sg-id").value;
+      if (!editId && siswaGuruList.length >= MAX_SISWA_GURU) {
+        return showToast(`Batas maksimal ${MAX_SISWA_GURU} siswa sudah tercapai.`, "warning");
+      }
       const btn = document.getElementById("btn-save-sg"); btn.disabled = true;
       try {
         const res = await callAPI("saveUser", {
-          ID: document.getElementById("sg-id").value || undefined,
+          ID: editId || undefined,
           Username: document.getElementById("sg-username").value.trim(),
           Password: document.getElementById("sg-password").value.trim(),
           Nama: document.getElementById("sg-nama").value.trim(),
@@ -4152,6 +4198,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       });
 
       if (!users.length) return showToast("Isi atau paste minimal 1 baris data siswa.", "warning");
+      if (siswaGuruList.length + users.length > MAX_SISWA_GURU) {
+        const sisa = Math.max(0, MAX_SISWA_GURU - siswaGuruList.length);
+        return showToast(`Maksimal ${MAX_SISWA_GURU} siswa! Saat ini sudah ${siswaGuruList.length} siswa (sisa kuota: ${sisa} siswa).`, "warning");
+      }
       const btn = document.getElementById("btn-import-sg"); btn.disabled = true;
       try {
         const res = await callAPI("importUsers", { users });
