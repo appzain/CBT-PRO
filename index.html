@@ -668,8 +668,15 @@
             <button type="submit" id="btn-login" class="login-btn-pill login-btn-primary">
               Login
             </button>
-            <button type="button" id="btn-login-install-app" data-pwa-install class="login-btn-pill login-btn-refresh d-none" onclick="triggerPWAInstall()">
-              <i class="bi bi-phone-fill me-1"></i>Instal App CBT
+            <button type="button" id="btn-login-install-app" data-pwa-install class="login-btn-pill login-btn-refresh d-none d-flex align-items-center justify-content-between gap-2 px-3 py-2 text-start" style="height:auto; border-radius:18px; line-height:1.25;" onclick="triggerPWAInstall()">
+              <span class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0" style="width:36px; height:36px; background:rgba(255,255,255,.22);">
+                <i class="bi bi-phone-vibrate-fill fs-5"></i>
+              </span>
+              <span class="flex-grow-1">
+                <span class="d-block fw-bold" style="font-size:13.5px;">Instal App CBT</span>
+                <span class="d-block fw-normal" style="font-size:11px; opacity:.92;">Pasang aplikasi agar lebih cepat &amp; layar penuh</span>
+              </span>
+              <i class="bi bi-cloud-arrow-down-fill fs-5 flex-shrink-0"></i>
             </button>
           </div>
         </form>
