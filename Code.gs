@@ -208,15 +208,17 @@ function getDailyRuntimeStats(config) {
   try {
     const props = PropertiesService.getScriptProperties();
     const usedMs = Number(props.getProperty(getTodayRuntimeKey()) || 0);
-    const usedMin = Math.round((usedMs / 60000) * 100) / 100;
+    const usedSec = Math.round((usedMs / 1000) * 10) / 10;
+    const usedMin = usedMs > 0 && usedMs < 600 ? 0.01 : Math.round((usedMs / 60000) * 100) / 100;
     const remainingMin = Math.max(0, Math.round((quotaMin - usedMin) * 100) / 100);
     return {
       quota_menit: quotaMin,
       terpakai_menit: usedMin,
+      terpakai_detik: usedSec,
       sisa_menit: remainingMin
     };
   } catch (e) {
-    return { quota_menit: quotaMin, terpakai_menit: 0, sisa_menit: quotaMin };
+    return { quota_menit: quotaMin, terpakai_menit: 0, terpakai_detik: 0, sisa_menit: quotaMin };
   }
 }
 

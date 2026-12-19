@@ -909,8 +909,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           <section id="sec-monitoring" class="guru-section d-none">
             <div class="page-head">
               <div>
-                <h6 class="page-head-title">Rekap &amp; Koreksi Nilai</h6>
-                <p class="page-head-desc">Pantau progres peserta, foto capture, log aktivitas, dan koreksi uraian.</p>
+                <h6 class="page-head-title">Rekap &amp; Detail Nilai</h6>
+                <p class="page-head-desc">Pantau progres peserta, foto capture, dan detail pengerjaan siswa.</p>
               </div>
               <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-outline-primary" onclick="fetchMonitoringData()">
@@ -949,25 +949,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                     </tr>
                   </thead>
                   <tbody id="tbody-monitoring"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="modern-card overflow-hidden">
-              <div class="card-header">
-                <div class="fw-bold"><i class="bi bi-journal-text me-1"></i> Log Aktivitas &amp; Pelanggaran Siswa</div>
-              </div>
-              <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
-                <table class="table table-sm table-hover align-middle mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Waktu</th>
-                      <th>Siswa</th>
-                      <th>Aktivitas</th>
-                      <th>Detail</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbody-activity-logs"></tbody>
                 </table>
               </div>
             </div>
@@ -1527,12 +1508,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                   </div>
                 </div>
 
-                <!-- GAMBAR SOAL DI ATAS EDITOR WORD -->
+                <!-- GAMBAR SOAL DI ATAS EDITOR WORD (MULTI GAMBAR / TAB) -->
                 <div class="p-2 bg-light rounded border mb-3">
-                  <div class="d-flex justify-content-between align-items-center mb-1">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
                     <label class="form-label small fw-semibold mb-0">Gambar Soal (Auto Upload Drive / Paste URL atau &lt;svg&gt;)</label>
                     <span id="soal-img-upload-status" class="small fw-semibold text-primary d-none"><span class="spinner-border spinner-border-sm me-1"></span>Mengupload...</span>
                   </div>
+                  <div class="d-flex flex-wrap align-items-center gap-1 mb-2" id="soal-img-tabs"></div>
                   <div class="input-group input-group-sm mb-2">
                     <input type="file" id="soal-file-img" class="form-control" accept="image/*" onchange="uploadImageSoal()" />
                   </div>
@@ -1957,18 +1939,17 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     </div>
   </div>
 
-  <!-- MODAL KOREKSI MANUAL URAIAN -->
-  <div class="modal fade" id="modalKoreksi" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+  <!-- MODAL DETAIL PENGERJAAN SISWA -->
+  <div class="modal fade" id="modalDetailSiswa" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title fw-bold">Koreksi Manual Soal Uraian</h5>
+          <h5 class="modal-title fw-bold" id="detail-siswa-title">Detail Pengerjaan Siswa</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
-        <div class="modal-body" id="koreksi-body"></div>
+        <div class="modal-body" id="detail-siswa-body"></div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
-          <button type="button" class="btn btn-primary fw-bold" onclick="submitManualGrade()">Simpan Nilai Koreksi</button>
         </div>
       </div>
     </div>
@@ -1982,7 +1963,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     let currentSoalList = [];
     let monitoringData = { peserta: [], soal: [] };
     let captureList = [];
-    let activeKoreksiLogId = null;
 
     // ==================== SIDEBAR & NAVIGATION ====================
     function togglePass(inputId, btn) {
@@ -2003,7 +1983,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     const SECTION_SUBTITLES = {
       "sec-sesi": "Buat & atur jadwal ujian, token, dan aturan pengerjaan",
       "sec-soal": "Kelola soal PG, PGK, Benar/Salah, menjodohkan, isian, dan uraian",
-      "sec-monitoring": "Pantau progres peserta, foto capture, log aktivitas, dan koreksi uraian",
+      "sec-monitoring": "Pantau progres peserta, foto capture, dan detail pengerjaan siswa",
       "sec-online": "Pantau siswa yang sedang mengerjakan secara langsung (auto-refresh 1 menit)",
       "sec-aktivitas": "Log Login, Submit Ujian, dan Pelanggaran siswa (hapus otomatis default 60 hari)",
       "sec-analisis": "Analisis ketercapaian Elemen/Bab dan persentase benar/salah per butir soal",
@@ -2846,8 +2826,13 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const opsi = safeParse(s.Opsi_JSON, []);
       const kunci = safeParse(s.Kunci_Jawaban_JSON, "");
       let html = `<div class="soal-detail-q">${s.Pertanyaan_HTML || ""}</div>`;
-      if (s.URL_Gambar) {
-        html += `<div class="soal-detail-img"><a href="${escapeHtml(s.URL_Gambar)}" target="_blank" rel="noopener"><img src="${escapeHtml(s.URL_Gambar)}" alt="Gambar soal" loading="lazy" /></a></div>`;
+      const imgs = parseSoalImages(s.URL_Gambar, extractImgStyleFromHtml(s.Pertanyaan_HTML));
+      if (imgs.length) {
+        html += `<div class="soal-detail-img d-flex flex-column gap-2">${imgs.map(im => {
+          const v = im.url.trim();
+          if (v.toLowerCase().startsWith("<svg")) return `<div style="max-width:100%;">${v}</div>`;
+          return `<a href="${escapeHtml(v)}" target="_blank" rel="noopener"><img src="${escapeHtml(v)}" alt="Gambar soal" loading="lazy" style="max-height:220px;" /></a>`;
+        }).join("")}</div>`;
       }
       if (tipe === "PG" || tipe === "PGK") {
         const kunciSet = new Set(Array.isArray(kunci) ? kunci.map(k => String(k).trim().toUpperCase()) : [String(kunci || "").trim().toUpperCase()].filter(Boolean));
@@ -2855,9 +2840,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         if (list.length) {
           html += `<div class="soal-opts">${list.map(o => {
             const isKey = kunciSet.has(String(o.key).trim().toUpperCase());
+            const imgHtml = o.image ? (String(o.image).trim().toLowerCase().startsWith("<svg") ? `<div class="mt-1" style="max-width:160px;">${o.image}</div>` : `<div class="mt-1"><img src="${escapeHtml(o.image)}" class="img-fluid rounded border" style="max-height:90px;" /></div>`) : "";
             return `<div class="soal-opt ${isKey ? "is-key" : ""}">
               <span class="key">${escapeHtml(o.key)}</span>
-              <span class="opt-txt">${escapeHtml(o.text || "")}</span>
+              <span class="opt-txt">${escapeHtml(o.text || "")}${imgHtml}</span>
               ${isKey ? `<span class="opt-mark"><i class="bi bi-check-circle-fill"></i>Kunci</span>` : ""}
             </div>`;
           }).join("")}</div>`;
@@ -2938,44 +2924,88 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     let activeModalSoalIdx = -1;
+    let soalImageList = [{ url: "", width: "100%", align: "center" }];
+    let activeImgTabIdx = 0;
+    let sessionUploadedImages = new Set();
 
-    function openSoalModal(soal = null, skipShow = false) {
+    function extractImgStyleFromHtml(rawHtml) {
+      const m = String(rawHtml || "").match(/<!--IMG_STYLE:(.*?)-->/);
+      if (m && m[1]) {
+        const [w, al] = m[1].split("|");
+        return { width: w || "100%", align: al || "center" };
+      }
+      return { width: "100%", align: "center" };
+    }
+
+    function parseSoalImages(rawUrlGambar, defaultStyle = { width: "100%", align: "center" }) {
+      const str = String(rawUrlGambar || "").trim();
+      if (!str) return [];
+      if (str.startsWith("[")) {
+        try {
+          const arr = JSON.parse(str);
+          if (Array.isArray(arr)) {
+            return arr.map(item => typeof item === "string"
+              ? { url: item, width: defaultStyle.width || "100%", align: defaultStyle.align || "center" }
+              : { url: String(item.url || ""), width: item.width || "100%", align: item.align || "center" }
+            ).filter(x => x.url.trim());
+          }
+        } catch (e) { /* fallback */ }
+      }
+      return [{ url: str, width: defaultStyle.width || "100%", align: defaultStyle.align || "center" }];
+    }
+
+    function cleanupUnsavedSessionImages() {
+      if (!sessionUploadedImages.size) return;
+      const urls = Array.from(sessionUploadedImages);
+      sessionUploadedImages.clear();
+      urls.forEach(url => {
+        if (!url || url.toLowerCase().startsWith("<svg")) return;
+        callAPI("deleteGambarSoal", { url, id_soal: "" }, { silent: true }).catch(() => {});
+      });
+    }
+
+    document.getElementById("modalSoal").addEventListener("hidden.bs.modal", () => {
+      cleanupUnsavedSessionImages();
+    });
+
+    function openSoalModal(soal = null, skipShow = false, preset = null) {
+      if (!skipShow) cleanupUnsavedSessionImages();
       activeModalSoalIdx = soal ? currentSoalList.findIndex(s => String(s.ID_Soal) === String(soal.ID_Soal)) : -1;
 
       document.getElementById("modal-soal-title").textContent = soal ? `Edit Soal #${soal.Nomor}` : "Tambah Soal Baru";
       document.getElementById("soal-id").value = soal ? soal.ID_Soal : "";
-      document.getElementById("soal-tipe").value = soal ? soal.Tipe_Soal : "PG";
-      document.getElementById("soal-bobot").value = soal ? soal.Bobot : 1;
-      document.getElementById("soal-elemen").value = soal ? (soal.Elemen_Bab || "") : "";
+      document.getElementById("soal-tipe").value = soal ? soal.Tipe_Soal : (preset?.tipe || "PG");
+      document.getElementById("soal-bobot").value = soal ? soal.Bobot : (preset?.bobot || 1);
+      document.getElementById("soal-elemen").value = soal ? (soal.Elemen_Bab || "") : (preset?.elemen || "");
       const rawHtml = soal ? (soal.Pertanyaan_HTML || "") : "";
       const tagM = rawHtml.match(/<!--FOLDER:(.*?)-->/);
-      const defaultFolder = tagM ? tagM[1] : (activeSoalFolder !== "ALL" ? activeSoalFolder : "");
+      const defaultFolder = tagM ? tagM[1] : (preset?.folder !== undefined ? preset.folder : (activeSoalFolder !== "ALL" ? activeSoalFolder : ""));
       document.getElementById("soal-folder").value = defaultFolder;
-      document.getElementById("soal-nomor").value = soal ? soal.Nomor : (defaultFolder ? getNextFolderNumber(defaultFolder) : 1);
+      document.getElementById("soal-nomor").value = soal ? soal.Nomor : (preset?.nomor || (defaultFolder ? getNextFolderNumber(defaultFolder) : (currentSoalList.length + 1)));
       updateSoalKodeBadge();
-      const styleM = rawHtml.match(/<!--IMG_STYLE:(.*?)-->/);
-      if (styleM && styleM[1]) {
-        const [w, al] = styleM[1].split("|");
-        mainImgStyle = { width: w || "100%", align: al || "center" };
-      } else {
-        mainImgStyle = { width: "100%", align: "center" };
-      }
+
+      const defStyle = extractImgStyleFromHtml(rawHtml);
+      mainImgStyle = defStyle;
+      const parsedImgs = soal ? parseSoalImages(soal.URL_Gambar, defStyle) : [];
+      soalImageList = parsedImgs.length ? parsedImgs : [{ url: "", width: defStyle.width, align: defStyle.align }];
+      activeImgTabIdx = 0;
+
       const htmlVal = rawHtml.replace(/<!--FOLDER:.*?-->/g, "").replace(/<!--IMG_STYLE:.*?-->/g, "");
       document.getElementById("soal-pertanyaan").value = htmlVal;
       document.getElementById("soal-editor").innerHTML = htmlVal;
       document.getElementById("soal-pembahasan").value = soal ? (soal.Pembahasan_HTML || "") : "";
-      document.getElementById("soal-url-gambar").value = soal ? (soal.URL_Gambar || "") : "";
-      renderMainImgPreviewBox();
+      loadActiveImgTabToInputs();
+      renderSoalImageTabs();
       updateSoalPreview();
-      syncSoalImageLockState();
 
       const navGroup = document.getElementById("soal-nav-group");
+      navGroup.classList.remove("d-none");
       if (activeModalSoalIdx >= 0) {
-        navGroup.classList.remove("d-none");
         document.getElementById("btn-modal-prev-soal").disabled = activeModalSoalIdx <= 0;
-        document.getElementById("btn-modal-next-soal").disabled = activeModalSoalIdx >= currentSoalList.length - 1;
+        document.getElementById("btn-modal-next-soal").disabled = false;
       } else {
-        navGroup.classList.add("d-none");
+        document.getElementById("btn-modal-prev-soal").disabled = currentSoalList.length === 0;
+        document.getElementById("btn-modal-next-soal").disabled = false;
       }
 
       renderSoalBuilder(soal ? safeParse(soal.Opsi_JSON, null) : null, soal ? safeParse(soal.Kunci_Jawaban_JSON, null) : null);
@@ -2985,9 +3015,28 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     function navigateModalSoal(delta) {
-      const nextIdx = activeModalSoalIdx + delta;
-      if (nextIdx >= 0 && nextIdx < currentSoalList.length) {
-        openSoalModal(currentSoalList[nextIdx], true);
+      cleanupUnsavedSessionImages();
+      if (activeModalSoalIdx >= 0) {
+        const nextIdx = activeModalSoalIdx + delta;
+        if (nextIdx >= 0 && nextIdx < currentSoalList.length) {
+          openSoalModal(currentSoalList[nextIdx], true);
+        } else if (delta > 0 && nextIdx >= currentSoalList.length) {
+          const cur = currentSoalList[activeModalSoalIdx];
+          const folder = document.getElementById("soal-folder").value.trim();
+          const elemen = document.getElementById("soal-elemen").value.trim();
+          openSoalModal(null, true, { nomor: Number(cur.Nomor || currentSoalList.length) + 1, folder, elemen, tipe: cur.Tipe_Soal, bobot: cur.Bobot });
+        }
+      } else {
+        if (delta < 0 && currentSoalList.length > 0) {
+          openSoalModal(currentSoalList[currentSoalList.length - 1], true);
+        } else if (delta > 0) {
+          const curNo = Number(document.getElementById("soal-nomor").value || 1);
+          const folder = document.getElementById("soal-folder").value.trim();
+          const elemen = document.getElementById("soal-elemen").value.trim();
+          const tipe = document.getElementById("soal-tipe").value;
+          const bobot = document.getElementById("soal-bobot").value;
+          openSoalModal(null, true, { nomor: curNo + 1, folder, elemen, tipe, bobot });
+        }
       }
     }
 
@@ -3090,14 +3139,75 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       return "display:block; margin:6px auto;";
     }
 
+    function renderSoalImageTabs() {
+      const wrap = document.getElementById("soal-img-tabs");
+      if (!wrap) return;
+      wrap.innerHTML = soalImageList.map((im, idx) => {
+        const isActive = idx === activeImgTabIdx;
+        const hasVal = Boolean(im.url && im.url.trim());
+        return `<div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-xs ${isActive ? "btn-primary" : "btn-outline-secondary"} py-0 px-2" onclick="switchSoalImgTab(${idx})">
+            <i class="bi bi-image me-1"></i>Gambar ${idx + 1}${hasVal ? " ✓" : ""}
+          </button>
+          ${soalImageList.length > 1 ? `<button type="button" class="btn btn-xs ${isActive ? "btn-primary" : "btn-outline-secondary"} py-0 px-1" onclick="removeSoalImgTab(${idx})" title="Tutup Tab Gambar">&times;</button>` : ""}
+        </div>`;
+      }).join("") + `<button type="button" class="btn btn-xs btn-outline-success py-0 px-2" onclick="addSoalImgTab()"><i class="bi bi-plus-lg me-1"></i>Tambah Gambar</button>`;
+    }
+
+    function loadActiveImgTabToInputs() {
+      const cur = soalImageList[activeImgTabIdx] || { url: "", width: "100%", align: "center" };
+      mainImgStyle = { width: cur.width || "100%", align: cur.align || "center" };
+      const urlInp = document.getElementById("soal-url-gambar");
+      if (urlInp) urlInp.value = cur.url || "";
+      const fi = document.getElementById("soal-file-img");
+      if (fi) fi.value = "";
+      renderMainImgPreviewBox();
+      syncSoalImageLockState();
+    }
+
+    function switchSoalImgTab(idx) {
+      if (idx < 0 || idx >= soalImageList.length) return;
+      activeImgTabIdx = idx;
+      loadActiveImgTabToInputs();
+      renderSoalImageTabs();
+    }
+
+    function addSoalImgTab() {
+      soalImageList.push({ url: "", width: "100%", align: "center" });
+      activeImgTabIdx = soalImageList.length - 1;
+      loadActiveImgTabToInputs();
+      renderSoalImageTabs();
+    }
+
+    function removeSoalImgTab(idx) {
+      if (soalImageList.length <= 1) return;
+      const item = soalImageList[idx];
+      if (item && item.url && item.url.trim() && !item.url.trim().toLowerCase().startsWith("<svg")) {
+        if (!confirm("Hapus gambar pada tab ini dari Drive?")) return;
+        const url = item.url.trim();
+        sessionUploadedImages.delete(url);
+        callAPI("deleteGambarSoal", { url, id_soal: document.getElementById("soal-id").value || "" }, { silent: true }).catch(() => {});
+      }
+      soalImageList.splice(idx, 1);
+      if (activeImgTabIdx >= soalImageList.length) activeImgTabIdx = soalImageList.length - 1;
+      loadActiveImgTabToInputs();
+      renderSoalImageTabs();
+      updateSoalPreview();
+    }
+
     function setMainImgStyle(patch) {
       mainImgStyle = { ...mainImgStyle, ...patch };
+      if (soalImageList[activeImgTabIdx]) {
+        soalImageList[activeImgTabIdx].width = mainImgStyle.width;
+        soalImageList[activeImgTabIdx].align = mainImgStyle.align;
+      }
       renderMainImgPreviewBox();
       updateSoalPreview();
     }
 
     function renderMainImgPreviewBox() {
-      const val = document.getElementById("soal-url-gambar").value.trim();
+      const cur = soalImageList[activeImgTabIdx] || { url: "" };
+      const val = String(cur.url || "").trim();
       const box = document.getElementById("soal-img-preview-box");
       const ctrl = document.getElementById("soal-img-controls");
       const img = document.getElementById("soal-img-preview");
@@ -3130,7 +3240,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
     }
 
     function onManualUrlOrSvgInput() {
+      const val = document.getElementById("soal-url-gambar").value.trim();
+      if (soalImageList[activeImgTabIdx]) soalImageList[activeImgTabIdx].url = val;
       renderMainImgPreviewBox();
+      renderSoalImageTabs();
       updateSoalPreview();
       syncSoalImageLockState();
     }
@@ -3142,17 +3255,18 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       const badge = document.getElementById("preview-tipe-badge");
       if (badge) badge.textContent = tipe;
       const html = document.getElementById("soal-editor").innerHTML;
-      const imgVal = document.getElementById("soal-url-gambar").value.trim();
 
       let mediaHtml = "";
-      if (imgVal) {
-        const styleStr = `width:${mainImgStyle.width}; max-width:100%; height:auto; ${getMainImgAlignCss(mainImgStyle.align)}`;
+      soalImageList.forEach(im => {
+        const imgVal = String(im.url || "").trim();
+        if (!imgVal) return;
+        const styleStr = `width:${im.width || "100%"}; max-width:100%; height:auto; ${getMainImgAlignCss(im.align || "center")}`;
         if (imgVal.toLowerCase().startsWith("<svg")) {
-          mediaHtml = `<div class="mb-2" style="${styleStr}">${imgVal}</div>`;
+          mediaHtml += `<div class="mb-2" style="${styleStr}">${imgVal}</div>`;
         } else {
-          mediaHtml = `<div class="mb-2"><img src="${escapeHtml(imgVal)}" class="img-fluid rounded" style="${styleStr}" /></div>`;
+          mediaHtml += `<div class="mb-2"><img src="${escapeHtml(imgVal)}" class="img-fluid rounded" style="${styleStr}" /></div>`;
         }
-      }
+      });
 
       let opsiHtml = "";
       if (tipe === "PG" || tipe === "PGK") {
@@ -3161,10 +3275,17 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           opsiHtml = `<div class="mt-3 pt-2 border-top d-grid gap-1">` + rows.map(r => {
             const key = r.querySelector(".pg-key")?.textContent || "";
             const txt = r.querySelector(".pg-text")?.value || "";
+            const imgVal = r.querySelector(".pg-img")?.value?.trim() || "";
             const isKey = r.querySelector(".pg-kunci")?.checked;
+            const imgPreview = imgVal
+              ? (imgVal.toLowerCase().startsWith("<svg")
+                  ? `<div class="mt-1" style="max-width:150px;">${imgVal}</div>`
+                  : `<div class="mt-1"><img src="${escapeHtml(imgVal)}" class="img-fluid rounded border" style="max-height:90px;" /></div>`)
+              : "";
             return `<div class="p-2 rounded border ${isKey ? "border-success bg-success-subtle" : "bg-light"}">
-              <strong class="me-2">${escapeHtml(key)}.</strong>${escapeHtml(txt || "(Kosong)")}
+              <strong class="me-2">${escapeHtml(key)}.</strong>${escapeHtml(txt || (imgVal ? "" : "(Kosong)"))}
               ${isKey ? `<span class="badge bg-success float-end">Kunci</span>` : ""}
+              ${imgPreview}
             </div>`;
           }).join("") + `</div>`;
         }
@@ -3189,14 +3310,35 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         ];
         const kunciSet = new Set(Array.isArray(existingKunci) ? existingKunci : (existingKunci ? [existingKunci] : []));
         area.innerHTML = `<label class="form-label small fw-bold">Opsi Jawaban & Kunci (${tipe === "PG" ? "Pilih 1 Benar" : "Centang Semua Benar"}):</label>
-          <div id="pg-rows">${opts.map(o => `
-            <div class="input-group input-group-sm mb-2 pg-row">
-              <span class="input-group-text fw-bold pg-key" style="width:40px;">${escapeHtml(o.key)}</span>
-              <input type="text" class="form-control pg-text" value="${escapeHtml(o.text)}" placeholder="Teks opsi ${escapeHtml(o.key)}" required />
-              <div class="input-group-text">
-                <input class="form-check-input mt-0 pg-kunci" type="${tipe === "PG" ? "radio" : "checkbox"}" name="pg_kunci_group" value="${escapeHtml(o.key)}" ${kunciSet.has(o.key) ? "checked" : ""} />
+          <div id="pg-rows">${opts.map((o, idx) => {
+            const imgVal = o.image || "";
+            const hasImg = Boolean(imgVal.trim());
+            const prevHtml = hasImg
+              ? (imgVal.trim().toLowerCase().startsWith("<svg")
+                  ? `<div class="mt-1" style="max-width:120px;">${imgVal}</div>`
+                  : `<img src="${escapeHtml(imgVal)}" class="img-fluid rounded border mt-1" style="max-height:70px;" />`)
+              : "";
+            return `
+            <div class="p-2 mb-2 border rounded bg-white pg-row" data-idx="${idx}">
+              <div class="input-group input-group-sm mb-1">
+                <span class="input-group-text fw-bold pg-key" style="width:40px;">${escapeHtml(o.key)}</span>
+                <input type="text" class="form-control pg-text" value="${escapeHtml(o.text || "")}" placeholder="Teks opsi ${escapeHtml(o.key)} (opsional jika pakai gambar)" />
+                <div class="input-group-text">
+                  <input class="form-check-input mt-0 pg-kunci" type="${tipe === "PG" ? "radio" : "checkbox"}" name="pg_kunci_group" value="${escapeHtml(o.key)}" ${kunciSet.has(o.key) ? "checked" : ""} />
+                </div>
               </div>
-            </div>`).join("")}</div>`;
+              <div class="d-flex flex-wrap align-items-center gap-1">
+                <label class="btn btn-xs btn-outline-secondary py-0 px-2 mb-0" style="cursor:pointer;">
+                  <i class="bi bi-image me-1"></i>Upload Gambar
+                  <input type="file" class="d-none pg-file-img" accept="image/*" onchange="uploadOptionImage(${idx}, this)" ${hasImg ? "disabled" : ""} />
+                </label>
+                <input type="text" class="form-control form-control-sm pg-img" style="flex:1; min-width:160px; font-size:11px;" value="${escapeHtml(imgVal)}" placeholder="Atau paste URL / <svg>..." oninput="onOptionImgInput(${idx})" ${hasImg ? "readonly" : ""} />
+                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 pg-del-img ${hasImg ? "" : "d-none"}" onclick="deleteOptionImage(${idx})" title="Hapus gambar opsi"><i class="bi bi-trash"></i></button>
+                <span class="small text-primary pg-img-status d-none"><span class="spinner-border spinner-border-sm"></span></span>
+              </div>
+              <div class="pg-img-preview">${prevHtml}</div>
+            </div>`;
+          }).join("")}</div>`;
       } else if (tipe === "BS") {
         const rows = Array.isArray(existingOpsi) && existingOpsi.length ? existingOpsi : [{ id: "0", text: "" }, { id: "1", text: "" }];
         const kunciObj = existingKunci && typeof existingKunci === "object" ? existingKunci : {};
@@ -3269,6 +3411,76 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (btnDel) btnDel.classList.toggle("d-none", !hasUrl);
     }
 
+    function syncOptionRowUI(row) {
+      if (!row) return;
+      const inp = row.querySelector(".pg-img");
+      const fi = row.querySelector(".pg-file-img");
+      const btnDel = row.querySelector(".pg-del-img");
+      const prev = row.querySelector(".pg-img-preview");
+      const val = inp ? inp.value.trim() : "";
+      const hasImg = Boolean(val);
+      if (inp) inp.readOnly = hasImg;
+      if (fi) fi.disabled = hasImg;
+      if (btnDel) btnDel.classList.toggle("d-none", !hasImg);
+      if (prev) {
+        prev.innerHTML = hasImg
+          ? (val.toLowerCase().startsWith("<svg")
+              ? `<div class="mt-1" style="max-width:120px;">${val}</div>`
+              : `<img src="${escapeHtml(val)}" class="img-fluid rounded border mt-1" style="max-height:70px;" />`)
+          : "";
+      }
+    }
+
+    function onOptionImgInput(idx) {
+      const row = document.querySelector(`.pg-row[data-idx="${idx}"]`);
+      syncOptionRowUI(row);
+      updateSoalPreview();
+    }
+
+    function uploadOptionImage(idx, fileInput) {
+      const file = fileInput && fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const row = document.querySelector(`.pg-row[data-idx="${idx}"]`);
+      const st = row ? row.querySelector(".pg-img-status") : null;
+      if (st) st.classList.remove("d-none");
+      fileInput.disabled = true;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await callAPI("uploadGambarSoal", { image_base64: reader.result, mime_type: file.type }, { silent: true });
+          if (res.status !== "ok") throw new Error(res.message);
+          sessionUploadedImages.add(res.url);
+          const inp = row.querySelector(".pg-img");
+          if (inp) inp.value = res.url;
+          fileInput.value = "";
+          syncOptionRowUI(row);
+          updateSoalPreview();
+          showToast("Gambar opsi terupload ke Drive!", "success");
+        } catch (err) {
+          fileInput.value = "";
+          showToast("Gagal upload gambar opsi: " + err.message, "danger");
+        } finally {
+          if (st) st.classList.add("d-none");
+          syncOptionRowUI(row);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function deleteOptionImage(idx) {
+      const row = document.querySelector(`.pg-row[data-idx="${idx}"]`);
+      if (!row) return;
+      const inp = row.querySelector(".pg-img");
+      const url = inp ? inp.value.trim() : "";
+      if (!url) return;
+      inp.value = "";
+      syncOptionRowUI(row);
+      updateSoalPreview();
+      if (url.toLowerCase().startsWith("<svg")) return;
+      sessionUploadedImages.delete(url);
+      callAPI("deleteGambarSoal", { url, id_soal: "" }, { silent: true }).catch(() => {});
+    }
+
     async function uploadImageSoal() {
       const fi = document.getElementById("soal-file-img");
       if (!fi.files.length) return;
@@ -3281,9 +3493,12 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         try {
           const res = await callAPI("uploadGambarSoal", { image_base64: reader.result, mime_type: file.type }, { silent: true });
           if (res.status !== "ok") throw new Error(res.message);
+          sessionUploadedImages.add(res.url);
+          if (soalImageList[activeImgTabIdx]) soalImageList[activeImgTabIdx].url = res.url;
           document.getElementById("soal-url-gambar").value = res.url;
           fi.value = "";
           renderMainImgPreviewBox();
+          renderSoalImageTabs();
           updateSoalPreview();
           syncSoalImageLockState();
           showToast("Gambar otomatis terupload ke Google Drive!", "success");
@@ -3304,17 +3519,16 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       if (!confirm("Hapus gambar soal ini?")) return;
       const idSoal = document.getElementById("soal-id").value;
       document.getElementById("soal-url-gambar").value = "";
+      if (soalImageList[activeImgTabIdx]) soalImageList[activeImgTabIdx].url = "";
       renderMainImgPreviewBox();
+      renderSoalImageTabs();
       updateSoalPreview();
       syncSoalImageLockState();
       if (url.toLowerCase().startsWith("<svg")) return;
+      sessionUploadedImages.delete(url);
       showToast("Gambar dihapus. Menyinkronkan di latar belakang...", "info");
       callAPI("deleteGambarSoal", { url, id_soal: idSoal }, { silent: true }).then(res => {
         if (res.status !== "ok") throw new Error(res.message);
-        if (idSoal) {
-          const item = currentSoalList.find(s => String(s.ID_Soal) === String(idSoal));
-          if (item) item.URL_Gambar = "";
-        }
       }).catch(err => showToast("Gagal hapus gambar di server: " + err.message, "danger"));
     }
 
@@ -3330,7 +3544,11 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         const selectedKeys = [];
         document.querySelectorAll(".pg-row").forEach(r => {
           const key = r.querySelector(".pg-key").textContent.trim();
-          opsiJson.push({ key, text: r.querySelector(".pg-text").value });
+          const txt = r.querySelector(".pg-text").value;
+          const img = r.querySelector(".pg-img")?.value?.trim() || "";
+          const obj = { key, text: txt };
+          if (img) obj.image = img;
+          opsiJson.push(obj);
           if (r.querySelector(".pg-kunci").checked) selectedKeys.push(key);
         });
         if (!selectedKeys.length) return showToast("Pilih minimal 1 kunci jawaban!", "warning");
@@ -3350,6 +3568,10 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         kunciJson = document.getElementById("uraian-kunci").value.trim();
       }
 
+      const validImgs = soalImageList.filter(im => im.url && im.url.trim());
+      const serializedImgs = validImgs.length === 0 ? "" : (validImgs.length === 1 ? validImgs[0].url.trim() : JSON.stringify(validImgs));
+      const firstStyle = validImgs[0] || mainImgStyle;
+
       const btn = document.getElementById("btn-save-soal"); btn.disabled = true;
       try {
         const res = await callAPI("saveSoal", {
@@ -3359,8 +3581,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           Tipe_Soal: tipe,
           Pertanyaan_HTML: (document.getElementById("soal-folder").value.trim()
             ? `<!--FOLDER:${normalizeFolderName(document.getElementById("soal-folder").value)}-->`
-            : "") + `<!--IMG_STYLE:${mainImgStyle.width}|${mainImgStyle.align}-->` + document.getElementById("soal-pertanyaan").value,
-          URL_Gambar: document.getElementById("soal-url-gambar").value.trim(),
+            : "") + `<!--IMG_STYLE:${firstStyle.width}|${firstStyle.align}-->` + document.getElementById("soal-pertanyaan").value,
+          URL_Gambar: serializedImgs,
           Opsi_JSON: opsiJson, Kunci_Jawaban_JSON: kunciJson,
           Bobot: Number(document.getElementById("soal-bobot").value),
           Elemen_Bab: document.getElementById("soal-elemen").value.trim(),
@@ -3368,6 +3590,7 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           Pembuat_Guru: guruUser ? guruUser.username : ""
         });
         if (res.status !== "ok") throw new Error(res.message);
+        sessionUploadedImages.clear();
         bootstrap.Modal.getInstance(document.getElementById("modalSoal")).hide();
         showToast(res.message, "success"); fetchBankSoal();
       } catch (err) { showToast(err.message, "danger"); }
@@ -3402,7 +3625,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
           monitoringData = monRes.data;
           document.getElementById("stat-total-peserta").textContent = (monitoringData.peserta || []).length;
           renderMonitoringTable();
-          renderActivityLogs();
         }
       } catch (err) { showToast("Gagal memuat monitoring: " + err.message, "danger"); }
     }
@@ -3460,37 +3682,160 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
             <button class="btn btn-sm btn-outline-info me-1" onclick="openGaleriSiswa('${escapeHtml(p.id_log)}')" title="Lihat Galeri Foto Capture Sesi Ini">
               <i class="bi bi-images"></i> <span class="badge bg-info text-dark">${cCount}</span>
             </button>
-            <button class="btn btn-sm btn-outline-primary" onclick="openKoreksiModal('${p.id_log}')"><i class="bi bi-check2-square me-1"></i>Koreksi Uraian</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="openDetailSiswaModal('${escapeHtml(p.id_log)}')"><i class="bi bi-list-check me-1"></i>Detail</button>
           </td>
         </tr>`;
       }).join("");
     }
 
-    function openKoreksiModal(idLog) {
-      activeKoreksiLogId = idLog;
-      const peserta = monitoringData.peserta.find(p => p.id_log === idLog);
-      const uraianSoal = (monitoringData.soal || []).filter(s => String(s.Tipe_Soal).toUpperCase() === "URAIAN");
-      const body = document.getElementById("koreksi-body");
-      if (!uraianSoal.length) body.innerHTML = `<div class="alert alert-info mb-0">Tidak ada soal bertipe Uraian pada sesi ini.</div>`;
-      else {
-        const answers = (peserta.jawaban && peserta.jawaban.answers) || {};
-        const manuals = (peserta.jawaban && peserta.jawaban.manual_scores) || {};
-        body.innerHTML = `<div class="mb-3 fw-bold">Siswa: ${escapeHtml(peserta.nama_siswa)} (${escapeHtml(peserta.username)})</div>` +
-          uraianSoal.map(s => `<div class="card mb-3 border"><div class="card-header bg-light small fw-bold">Soal #${s.Nomor} (Bobot Maks: ${s.Bobot})</div><div class="card-body"><div class="small text-muted mb-2">${s.Pertanyaan_HTML}</div><div class="p-2 bg-light border rounded mb-2"><strong>Jawaban Siswa:</strong><br/>${escapeHtml(answers[s.ID_Soal] || "(Kosong)")}</div><div class="d-flex align-items-center gap-2"><label class="small fw-semibold">Skor (0 - ${s.Bobot}):</label><input type="number" class="form-control form-control-sm manual-score-input" style="width:100px;" data-soal-id="${s.ID_Soal}" min="0" max="${s.Bobot}" step="0.5" value="${manuals[s.ID_Soal] !== undefined ? manuals[s.ID_Soal] : 0}" /></div></div></div>`).join("");
+    function formatJawabanDetailSiswa(s, rawVal, isKunci) {
+      const tipe = String(s.Tipe_Soal || "").toUpperCase();
+      const opsi = safeParse(s.Opsi_JSON, null);
+      const isEmpty = rawVal === undefined || rawVal === null || rawVal === "" ||
+        (Array.isArray(rawVal) && rawVal.length === 0) ||
+        (typeof rawVal === "object" && !Array.isArray(rawVal) && Object.keys(rawVal).length === 0);
+      if (isEmpty) return isKunci ? "-" : "<span class='fst-italic text-muted'>(Kosong / Tidak dijawab)</span>";
+
+      if (tipe === "PG") {
+        const k = String(rawVal).trim().toUpperCase();
+        const opt = Array.isArray(opsi) ? opsi.find(o => String(o.key || "").trim().toUpperCase() === k) : null;
+        return opt && opt.text ? `<strong>${escapeHtml(k)}</strong>. ${escapeHtml(opt.text)}` : `<strong>${escapeHtml(k)}</strong>`;
       }
-      new bootstrap.Modal(document.getElementById("modalKoreksi")).show();
+      if (tipe === "PGK") {
+        const arr = (Array.isArray(rawVal) ? rawVal : [rawVal]).map(x => String(x).trim().toUpperCase()).filter(Boolean);
+        if (!arr.length) return isKunci ? "-" : "<span class='fst-italic text-muted'>(Kosong)</span>";
+        return arr.map(k => {
+          const opt = Array.isArray(opsi) ? opsi.find(o => String(o.key || "").trim().toUpperCase() === k) : null;
+          return `<div><strong>${escapeHtml(k)}</strong>${opt && opt.text ? ". " + escapeHtml(opt.text) : ""}</div>`;
+        }).join("");
+      }
+      if (tipe === "BS") {
+        const rows = Array.isArray(opsi) ? opsi : [];
+        const obj = (rawVal && typeof rawVal === "object") ? rawVal : {};
+        return rows.map((r, i) => {
+          const v = String(obj[String(i)] || "-").toUpperCase();
+          const label = v === "B" ? "Benar" : (v === "S" ? "Salah" : "-");
+          return `<div>${i + 1}. ${escapeHtml(r.text || r)} &rarr; <strong>${label}</strong></div>`;
+        }).join("") || escapeHtml(JSON.stringify(obj));
+      }
+      if (tipe === "MATCH") {
+        const kiri = (opsi && Array.isArray(opsi.kiri)) ? opsi.kiri : [];
+        const kanan = (opsi && Array.isArray(opsi.kanan)) ? opsi.kanan : [];
+        const obj = (rawVal && typeof rawVal === "object") ? rawVal : {};
+        const kananMap = {};
+        kanan.forEach(k => { kananMap[String(k.id)] = k.text || ""; });
+        return kiri.map(k => {
+          const pid = String(obj[String(k.id)] || "").trim();
+          const ptxt = pid && kananMap[pid] ? `${pid} (${kananMap[pid]})` : (pid || "-");
+          return `<div><strong>${escapeHtml(k.id)}</strong>. ${escapeHtml(k.text || "")} &rarr; <strong>${escapeHtml(ptxt)}</strong></div>`;
+        }).join("") || escapeHtml(JSON.stringify(obj));
+      }
+      if (tipe === "ISIAN" || tipe === "URAIAN") {
+        const txt = Array.isArray(rawVal) ? rawVal.join(" | ") : String(rawVal);
+        return escapeHtml(txt);
+      }
+      return escapeHtml(typeof rawVal === "object" ? JSON.stringify(rawVal) : String(rawVal));
     }
 
-    async function submitManualGrade() {
-      const inputs = document.querySelectorAll(".manual-score-input");
-      if (!inputs.length) return;
-      const manualScores = {}; inputs.forEach(inp => { manualScores[inp.dataset.soalId] = Number(inp.value || 0); });
-      try {
-        const res = await callAPI("saveManualGrade", { id_log: activeKoreksiLogId, manual_scores: manualScores });
-        if (res.status !== "ok") throw new Error(res.message);
-        bootstrap.Modal.getInstance(document.getElementById("modalKoreksi")).hide();
-        showToast(`Nilai diperbarui menjadi ${res.nilai}`, "success"); fetchMonitoringData();
-      } catch (err) { showToast(err.message, "danger"); }
+    function openDetailSiswaModal(idLog) {
+      const peserta = (monitoringData.peserta || []).find(p => String(p.id_log) === String(idLog));
+      if (!peserta) return;
+      const soalList = [...(monitoringData.soal || [])].sort((a, b) => Number(a.Nomor) - Number(b.Nomor));
+      const answers = (peserta.jawaban && peserta.jawaban.answers) || {};
+      const manuals = (peserta.jawaban && peserta.jawaban.manual_scores) || {};
+      const qTimes = (peserta.jawaban && peserta.jawaban.question_times) || {};
+
+      document.getElementById("detail-siswa-title").textContent = `Detail Pengerjaan — ${peserta.nama_siswa} (${peserta.username})`;
+      const body = document.getElementById("detail-siswa-body");
+
+      if (!soalList.length) {
+        body.innerHTML = `<div class="alert alert-info mb-0">Data soal untuk sesi ini tidak ditemukan.</div>`;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("modalDetailSiswa")).show();
+        return;
+      }
+
+      let cntBenar = 0, cntSalah = 0, cntKosong = 0, totalDetik = 0;
+      const itemsHtml = soalList.map((s, idx) => {
+        const ev = evalSoalStatus(s, answers, manuals);
+        if (ev.status === "B") cntBenar++;
+        else if (ev.status === "S") cntSalah++;
+        else cntKosong++;
+
+        const durSec = Math.max(0, Math.round(Number(qTimes[s.ID_Soal] || 0)));
+        totalDetik += durSec;
+        const durLabel = durSec >= 60 ? `${formatDurasiDetik(durSec)} (${durSec} dtk)` : `${durSec} dtk`;
+
+        let cardStyle = "";
+        let statusBadge = "";
+        if (ev.status === "B") {
+          cardStyle = "background-color:#dcfce7; border:1px solid #86efac;";
+          statusBadge = `<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Benar</span>`;
+        } else if (ev.status === "S") {
+          cardStyle = "background-color:#fce7f3; border:1px solid #f9a8d4;";
+          statusBadge = `<span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Salah</span>`;
+        } else {
+          cardStyle = "background-color:#fef9c3; border:1px solid #fde047;";
+          statusBadge = `<span class="badge bg-warning text-dark"><i class="bi bi-dash-circle me-1"></i>Kosong</span>`;
+        }
+
+        const qHtml = String(s.Pertanyaan_HTML || "").replace(/<!--FOLDER:.*?-->/g, "").replace(/<!--IMG_STYLE:.*?-->/g, "");
+        const jwbSiswaHtml = formatJawabanDetailSiswa(s, answers[s.ID_Soal], false);
+        const kunciParsed = safeParse(s.Kunci_Jawaban_JSON, s.Kunci_Jawaban_JSON);
+        const kunciHtml = formatJawabanDetailSiswa(s, kunciParsed, true);
+        const pembHtml = (s.Pembahasan_HTML && String(s.Pembahasan_HTML).trim())
+          ? s.Pembahasan_HTML
+          : `<span class="text-muted fst-italic">Belum ada pembahasan.</span>`;
+
+        return `
+          <div class="rounded-3 p-3 mb-3" style="${cardStyle}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-dark">No. ${escapeHtml(s.Nomor || (idx + 1))}</span>
+                <span class="badge bg-white text-dark border">${escapeHtml(s.Tipe_Soal || "PG")}</span>
+                ${statusBadge}
+              </div>
+              <span class="badge bg-white text-dark border"><i class="bi bi-stopwatch me-1"></i>Waktu pengerjaan: ${durLabel}</span>
+            </div>
+            <div class="bg-white bg-opacity-75 rounded p-2 mb-2 border border-light-subtle">
+              <div class="small fw-semibold text-muted mb-1">Soal:</div>
+              <div>${qHtml}</div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-md-6">
+                <div class="bg-white bg-opacity-75 rounded p-2 h-100 border border-light-subtle">
+                  <div class="small fw-bold text-secondary mb-1">Jawaban Siswa:</div>
+                  <div class="small">${jwbSiswaHtml}</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="bg-white bg-opacity-75 rounded p-2 h-100 border border-light-subtle">
+                  <div class="small fw-bold text-success mb-1">Jawaban Benar:</div>
+                  <div class="small">${kunciHtml}</div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white bg-opacity-75 rounded p-2 border border-light-subtle">
+              <div class="small fw-bold text-primary mb-1"><i class="bi bi-lightbulb me-1"></i>Pembahasan:</div>
+              <div class="small">${pembHtml}</div>
+            </div>
+          </div>`;
+      }).join("");
+
+      const summaryHtml = `
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 bg-light border rounded-3 mb-3">
+          <div>
+            <div class="fw-bold">${escapeHtml(peserta.nama_siswa)} <span class="text-muted fw-normal">(${escapeHtml(peserta.username)})</span></div>
+            <div class="small text-muted">Status: <strong>${escapeHtml(peserta.status)}</strong> &bull; Nilai Akhir: <strong class="text-primary fs-6">${peserta.nilai}</strong> &bull; Total Waktu Terrecord: <strong>${totalDetik >= 60 ? formatDurasiDetik(totalDetik) + " (" + totalDetik + " dtk)" : totalDetik + " dtk"}</strong></div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge px-3 py-2" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">Benar: ${cntBenar}</span>
+            <span class="badge px-3 py-2" style="background:#fce7f3;color:#9d174d;border:1px solid #f9a8d4;">Salah: ${cntSalah}</span>
+            <span class="badge px-3 py-2" style="background:#fef9c3;color:#854d0e;border:1px solid #fde047;">Kosong: ${cntKosong}</span>
+          </div>
+        </div>`;
+
+      body.innerHTML = summaryHtml + itemsHtml;
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("modalDetailSiswa")).show();
     }
 
     let activeGaleriAttempt = null;
@@ -3597,26 +3942,6 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       document.getElementById("zoom-cap-img").src = url;
       document.getElementById("zoom-cap-title").textContent = title;
       new bootstrap.Modal(document.getElementById("modalZoomCapture")).show();
-    }
-
-    function renderActivityLogs() {
-      const tbody = document.getElementById("tbody-activity-logs");
-      const logs = monitoringData.logs || [];
-      if (!logs.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-3">Belum ada log aktivitas siswa.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = logs.map(l => {
-        const isWarn = String(l.Aksi).includes("PINDAH_TAB") || String(l.Aksi).includes("PELANGGARAN");
-        return `
-          <tr>
-            <td class="small font-monospace">${new Date(l.Timestamp).toLocaleString("id-ID")}</td>
-            <td class="small"><strong>${escapeHtml(l.Nama_Siswa)}</strong> (${escapeHtml(l.Username)})</td>
-            <td><span class="badge ${isWarn ? "bg-danger" : "bg-info text-dark"}">${escapeHtml(l.Aksi)}</span></td>
-            <td class="small">${escapeHtml(l.Detail)}</td>
-          </tr>
-        `;
-      }).join("");
     }
 
     // ==================== AKTIVITAS SISWA (LOGIN, SUBMIT, PELANGGARAN) ====================
