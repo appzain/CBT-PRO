@@ -1182,16 +1182,62 @@
     }
     (async function loadLoginBranding() {
       try {
-        const res = await callAPI("getPublicConfig", {}, { retries: 1 });
-        if (res.status === "ok" && res.data) applyLoginBranding(res.data);
+        const rawCache = localStorage.getItem("CBT_PUBLIC_CFG_CACHE");
+        if (rawCache) {
+          const cachedCfg = JSON.parse(rawCache);
+          if (cachedCfg) applyLoginBranding(cachedCfg);
+        } else {
+          const hero = document.querySelector(".login-hero-inner");
+          if (hero) hero.style.opacity = "0";
+          setTimeout(() => { if (hero) { hero.style.transition = "opacity .2s"; hero.style.opacity = "1"; } }, 1800);
+        }
       } catch (e) { /* ignore */ }
+
+      try {
+        const res = await callAPI("getPublicConfig", {}, { retries: 1 });
+        if (res.status === "ok" && res.data) {
+          const prevRaw = localStorage.getItem("CBT_PUBLIC_CFG_CACHE");
+          const prevCfg = prevRaw ? JSON.parse(prevRaw) : null;
+          const merged = { ...res.data };
+          if (prevCfg && prevCfg._logoBase64 && prevCfg.LOGIN_LOGO_URL === merged.LOGIN_LOGO_URL) {
+            merged._logoBase64 = prevCfg._logoBase64;
+          }
+          applyLoginBranding(merged);
+          try { localStorage.setItem("CBT_PUBLIC_CFG_CACHE", JSON.stringify(merged)); } catch (e) {}
+
+          const logoUrl = String(merged.LOGIN_LOGO_URL || "").trim();
+          if (logoUrl && !logoUrl.toLowerCase().startsWith("<svg") && !logoUrl.startsWith("data:") && (!merged._logoBase64 || !prevCfg || prevCfg.LOGIN_LOGO_URL !== logoUrl)) {
+            cacheLogoAsBase64(logoUrl, merged);
+          }
+        }
+      } catch (e) { /* ignore */ }
+      const hero = document.querySelector(".login-hero-inner");
+      if (hero) { hero.style.transition = "opacity .2s"; hero.style.opacity = "1"; }
     })();
+
+    async function cacheLogoAsBase64(url, cfgObj) {
+      try {
+        const resp = await fetch(url, { mode: "cors" });
+        if (!resp.ok) return;
+        const blob = await resp.blob();
+        if (blob.size > 400 * 1024) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const updated = { ...cfgObj, _logoBase64: reader.result };
+            localStorage.setItem("CBT_PUBLIC_CFG_CACHE", JSON.stringify(updated));
+          } catch (e) { /* quota exceeded */ }
+        };
+        reader.readAsDataURL(blob);
+      } catch (e) { /* ignore CORS */ }
+    }
 
     function applyLoginBranding(cfg) {
       if (cfg.LOGIN_TITLE) document.getElementById("login-title-text").textContent = cfg.LOGIN_TITLE;
       if (cfg.LOGIN_SUBTITLE) document.getElementById("login-subtitle-text").textContent = cfg.LOGIN_SUBTITLE;
-      if (cfg.LOGIN_LOGO_URL && cfg.LOGIN_LOGO_URL.trim() !== "") {
-        let logoUrl = cfg.LOGIN_LOGO_URL.trim();
+      const rawLogo = (cfg._logoBase64 && cfg._logoBase64.startsWith("data:")) ? cfg._logoBase64 : cfg.LOGIN_LOGO_URL;
+      if (rawLogo && String(rawLogo).trim() !== "") {
+        let logoUrl = String(rawLogo).trim();
         if (logoUrl.toLowerCase().startsWith("<svg")) {
           logoUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(logoUrl);
         }
