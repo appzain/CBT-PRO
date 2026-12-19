@@ -251,15 +251,31 @@ function applyDynamicPWAManifest(iconUrl, appTitle) {
     resolvedIcon = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(resolvedIcon);
     iconType = "image/svg+xml";
   }
+  try {
+    localStorage.setItem("CBT_PWA_ICON_CACHE", JSON.stringify({ iconUrl: String(iconUrl).trim(), appTitle: appTitle || "CBT PRO" }));
+  } catch (e) {}
+
   const fav = document.getElementById("pwa-favicon-link");
-  if (fav) fav.href = resolvedIcon;
+  if (fav) {
+    fav.href = resolvedIcon;
+    if (iconType === "image/svg+xml") fav.type = "image/svg+xml";
+    else fav.removeAttribute("type");
+  }
+
+  let apple = document.querySelector('link[rel="apple-touch-icon"]');
+  if (!apple && document.head) {
+    apple = document.createElement("link");
+    apple.rel = "apple-touch-icon";
+    document.head.appendChild(apple);
+  }
+  if (apple) apple.href = resolvedIcon;
 
   const link = document.getElementById("pwa-manifest-link");
   if (!link) return;
   const baseUrl = location.origin + location.pathname.replace(/[^/]*$/, "");
   const dynamicManifest = {
-    name: appTitle || "CBT TKA PRO",
-    short_name: "CBT TKA",
+    name: appTitle || "CBT PRO",
+    short_name: "CBT PRO",
     start_url: baseUrl,
     scope: baseUrl,
     display: "standalone",
@@ -270,9 +286,16 @@ function applyDynamicPWAManifest(iconUrl, appTitle) {
       { src: resolvedIcon, sizes: "512x512", type: iconType, purpose: "any maskable" }
     ]
   };
-  const blob = new Blob([JSON.stringify(dynamicManifest)], { type: "application/manifest+json" });
-  link.href = URL.createObjectURL(blob);
+  link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(dynamicManifest));
 }
+
+// Terapkan ikon PWA dari cache lokal secepat mungkin sebelum beforeinstallprompt
+(function initCachedPWAManifest() {
+  try {
+    const cached = JSON.parse(localStorage.getItem("CBT_PWA_ICON_CACHE") || "null");
+    if (cached && cached.iconUrl) applyDynamicPWAManifest(cached.iconUrl, cached.appTitle);
+  } catch (e) {}
+})();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -281,6 +304,8 @@ if ("serviceWorker" in navigator) {
     callAPI("getPublicConfig", {}, { retries: 0 }).then((res) => {
       if (res.status === "ok" && res.data && res.data.PWA_ICON_URL) {
         applyDynamicPWAManifest(res.data.PWA_ICON_URL, res.data.LOGIN_TITLE || res.data.NAMA_SEKOLAH);
+      } else {
+        localStorage.removeItem("CBT_PWA_ICON_CACHE");
       }
     }).catch(() => {});
   });
