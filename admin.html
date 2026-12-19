@@ -689,13 +689,24 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
                       <input type="text" id="cfg-sekolah" class="form-control" />
                     </div>
                     <div class="upload-box mb-3">
-                      <label class="form-label">Ikon Aplikasi PWA (Opsional &mdash; Upload PNG/JPG/SVG)</label>
+                      <label class="form-label">Ikon Aplikasi PWA (Opsional &mdash; Auto Upload PNG/JPG/SVG)</label>
                       <div class="input-group input-group-sm mb-2">
-                        <input type="file" id="cfg-pwa-file" class="form-control" accept="image/*" />
-                        <button type="button" class="btn btn-outline-primary" onclick="uploadPwaIcon()">Upload Ikon</button>
+                        <input type="file" id="cfg-pwa-file" class="form-control" accept="image/*" onchange="uploadPwaIcon()" />
                       </div>
-                      <input type="text" id="cfg-pwa-icon" class="form-control form-control-sm" placeholder="Kosongkan untuk pakai ikon default (icon.svg)" />
+                      <div id="cfg-pwa-progress-wrap" class="d-none mb-2">
+                        <div class="progress" style="height: 8px;">
+                          <div id="cfg-pwa-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 0%;"></div>
+                        </div>
+                        <div id="cfg-pwa-progress-text" class="small text-muted mt-1" style="font-size: 11px;">Memproses...</div>
+                      </div>
+                      <div class="input-group input-group-sm mb-2">
+                        <input type="text" id="cfg-pwa-icon" class="form-control bg-white" placeholder="Otomatis terisi saat pilih file, atau paste URL / <svg>...</svg>" oninput="onPwaIconInput()" />
+                        <button type="button" id="btn-delete-pwa-icon" class="btn btn-outline-danger d-none" onclick="deletePwaIcon()" title="Hapus ikon dari Drive & Database">
+                          <i class="bi bi-trash"></i> Hapus Ikon
+                        </button>
+                      </div>
                       <img id="cfg-pwa-preview" src="" class="img-fluid rounded mt-2 d-none" style="max-height:56px;" />
+                      <div id="cfg-pwa-svg-preview" class="mt-2 d-none" style="max-width:56px; max-height:56px;"></div>
                     </div>
                     <div class="alert alert-info small py-2 mb-3">
                       <i class="bi bi-shield-lock-fill me-1"></i>
@@ -1128,11 +1139,8 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
         if (res.status === "ok" && res.data) {
           document.getElementById("cfg-sekolah").value = res.data.NAMA_SEKOLAH || "";
           document.getElementById("cfg-pwa-icon").value = res.data.PWA_ICON_URL || "";
-          if (res.data.PWA_ICON_URL) {
-            const p = document.getElementById("cfg-pwa-preview");
-            p.src = res.data.PWA_ICON_URL;
-            p.classList.remove("d-none");
-          }
+          renderPwaIconPreview();
+          syncPwaLockState();
         }
       } catch (err) {
         // ignore
@@ -1234,25 +1242,92 @@ body.sidebar-collapsed .main-wrapper{margin-left:var(--sidebar-collapsed-w);}
       finally { btn.disabled = false; }
     });
 
+    function syncPwaLockState() {
+      const inp = document.getElementById("cfg-pwa-icon");
+      const hasVal = Boolean(inp && inp.value.trim());
+      const fi = document.getElementById("cfg-pwa-file");
+      const btnDel = document.getElementById("btn-delete-pwa-icon");
+      if (fi) fi.disabled = hasVal;
+      if (inp) inp.readOnly = hasVal;
+      if (btnDel) btnDel.classList.toggle("d-none", !hasVal);
+    }
+
+    function renderPwaIconPreview() {
+      const val = (document.getElementById("cfg-pwa-icon")?.value || "").trim();
+      const img = document.getElementById("cfg-pwa-preview");
+      const svgBox = document.getElementById("cfg-pwa-svg-preview");
+      if (!img || !svgBox) return;
+      if (!val) {
+        img.src = ""; img.classList.add("d-none");
+        svgBox.innerHTML = ""; svgBox.classList.add("d-none");
+        return;
+      }
+      if (val.toLowerCase().startsWith("<svg")) {
+        img.classList.add("d-none");
+        svgBox.innerHTML = val;
+        svgBox.classList.remove("d-none");
+      } else {
+        svgBox.innerHTML = ""; svgBox.classList.add("d-none");
+        img.src = val;
+        img.classList.remove("d-none");
+      }
+    }
+
+    function onPwaIconInput() {
+      renderPwaIconPreview();
+      syncPwaLockState();
+    }
+
     async function uploadPwaIcon() {
       const fi = document.getElementById("cfg-pwa-file");
-      if (!fi.files.length) return showToast("Pilih gambar ikon terlebih dahulu.", "warning");
+      if (!fi.files.length) return;
       const file = fi.files[0];
+      const wrap = document.getElementById("cfg-pwa-progress-wrap");
+      const bar = document.getElementById("cfg-pwa-progress-bar");
+      const txt = document.getElementById("cfg-pwa-progress-text");
+      const setProg = (pct, msg) => {
+        if (wrap) wrap.classList.remove("d-none");
+        if (bar) bar.style.width = pct + "%";
+        if (txt) txt.textContent = msg;
+      };
+      fi.disabled = true;
+      setProg(25, "Membaca file ikon...");
       const reader = new FileReader();
       reader.onload = async () => {
         try {
-          const res = await callAPI("uploadGambarSoal", { image_base64: reader.result, mime_type: file.type });
+          setProg(65, "Mengunggah ikon ke Google Drive...");
+          const res = await callAPI("uploadGambarSoal", { image_base64: reader.result, mime_type: file.type, prefix: "PWA_" }, { silent: true });
           if (res.status !== "ok") throw new Error(res.message);
+          setProg(100, "Selesai! Klik Simpan Konfigurasi untuk menerapkan.");
           document.getElementById("cfg-pwa-icon").value = res.url;
-          const p = document.getElementById("cfg-pwa-preview");
-          p.src = res.url;
-          p.classList.remove("d-none");
-          showToast("Ikon PWA berhasil diupload ke Drive! Klik Simpan Konfigurasi.", "success");
+          fi.value = "";
+          renderPwaIconPreview();
+          syncPwaLockState();
+          showToast("Ikon PWA otomatis terupload ke Drive! Klik Simpan Konfigurasi.", "success");
         } catch (err) {
+          if (wrap) wrap.classList.add("d-none");
+          fi.value = "";
           showToast(err.message, "danger");
+        } finally {
+          syncPwaLockState();
         }
       };
       reader.readAsDataURL(file);
+    }
+
+    async function deletePwaIcon() {
+      const url = (document.getElementById("cfg-pwa-icon")?.value || "").trim();
+      if (!url) return;
+      if (!confirm("Hapus ikon PWA ini dari server & database agar bisa diganti?")) return;
+      document.getElementById("cfg-pwa-icon").value = "";
+      const wrap = document.getElementById("cfg-pwa-progress-wrap");
+      if (wrap) wrap.classList.add("d-none");
+      renderPwaIconPreview();
+      syncPwaLockState();
+      showToast("Ikon PWA dihapus. Menyinkronkan di latar belakang...", "info");
+      callAPI("deleteGambarSoal", { url, config_key: "PWA_ICON_URL" }, { silent: true }).then(res => {
+        if (res.status !== "ok") throw new Error(res.message);
+      }).catch(err => showToast("Gagal menghapus ikon di server: " + err.message, "danger"));
     }
 
     async function clearServerCache() {

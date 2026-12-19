@@ -374,6 +374,13 @@
     .btn-circle-prev { background: #dc2626; }
     .btn-circle-ragu { background: #f59e0b; }
     .btn-circle-ragu.ragu-active { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.45), 0 4px 12px rgba(0,0,0,0.25); }
+    .btn-circle-ragu.ragu-active #btn-ragu-icon {
+      color: #1d4ed8 !important;
+      background: #ffffff;
+      border-radius: 3px;
+      line-height: 1;
+      padding: 0 1px;
+    }
     .btn-circle-next { background: #1d4ed8; }
 
     /* Grid Daftar Soal 10 Kolom */
@@ -891,7 +898,7 @@
             </button>
 
             <button type="button" id="btn-ragu-circle" class="circle-nav-btn btn-circle-ragu" onclick="toggleRaguBtn()" title="Tandai Ragu-Ragu">
-              <i class="bi bi-square-fill" style="font-size:0.95rem;"></i>
+              <i id="btn-ragu-icon" class="bi bi-square-fill" style="font-size:0.95rem;"></i>
               <span class="nav-btn-text">Ragu-ragu</span>
             </button>
 
@@ -1846,7 +1853,7 @@
         svgEl.innerHTML = "";
       }
 
-      document.getElementById("btn-ragu-circle").classList.toggle("ragu-active", Boolean(examState.ragu[s.id_soal]));
+      updateRaguBtnUI(Boolean(examState.ragu[s.id_soal]));
       document.getElementById("btn-prev").disabled = index === 0;
       const isLast = index === examState.soalList.length - 1;
       const nextBtn = document.getElementById("btn-next");
@@ -2024,11 +2031,17 @@
       if (text.trim() === "") delete examState.answers[id]; else examState.answers[id] = text;
       markDirtyAndSave();
     }
+    function updateRaguBtnUI(isRagu) {
+      const btn = document.getElementById("btn-ragu-circle");
+      const ico = document.getElementById("btn-ragu-icon");
+      if (btn) btn.classList.toggle("ragu-active", isRagu);
+      if (ico) ico.className = isRagu ? "bi bi-check-square-fill" : "bi bi-square-fill";
+    }
     function toggleRaguBtn() {
       const s = examState.soalList[currentIndex];
       if (examState.ragu[s.id_soal]) delete examState.ragu[s.id_soal];
       else examState.ragu[s.id_soal] = true;
-      document.getElementById("btn-ragu-circle").classList.toggle("ragu-active", Boolean(examState.ragu[s.id_soal]));
+      updateRaguBtnUI(Boolean(examState.ragu[s.id_soal]));
       markDirtyAndSave();
     }
     function isQuestionAnswered(s) {

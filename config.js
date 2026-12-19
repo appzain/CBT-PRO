@@ -245,8 +245,14 @@ async function triggerPWAInstall() {
 
 function applyDynamicPWAManifest(iconUrl, appTitle) {
   if (!iconUrl || String(iconUrl).trim() === "") return;
+  let resolvedIcon = String(iconUrl).trim();
+  let iconType = "image/png";
+  if (resolvedIcon.toLowerCase().startsWith("<svg")) {
+    resolvedIcon = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(resolvedIcon);
+    iconType = "image/svg+xml";
+  }
   const fav = document.getElementById("pwa-favicon-link");
-  if (fav) fav.href = iconUrl;
+  if (fav) fav.href = resolvedIcon;
 
   const link = document.getElementById("pwa-manifest-link");
   if (!link) return;
@@ -260,8 +266,8 @@ function applyDynamicPWAManifest(iconUrl, appTitle) {
     theme_color: "#155799",
     background_color: "#f1f5f9",
     icons: [
-      { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
-      { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+      { src: resolvedIcon, sizes: "192x192", type: iconType, purpose: "any maskable" },
+      { src: resolvedIcon, sizes: "512x512", type: iconType, purpose: "any maskable" }
     ]
   };
   const blob = new Blob([JSON.stringify(dynamicManifest)], { type: "application/manifest+json" });

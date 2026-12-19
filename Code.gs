@@ -1146,6 +1146,7 @@ function uploadGambarSoal(data) {
 function deleteGambarSoal(data) {
   const url = String(data.url || '').trim();
   const idSoal = String(data.id_soal || '').trim();
+  const configKey = String(data.config_key || '').trim();
   if (url) {
     const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
     if (match && match[1]) {
@@ -1161,7 +1162,16 @@ function deleteGambarSoal(data) {
       CacheService.getScriptCache().remove('CACHE_SOAL_' + existing.ID_Sesi);
     }
   }
-  return { status: 'ok', message: 'Gambar soal berhasil dihapus dari Drive & Database.' };
+  if (configKey) {
+    const cfgSheet = getSheet(SHEETS.CONFIG);
+    const cfgRows = sheetToObjects(cfgSheet);
+    const cfgRow = cfgRows.find(r => String(r.Key) === configKey);
+    if (cfgRow) {
+      cfgSheet.getRange(cfgRow._rowIndex, 2).setValue('');
+      CacheService.getScriptCache().remove('CACHE_CONFIG');
+    }
+  }
+  return { status: 'ok', message: 'Gambar berhasil dihapus dari Drive & Database.' };
 }
 
 function clearRelatedSesiCache(idSesi, folderTag) {
