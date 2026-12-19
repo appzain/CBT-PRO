@@ -9,7 +9,8 @@
 const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycby1SzL_0me_0z5vEk0wPyz3RrxVaxr8-FqWzVKFCQVdJOLo5OI6eQEYwm1Ic1x8oEYy/exec";
 
 function getApiUrl() {
-  return localStorage.getItem("CBT_OVERRIDE_API_URL") || DEFAULT_API_URL;
+  localStorage.removeItem("CBT_OVERRIDE_API_URL");
+  return DEFAULT_API_URL;
 }
 
 /**

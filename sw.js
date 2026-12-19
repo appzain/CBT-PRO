@@ -1,4 +1,4 @@
-const CACHE_NAME = "cbt-tka-pro-v1";
+const CACHE_NAME = "cbt-tka-pro-v2";
 const STATIC_ASSETS = ["./", "config.js", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", (event) => {
