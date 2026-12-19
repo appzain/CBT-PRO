@@ -71,7 +71,7 @@
         </div>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2">
-        <button class="btn btn-sm btn-light fw-semibold" onclick="refreshAllSchools()">
+        <button id="btn-sa-refresh" class="btn btn-sm btn-light fw-semibold" onclick="refreshAllSchools()">
           <i class="bi bi-arrow-clockwise"></i> Refresh
         </button>
         <button class="btn btn-sm btn-warning fw-semibold" onclick="openAddSchoolModal()">
@@ -341,8 +341,9 @@
       try {
         const resp = await fetch(s.api_url, {
           method: "POST",
+          cache: "no-store",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "getSuperAdminSummary", data: {} })
+          body: JSON.stringify({ action: "getSuperAdminSummary", data: { _t: Date.now() } })
         });
         const res = await resp.json();
         if (res.status === "ok" && res.data) {
@@ -356,9 +357,16 @@
     }
 
     async function refreshAllSchools() {
+      const btn = document.getElementById("btn-sa-refresh");
+      if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Memuat...`; }
+      schoolCache = {};
       renderSchoolGrid(true);
-      await Promise.all(schools.map((_, i) => fetchSchoolSummary(i)));
-      renderSchoolGrid(false);
+      try {
+        await Promise.all(schools.map((_, i) => fetchSchoolSummary(i)));
+      } finally {
+        renderSchoolGrid(false);
+        if (btn) { btn.disabled = false; btn.innerHTML = `<i class="bi bi-arrow-clockwise"></i> Refresh`; }
+      }
     }
 
     function renderSchoolGrid(loading = false) {
