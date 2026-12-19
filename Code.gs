@@ -133,6 +133,8 @@ function doPost(e) {
       // --- GURU: MONITORING & NILAI ---
       case 'getMonitoring':
         return jsonResponse(getMonitoring(data));
+      case 'deleteJawabanBatch':
+        return jsonResponse(withLock(() => deleteJawabanBatch(data)));
       case 'getCaptures':
         return jsonResponse(getCaptures(data));
       case 'deleteCapturesBatch':
@@ -551,20 +553,18 @@ function loginSiswa(data) {
     return { status: 'error', message: 'Username atau Password siswa salah.' };
   }
 
-  // 2. Cek Status Login (Anti double-login)
-  let sessionToken = user.Session_Token;
-  if (String(user.Status_Login) === 'LOGIN' && sessionToken && sessionToken !== clientSessionToken) {
+  // 2. Cek Status Login (Anti double-login: 1 akun hanya boleh login 1x dalam 1 waktu)
+  if (String(user.Status_Login).toUpperCase() === 'LOGIN') {
     return {
       status: 'error',
-      message: 'Akun Anda sedang login di perangkat lain. Hubungi Admin/Proktor untuk Reset Login.'
+      message: 'Akun Anda sedang aktif/login di perangkat atau tab lain. Hubungi Admin/Proktor untuk Reset Login.'
     };
   }
 
-  if (!sessionToken || String(user.Status_Login) !== 'LOGIN') {
-    sessionToken = Utilities.getUuid();
-    usersSheet.getRange(user._rowIndex, 7).setValue('LOGIN');
-    usersSheet.getRange(user._rowIndex, 8).setValue(sessionToken);
-  }
+  const sessionToken = Utilities.getUuid();
+  usersSheet.getRange(user._rowIndex, 7).setValue('LOGIN');
+  usersSheet.getRange(user._rowIndex, 8).setValue(sessionToken);
+  SpreadsheetApp.flush();
   appendActivityLog('', username, user.Nama, 'LOGIN', 'Login siswa (' + (user.Kelas || '-') + ')');
 
   // 3. Ambil Daftar Ujian Aktif & History Nilai Siswa
@@ -954,7 +954,7 @@ function hitungNilaiOtomatis(soalList, jawabanObj) {
   let totalEarned = 0;
 
   soalList.forEach(s => {
-    const bobot = Number(s.Bobot || 1);
+    const bobot = 1; // Bobot otomatis merata berdasarkan jumlah soal dalam folder
     totalBobot += bobot;
 
     const id = s.ID_Soal;
@@ -1566,6 +1566,17 @@ function deleteCapturesBatch(data) {
   return { status: 'ok', message: toDelete.length + ' foto capture berhasil dihapus dari Drive & Log.' };
 }
 
+function deleteJawabanBatch(data) {
+  const idSet = new Set((data.id_logs || []).map(String));
+  if (!idSet.size) return { status: 'error', message: 'Tidak ada hasil ujian yang dipilih.' };
+  const sheet = getSheet(SHEETS.JAWABAN_SISWA);
+  const rows = sheetToObjects(sheet);
+  const toDelete = rows.filter(r => idSet.has(String(r.ID_Log)));
+  if (!toDelete.length) return { status: 'error', message: 'Data hasil ujian tidak ditemukan.' };
+  toDelete.sort((a, b) => b._rowIndex - a._rowIndex).forEach(r => sheet.deleteRow(r._rowIndex));
+  return { status: 'ok', deleted: toDelete.length, message: `${toDelete.length} hasil ujian berhasil dihapus.` };
+}
+
 function isTrackedActivityAction(aksi) {
   const a = String(aksi || '').toUpperCase();
   return a === 'LOGIN' ||
@@ -1663,9 +1674,13 @@ function saveUser(data) {
   const isEdit = Boolean(data.ID);
   const id = isEdit ? data.ID : generateId('USR');
 
-  if (!isEdit) {
-    const dup = rows.find(r => String(r.Username) === String(data.Username).trim());
-    if (dup) return { status: 'error', message: 'Username "' + data.Username + '" sudah digunakan.' };
+  const uname = String(data.Username || '').trim();
+  const dup = rows.find(r =>
+    String(r.Username || '').trim().toLowerCase() === uname.toLowerCase() &&
+    (!isEdit || String(r.ID) !== String(id))
+  );
+  if (dup) {
+    return { status: 'error', message: 'Username "' + uname + '" sudah ada dalam database, silakan ganti dengan yang lain.' };
   }
 
   const rowValues = [
@@ -1704,13 +1719,20 @@ function importUsers(data) {
   if (!list.length) return { status: 'error', message: 'Data import kosong.' };
 
   const sheet = getSheet(SHEETS.USERS);
-  const existingUsernames = new Set(sheetToObjects(sheet).map(u => String(u.Username)));
+  const existingUsernames = new Set(sheetToObjects(sheet).map(u => String(u.Username || '').trim().toLowerCase()));
+  const seenInBatch = new Set();
+  const dupNames = [];
   const toAppend = [];
 
   list.forEach(u => {
     const uname = String(u.Username || '').trim();
-    if (!uname || existingUsernames.has(uname)) return;
-    existingUsernames.add(uname);
+    if (!uname) return;
+    const low = uname.toLowerCase();
+    if (existingUsernames.has(low) || seenInBatch.has(low)) {
+      if (dupNames.indexOf(uname) === -1) dupNames.push(uname);
+      return;
+    }
+    seenInBatch.add(low);
     toAppend.push([
       generateId('USR'),
       uname,
@@ -1722,6 +1744,13 @@ function importUsers(data) {
       ''
     ]);
   });
+
+  if (dupNames.length > 0) {
+    return {
+      status: 'error',
+      message: 'Username "' + dupNames.join('", "') + '" sudah ada dalam database, silakan ganti dengan yang lain.'
+    };
+  }
 
   if (toAppend.length > 0) {
     sheet.getRange(sheet.getLastRow() + 1, 1, toAppend.length, 8).setValues(toAppend);

@@ -3378,16 +3378,17 @@
               <div class="col-12 col-lg-7 border-end-lg">
                 <div class="row g-2 mb-2">
                   <div class="col-4">
-                    <label class="form-label small fw-semibold">Nama Depan Soal (Wajib)</label>
-                    <input type="text" id="soal-folder" class="form-control form-control-sm" placeholder="Misal: IPA 1"
-                      required oninput="autoCalcFolderNomor()" />
+                    <label class="form-label small fw-semibold">Nama Depan / Folder Soal (Wajib)</label>
+                    <input type="text" id="soal-folder" list="soal-folder-datalist" class="form-control form-control-sm" placeholder="Pilih atau ketik: IPAS"
+                      required oninput="autoCalcFolderNomor()" onchange="autoCalcFolderNomor()" />
+                    <datalist id="soal-folder-datalist"></datalist>
                   </div>
                   <div class="col-2">
                     <label class="form-label small fw-semibold">Nomor</label>
                     <input type="number" id="soal-nomor" class="form-control form-control-sm" min="1" required
                       oninput="updateSoalKodeBadge()" />
                   </div>
-                  <div class="col-4">
+                  <div class="col-6">
                     <label class="form-label small fw-semibold">Tipe Soal</label>
                     <select id="soal-tipe" class="form-select form-select-sm" onchange="renderSoalBuilder()">
                       <option value="PG">Pilihan Ganda (PG)</option>
@@ -3397,11 +3398,6 @@
                       <option value="ISIAN">Isian Singkat (Otomatis)</option>
                       <option value="URAIAN">Uraian (Otomatis Kata Kunci / Manual)</option>
                     </select>
-                  </div>
-                  <div class="col-2">
-                    <label class="form-label small fw-semibold">Bobot</label>
-                    <input type="number" id="soal-bobot" class="form-control form-control-sm" value="1" min="1"
-                      step="0.5" required />
                   </div>
                   <div class="col-12 col-md-7">
                     <label class="form-label small fw-semibold">Elemen / Bab (Tag Materi untuk Analisis)</label>
@@ -4464,7 +4460,7 @@
       const fName = normalizeFolderName(folderRaw);
       const inFolder = currentSoalList.filter(s => extractSoalFolder(s).toLowerCase() === fName.toLowerCase());
       if (!inFolder.length) return 1;
-      return Math.max(...inFolder.map(s => Number(s.Nomor) || 0)) + 1;
+      return Math.max(inFolder.length, ...inFolder.map(s => Number(s.Nomor) || 0)) + 1;
     }
 
     function autoCalcFolderNomor() {
@@ -4655,7 +4651,6 @@
                 ${s.Elemen_Bab ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle">${escapeHtml(s.Elemen_Bab)}</span>` : ""}
                 ${ownerLabel ? `<span class="badge bg-light text-secondary border" title="Watermark Guru Pembuat"><i class="bi bi-person-badge me-1"></i>${escapeHtml(ownerLabel)}</span>` : ""}
                 <span class="soal-type">${escapeHtml(s.Tipe_Soal)}</span>
-                <span class="soal-flag"><i class="bi bi-award"></i>Bobot ${escapeHtml(s.Bobot)}</span>
                 ${s.URL_Gambar ? `<span class="soal-flag"><i class="bi bi-image"></i>Ada gambar</span>` : ""}
               </div>
               <div class="soal-preview">${escapeHtml(trimSoalText(s.Pertanyaan_HTML, 140))}</div>
@@ -4935,11 +4930,15 @@
       document.getElementById("modal-soal-title").textContent = soal ? `Edit Soal #${soal.Nomor}` : "Tambah Soal Baru";
       document.getElementById("soal-id").value = soal ? soal.ID_Soal : "";
       document.getElementById("soal-tipe").value = soal ? soal.Tipe_Soal : (preset?.tipe || "PG");
-      document.getElementById("soal-bobot").value = soal ? soal.Bobot : (preset?.bobot || 1);
       document.getElementById("soal-elemen").value = soal ? (soal.Elemen_Bab || "") : (preset?.elemen || "");
       const rawHtml = soal ? (soal.Pertanyaan_HTML || "") : "";
       const tagM = rawHtml.match(/<!--FOLDER:(.*?)-->/);
-      const defaultFolder = tagM ? tagM[1] : (preset?.folder !== undefined ? preset.folder : (activeSoalFolder !== "ALL" ? activeSoalFolder : ""));
+      const defaultFolder = tagM ? tagM[1] : (preset?.folder !== undefined ? preset.folder : (activeSoalFolder && activeSoalFolder !== "ALL" ? activeSoalFolder : ""));
+      const dl = document.getElementById("soal-folder-datalist");
+      if (dl) {
+        const folders = [...new Set(currentSoalList.map(x => extractSoalFolder(x)).filter(Boolean))].sort();
+        dl.innerHTML = folders.map(f => `<option value="${escapeHtml(f)}"></option>`).join("");
+      }
       document.getElementById("soal-folder").value = defaultFolder;
       document.getElementById("soal-nomor").value = soal ? soal.Nomor : (preset?.nomor || (defaultFolder ? getNextFolderNumber(defaultFolder) : (currentSoalList.length + 1)));
       updateSoalKodeBadge();
@@ -4984,7 +4983,7 @@
           const cur = currentSoalList[activeModalSoalIdx];
           const folder = document.getElementById("soal-folder").value.trim();
           const elemen = document.getElementById("soal-elemen").value.trim();
-          openSoalModal(null, true, { nomor: Number(cur.Nomor || currentSoalList.length) + 1, folder, elemen, tipe: cur.Tipe_Soal, bobot: cur.Bobot });
+          openSoalModal(null, true, { nomor: Number(cur.Nomor || currentSoalList.length) + 1, folder, elemen, tipe: cur.Tipe_Soal });
         }
       } else {
         if (delta < 0 && currentSoalList.length > 0) {
@@ -4994,8 +4993,7 @@
           const folder = document.getElementById("soal-folder").value.trim();
           const elemen = document.getElementById("soal-elemen").value.trim();
           const tipe = document.getElementById("soal-tipe").value;
-          const bobot = document.getElementById("soal-bobot").value;
-          openSoalModal(null, true, { nomor: curNo + 1, folder, elemen, tipe, bobot });
+          openSoalModal(null, true, { nomor: curNo + 1, folder, elemen, tipe });
         }
       }
     }
@@ -5544,7 +5542,7 @@
             : "") + `<!--IMG_STYLE:${firstStyle.width}|${firstStyle.align}-->` + document.getElementById("soal-pertanyaan").value,
           URL_Gambar: serializedImgs,
           Opsi_JSON: opsiJson, Kunci_Jawaban_JSON: kunciJson,
-          Bobot: Number(document.getElementById("soal-bobot").value),
+          Bobot: 1,
           Elemen_Bab: document.getElementById("soal-elemen").value.trim(),
           Pembahasan_HTML: document.getElementById("soal-pembahasan").value,
           Pembuat_Guru: guruUser ? guruUser.username : ""
